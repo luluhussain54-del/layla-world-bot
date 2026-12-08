@@ -1,4 +1,4 @@
-process.on('uncaughtException', (err) => console.error('Caught:', err.message));
+process.on('uncaughtException', (err) => console.error('Error:', err.message));
 process.on('unhandledRejection', (err) => console.error('Rejection:', err));
 
 const express = require('express');
@@ -7,7 +7,6 @@ const { exec } = require('child_process');
 const ffmpeg = require('fluent-ffmpeg');
 const fs = require('fs');
 const path = require('path');
-const { default: makeWASocket, useMultiFileAuthState, fetchLatestBaileysVersion, Browsers } = require('@whiskeysockets/baileys');
 
 const app = express();
 app.use(cors());
@@ -28,44 +27,32 @@ function getChannelLink() {
     return 'https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C';
 }
 
-const silentLogger = {
-    level: 'silent',
-    trace: () => {},
-    debug: () => {},
-    info: () => {},
-    warn: () => {},
-    error: () => {},
-    fatal: () => {},
-    child: () => silentLogger
-};
-
-let sock;
+let sock = null;
 let CHANNEL_JID = '';
-let waStatus = 'بانتظار ربط واتساب';
+let waStatus = 'جاهز للربط مع واتساب';
 let isConnecting = false;
 
 async function startWhatsApp() {
     if (isConnecting) return;
     isConnecting = true;
     try {
+        const baileys = await import('@whiskeysockets/baileys');
+        const makeWASocket = baileys.default?.default || baileys.default || baileys.makeWASocket;
+        const { useMultiFileAuthState, fetchLatestBaileysVersion, Browsers } = baileys;
+
         const { state, saveCreds } = await useMultiFileAuthState('session_layla');
         let version = [2, 3000, 1020608496];
         try {
-            const latest = await Promise.race([
-                fetchLatestBaileysVersion(),
-                new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))
-            ]);
+            const latest = await fetchLatestBaileysVersion();
             if (latest && latest.version) version = latest.version;
         } catch (e) {}
 
         sock = makeWASocket({
             version,
-            logger: silentLogger,
             auth: state,
             browser: Browsers.ubuntu('Chrome'),
             printQRInTerminal: false,
-            syncFullHistory: false,
-            markOnlineOnConnect: false
+            syncFullHistory: false
         });
 
         sock.ev.on('creds.update', saveCreds);
@@ -79,17 +66,17 @@ async function startWhatsApp() {
                     const myChannel = Object.values(newsletters)[0];
                     if (myChannel) {
                         CHANNEL_JID = myChannel.id;
-                        waStatus = `✅ متصل وجاهز للنشر في قناة: ${myChannel.name}`; } } catch (e) {} } if (connection === 'close') { isConnecting = false; const code = lastDisconnect?.error?.output?.statusCode; waStatus = `بانتظار الربط (رمز ${code || '...'})`;
+                        waStatus = `✅ متصل وجاهز للنشر في قناة: ${myChannel.name}`; } } catch (e) {} } if (connection === 'close') { isConnecting = false; const code = lastDisconnect?.error?.output?.statusCode; waStatus = `بانتظار الربط (${code || 'غير متصل'})`;
                 if (code === 401 || code === 405) {
                     try { fs.rmSync('session_layla', { recursive: true, force: true }); } catch (e) {}
                 }
-                setTimeout(startWhatsApp, 5000);
+                setTimeout(startWhatsApp, 6000);
             }
         });
     } catch (err) {
         isConnecting = false;
-        waStatus = 'جاهز للربط';
-        setTimeout(startWhatsApp, 6000);
+        waStatus = 'وضع التجهيز المباشر';
+        console.error('WA Init skipped:', err.message);
     }
 }
 
@@ -100,6 +87,7 @@ app.get('/status', (req, res) => {
 app.get('/pair', async (req, res) => {
     const phone = (req.query.phone || '').replace(/\D/g, '');
     if (!phone) return res.status(400).json({ error: 'أدخلي الرقم مع مفتاح الدولة' });
+    if (!sock) return res.status(503).json({ error: 'السيرفر يجهّز الاتصال، انتظري 5 ثوانٍ' });
     try {
         const code = await sock.requestPairingCode(phone);
         res.json({ code });
@@ -142,4 +130,14 @@ app.get('/', (req, res) => {
     .page.active { display:block; }
     @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
     .hero-card { background:rgba(21,21,30,0.85); border:1px solid rgba(255,255,255,0.08); border-radius:28px; padding:45px 25px 30px; text-align:center; backdrop-filter:blur(12px); box-shadow:0 20px 50px rgba(0,0,0,0.4); }
-    .logo-ring { width:115px; height:115px; margin:0 auto 22px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent2)); display:flex; align-items:center; justify-content:center; font-size:46px; box-shadow
+    .logo-ring { width:115px; height:115px; margin:0 auto 22px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent2)); display:flex; align-items:center; justify-content:center; font-size:46px; box-shadow:0 0 35px rgba(236,72,153,0.45); animation:float 3s ease-in-out infinite; }
+    @keyframes float { 0%,100%{transform:translateY(0) scale(1)} 50%{transform:translateY(-8px) scale(1.04)} }
+    h1 { margin:0 0 10px; font-size:32px; font-weight:800; background:linear-gradient(to right,#fff,#f472b6); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .subtitle { color:var(--muted); font-size:15px; margin-bottom:30px; }
+    .wa-btn { display:inline-flex; align-items:center; justify-content:center; gap:10px; width:100%; padding:15px 24px; background:var(--whatsapp); color:#062814; text-decoration:none; font-weight:800; font-size:17px; border-radius:16px; box-shadow:0 10px 25px rgba(37,211,102,0.25); }
+    .edit-link-toggle { margin-top:18px; background:transparent; border:none; color:var(--muted); font-size:13px; cursor:pointer; text-decoration:underline; }
+    .edit-link-box { display:none; margin-top:14px; background:#0d0d14; padding:14px; border-radius:16px; border:1px solid rgba(255,255,255,0.08); }
+    .save-link-btn { width:100%; padding:10px; border:none; border-radius:12px; background:var(--accent2); color:#fff; font-weight:700; cursor:pointer; }
+    .studio-card { background:var(--card); border:1px solid rgba(255,255,255,0.08); border-radius:24px; padding:24px; }
+    .status-pill { display:inline-block; padding:6px 14px; border-radius:99px; background:rgba(37,211,102,0.12); color:#4ade80; font-size:13px; font-weight:700; margin-bottom:14px; }
+    .pair-box { background:#0d0d14; padding:12px; border-radius:14px; margin
