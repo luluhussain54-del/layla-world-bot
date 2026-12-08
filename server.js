@@ -4,7 +4,6 @@ const { exec } = require('child_process');
 const ffmpeg = require('fluent-ffmpeg');
 const fs = require('fs');
 const path = require('path');
-const pino = require('pino');
 const { default: makeWASocket, useMultiFileAuthState, fetchLatestBaileysVersion, Browsers, DisconnectReason } = require('@whiskeysockets/baileys');
 
 const app = express();
@@ -36,11 +35,17 @@ async function startWhatsApp() {
     isConnecting = true;
     try {
         const { state, saveCreds } = await useMultiFileAuthState('session_layla');
-        const { version } = await fetchLatestBaileysVersion();
+        let version = [2, 3000, 1020608496];
+        try {
+            const latest = await Promise.race([
+                fetchLatestBaileysVersion(),
+                new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))
+            ]);
+            if (latest && latest.version) version = latest.version;
+        } catch (e) {}
 
         sock = makeWASocket({
             version,
-            logger: pino({ level: 'silent' }),
             auth: state,
             browser: Browsers.ubuntu('Chrome'),
             printQRInTerminal: false,
@@ -61,7 +66,14 @@ async function startWhatsApp() {
                     const myChannel = Object.values(newsletters)[0];
                     if (myChannel) {
                         CHANNEL_JID = myChannel.id;
-                        waStatus = `✅ متصل وجاهز للنشر في قناة: ${myChannel.name}`; } } catch (e) {} } if (connection === 'close') { isConnecting = false; const code = lastDisconnect?.error?.output?.statusCode; waStatus = `إعادة الاتصال (رمز ${code || '...'})`;
+                        waStatus = `✅ متصل وجاهز للنشر في قناة: ${myChannel.name}`;
+                    }
+                } catch (e) {}
+            }
+            if (connection === 'close') {
+                isConnecting = false;
+                const code = lastDisconnect?.error?.output?.statusCode;
+                waStatus = `إعادة الاتصال (رمز ${code || '...'})`;
                 if (code === DisconnectReason.loggedOut || code === 401 || code === 405) {
                     fs.rmSync('session_layla', { recursive: true, force: true });
                 }
@@ -98,27 +110,4 @@ app.post('/api/update-channel-link', (req, res) => {
     try {
         fs.writeFileSync(CONFIG_FILE, JSON.stringify({ link: link.trim() }));
         res.json({ success: true, link: link.trim() });
-    } catch (e) {
-        res.status(500).json({ success: false, error: 'تعذر حفظ الرابط' });
     }
-});
-
-app.get('/', (req, res) => {
-    const currentLink = getChannelLink();
-    res.send(`<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Layla world | منصة الستيكرات الصوتية</title>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    :root { --bg:#0b0b0f; --card:#15151e; --accent:#ec4899; --accent2:#8b5cf6; --whatsapp:#25D366; --text:#f8fafc; --muted:#94a3b8; }
-    * { box-sizing:border-box; font-family:'Cairo',sans-serif; }
-    body { margin:0; background:radial-gradient(circle at top,#1e142d 0%,var(--bg) 65%); color:var(--text); min-height:100vh; display:flex; flex-direction:column; align-items:center; }
-    nav { width:100%; max-width:520px; display:flex; gap:10px; padding:18px 20px 10px; }
-    .tab-btn { flex:1; padding:12px; border-radius:14px; border:1px solid rgba(255,255,255,0.08); background:var(--card); color:var(--muted); font-size:16px; font-weight:700; cursor:pointer; transition:0.25s; }
-    .tab-btn.active { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; border-color:transparent; box-shadow:0 8px 24px rgba(236,72,153,0.3); }
-    .container { width:100%; max-width:520px; padding:20px; flex:1; display:flex; flex-direction:column; justify-content:center; }
-    .page { display:none; animation:fadeIn 0.35s ease; }
-    .page.active { display:block
