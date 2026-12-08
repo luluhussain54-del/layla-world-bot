@@ -8,23 +8,23 @@
 *{box-sizing:border-box;font-family:sans-serif}
 body{margin:0;background:#0b0b0f;color:#fff;display:flex;flex-direction:column;align-items:center}
 nav{width:100%;max-width:480px;display:flex;gap:10px;padding:16px}
-.tb{flex:1;padding:12px;border-radius:14px;border:none;background:#15151e;color:#94a3b8;font-weight:700}
+.tb{flex:1;padding:14px;border-radius:14px;border:none;background:#15151e;color:#94a3b8;font-weight:700;font-size:15px;cursor:pointer}
 .tb.a{background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff}
 .box{width:100%;max-width:480px;padding:14px}
 .pg{display:none}.pg.a{display:block}
-.card{background:#15151e;border-radius:24px;padding:22px 16px;text-align:center}
+.card{background:#15151e;border-radius:24px;padding:24px 16px;text-align:center}
 .logo{width:90px;height:90px;margin:0 auto 12px;border-radius:50%;background:linear-gradient(135deg,#ec4899,#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:38px}
-.wa{display:block;padding:14px;background:#25D366;color:#052e16;text-decoration:none;font-weight:700;border-radius:14px;margin-top:16px}
-input{width:100%;padding:12px;border-radius:12px;border:1px solid #ffffff20;background:#0b0b0f;color:#fff;margin:8px 0}
-.btn{width:100%;padding:14px;border:none;border-radius:14px;background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff;font-weight:700;margin-top:8px}
+.wa{display:block;padding:15px;background:#25D366;color:#052e16;text-decoration:none;font-weight:700;border-radius:14px;margin-top:16px}
+input{width:100%;padding:12px;border-radius:12px;border:1px solid #ffffff20;background:#0b0b0f;color:#fff;margin:8px 0;font-size:15px}
+.btn{width:100%;padding:15px;border:none;border-radius:14px;background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff;font-weight:700;font-size:15px;margin-top:8px;cursor:pointer}
 .pill{display:inline-block;padding:6px 14px;border-radius:99px;background:#25d36620;color:#4ade80;font-size:13px;margin-bottom:10px}
 video{max-width:240px;max-height:280px;border-radius:16px;margin-top:12px}
 </style>
 </head>
 <body>
 <nav>
-  <button class="tb a" onclick="tab('h',this)">الرئيسية</button>
-  <button class="tb" onclick="tab('c',this)">إنشاء ستيكر</button>
+  <button id="t1" type="button" class="tb a">الرئيسية</button>
+  <button id="t2" type="button" class="tb">إنشاء ستيكر</button>
 </nav>
 <div class="box">
   <div id="h" class="pg a">
@@ -32,11 +32,11 @@ video{max-width:240px;max-height:280px;border-radius:16px;margin-top:12px}
       <div class="logo">✨</div>
       <h1>Layla world</h1>
       <p style="color:#94a3b8">منصة الستيكرات الصوتية المتحركة</p>
-      <a id="lnk" class="wa" href="#" target="_blank">انضمي إلى قناة Layla world</a>
-      <button onclick="document.getElementById('eb').style.display='block'" style="margin-top:14px;background:none;border:none;color:#94a3b8;text-decoration:underline">تغيير رابط القناة</button>
+      <a id="lnk" class="wa" href="https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C" target="_blank">انضمي إلى قناة Layla world</a>
+      <button id="ebtn" type="button" style="margin-top:16px;background:none;border:none;color:#94a3b8;text-decoration:underline;font-size:14px">تغيير رابط القناة</button>
       <div id="eb" style="display:none;margin-top:10px">
-        <input id="nu" placeholder="رابط القناة الجديد">
-        <button class="btn" onclick="sv()">حفظ الرابط</button>
+        <input id="nu" value="https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C">
+        <button id="sbtn" type="button" class="btn">حفظ الرابط</button>
         <p id="sm" style="color:#4ade80;font-size:13px"></p>
       </div>
     </div>
@@ -46,4 +46,38 @@ video{max-width:240px;max-height:280px;border-radius:16px;margin-top:12px}
       <div style="text-align:center"><span id="bdg" class="pill">جاري الفحص...</span></div>
       <div id="pa" style="display:none;margin-bottom:12px;background:#0b0b0f;padding:12px;border-radius:16px">
         <div id="qrBox" style="text-align:center;margin-bottom:10px;display:none">
-          <img id="qrImg" style="width:1
+          <img id="qrImg" style="width:170px;height:170px;border-radius:12px;background:#fff;padding:6px">
+        </div>
+        <input id="ph" placeholder="الرقم مع مفتاح الدولة (973...)">
+        <button id="prbtn" type="button" class="btn" style="background:#22c55e">طلب كود الربط</button>
+        <p id="pc" style="text-align:center;font-size:22px;font-weight:700;color:#4ade80;letter-spacing:3px;margin:6px 0"></p>
+        <button id="rbtn" type="button" style="width:100%;background:none;border:none;color:#94a3b8;font-size:12px;text-decoration:underline">تحديث جلسة الربط</button>
+      </div>
+      <label>رابط فيديو (إنستغرام / يوتيوب):</label>
+      <input id="u" placeholder="https://...">
+      <label>أو ارفعي فيديو من جهازكِ:</label>
+      <input type="file" id="f" accept="video/*">
+      <label>نص على الستيكر (اختياري):</label>
+      <input id="tx" placeholder="اكتبي عبارة...">
+      <button id="pb" type="button" class="btn">إنشاء ونشر كستيكر صوتي 🚀</button>
+      <div id="rs" style="display:none;text-align:center;margin-top:12px">
+        <p id="ms"></p>
+        <video id="vd" controls playsinline></video>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const $= id => document.getElementById(id);$('t1').onclick = () => { $('h').classList.add('a');$('c').classList.remove('a'); $('t1').classList.add('a');$('t2').classList.remove('a'); };
+$('t2').onclick = () => {$('c').classList.add('a'); $('h').classList.remove('a');$('t2').classList.add('a'); $('t1').classList.remove('a'); };$('ebtn').onclick = () => { $('eb').style.display = 'block'; };$('sbtn').onclick = async () => {
+  const r = await fetch('/api/update-channel-link', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ link: $('nu').value }) });
+  const d = await r.json();
+  if (d.success) { $('lnk').href = d.link; $('sm').innerText = '✅ تم التحديث'; }
+};
+$('rbtn').onclick = async () => {$('pc').innerText = 'جاري التحديث...'; await fetch('/reset-wa'); setTimeout(() => { $('pc').innerText = ''; st(); }, 2500); };$('prbtn').onclick = async () => { const d = await (await fetch('/pair?phone=' + $('ph').value)).json();$('pc').innerText = d.code || d.error; };
+async function st() {
+  try {
+    const d = await (await fetch('/status')).json();
+    $('bdg').innerText = d.status;
+    if (d.link) { $('lnk').href = d.link; }$('pa').style.display = d.connected ? 'none' : 'block';
+    if (d.qr && !d.connected) { $('qrBox').style.display = 'block';$('qrImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIC
