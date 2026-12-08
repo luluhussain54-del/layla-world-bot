@@ -1,309 +1,112 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Layla world | منصة الستيكرات الصوتية</title>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg: #0b0b0f;
-      --card: #15151e;
-      --accent: #ec4899;
-      --accent2: #8b5cf6;
-      --whatsapp: #25D366;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-    }
-    * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
-    body {
-      margin: 0;
-      background: radial-gradient(circle at top, #1e142d 0%, var(--bg) 65%);
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-    nav {
-      width: 100%;
-      max-width: 520px;
-      display: flex;
-      gap: 10px;
-      padding: 18px 20px 10px;
-    }
-    .tab-btn {
-      flex: 1;
-      padding: 12px;
-      border-radius: 14px;
-      border: 1px solid rgba(255,255,255,0.08);
-      background: var(--card);
-      color: var(--muted);
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: 0.25s;
-    }
-    .tab-btn.active {
-      background: linear-gradient(135deg, var(--accent), var(--accent2));
-      color: #fff;
-      border-color: transparent;
-      box-shadow: 0 8px 24px rgba(236, 72, 153, 0.3);
-    }
-    .container {
-      width: 100%;
-      max-width: 520px;
-      padding: 20px;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
-    .page { display: none; animation: fadeIn 0.35s ease; }
-    .page.active { display: block; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-
-    /* الصفحة الرئيسية */
-    .hero-card {
-      background: rgba(21, 21, 30, 0.85);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 28px;
-      padding: 45px 25px;
-      text-align: center;
-      backdrop-filter: blur(12px);
-      box-shadow: 0 20px 50px rgba(0,0,0,0.4);
-    }
-    .logo-ring {
-      width: 115px;
-      height: 115px;
-      margin: 0 auto 22px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, var(--accent), var(--accent2));
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 46px;
-      box-shadow: 0 0 35px rgba(236, 72, 153, 0.45);
-      animation: float 3s ease-in-out infinite;
-    }
-    @keyframes float {
-      0%, 100% { transform: translateY(0) scale(1); }
-      50% { transform: translateY(-8px) scale(1.04); }
-    }
-    h1 {
-      margin: 0 0 10px;
-      font-size: 32px;
-      font-weight: 800;
-      background: linear-gradient(to right, #fff, #f472b6);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .subtitle { color: var(--muted); font-size: 15px; margin-bottom: 30px; }
-    .wa-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      width: 100%;
-      padding: 15px 24px;
-      background: var(--whatsapp);
-      color: #062814;
-      text-decoration: none;
-      font-weight: 800;
-      font-size: 17px;
-      border-radius: 16px;
-      box-shadow: 0 10px 25px rgba(37, 211, 102, 0.25);
-      transition: 0.2s;
-    }
-    .wa-btn:hover { transform: translateY(-2px); filter: brightness(1.05); }
-
-    /* صفحة إنشاء ستيكر */
-    .studio-card {
-      background: var(--card);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 24px;
-      padding: 24px;
-    }
-    .status-pill {
-      display: inline-block;
-      padding: 6px 14px;
-      border-radius: 99px;
-      background: rgba(37, 211, 102, 0.12);
-      color: #4ade80;
-      font-size: 13px;
-      font-weight: 700;
-      margin-bottom: 18px;
-    }
-    label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 8px; color: #e2e8f0; }
-    input[type="text"], input[type="file"] {
-      width: 100%;
-      padding: 13px 15px;
-      border-radius: 14px;
-      border: 1px solid rgba(255,255,255,0.12);
-      background: #0d0d14;
-      color: #fff;
-      font-size: 14px;
-      margin-bottom: 16px;
-      outline: none;
-    }
-    input[type="text"]:focus { border-color: var(--accent); }
-    .publish-btn {
-      width: 100%;
-      padding: 15px;
-      border: none;
-      border-radius: 16px;
-      background: linear-gradient(135deg, var(--accent), var(--accent2));
-      color: #fff;
-      font-size: 17px;
-      font-weight: 800;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-    .publish-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .result-box {
-      margin-top: 18px;
-      text-align: center;
-      display: none;
-    }
-    video {
-      width: 220px;
-      height: 220px;
-      border-radius: 20px;
-      object-fit: cover;
-      border: 2px solid var(--accent);
-      margin: 12px auto;
-      display: block;
-    }
-    .msg { font-size: 14px; font-weight: 700; margin-top: 8px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Layla world</title>
+<style>
+*{box-sizing:border-box;font-family:sans-serif;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+body{margin:0;background:#0b0b0f;color:#fff;display:flex;flex-direction:column;align-items:center}
+nav{width:100%;max-width:480px;display:flex;gap:10px;padding:16px;position:relative;z-index:10}
+.tb{flex:1;padding:14px;border-radius:14px;border:none;background:#15151e;color:#94a3b8;font-weight:700;font-size:15px}
+.tb.a{background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff}
+.box{width:100%;max-width:480px;padding:14px}
+.pg{display:none}.pg.a{display:block}
+.card{background:#15151e;border-radius:24px;padding:24px 16px;text-align:center}
+.logo{width:90px;height:90px;margin:0 auto 12px;border-radius:50%;background:linear-gradient(135deg,#ec4899,#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:38px}
+.wa{display:block;padding:16px;background:#25D366;color:#052e16;text-decoration:none;font-weight:700;border-radius:14px;margin-top:16px;font-size:16px}
+input{width:100%;padding:12px;border-radius:12px;border:1px solid #ffffff20;background:#0b0b0f;color:#fff;margin:8px 0;font-size:16px}
+.btn{width:100%;padding:15px;border:none;border-radius:14px;background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff;font-weight:700;font-size:16px;margin-top:8px}
+.pill{display:inline-block;padding:6px 14px;border-radius:99px;background:#25d36620;color:#4ade80;font-size:13px;margin-bottom:10px}
+video{max-width:240px;max-height:280px;border-radius:16px;margin-top:12px}
+</style>
 </head>
 <body>
-
-  <nav>
-    <button class="tab-btn active" onclick="switchTab('home', this)">الرئيسية</button>
-    <button class="tab-btn" onclick="switchTab('create', this)">إنشاء ستيكر</button>
-  </nav>
-
-  <div class="container">
-    <!-- التبويب الأول: الرئيسية -->
-    <div id="home" class="page active">
-      <div class="hero-card">
-        <div class="logo-ring">✨</div>
-        <h1>Layla world</h1>
-        <p class="subtitle">صناعة ونشر الستيكرات الصوتية المربعة مباشرة إلى قناتنا</p>
-        <a class="wa-btn" href="https://whatsapp.com/channel/0029Vb9CDHDChq6NVBNyTE3S" target="_blank" rel="noopener">
-          انضمي إلى قناة Layla world على واتساب
-        </a>
-      </div>
-    </div>
-
-    <!-- التبويب الثاني: إنشاء ستيكر -->
-    <div id="create" class="page">
-      <div class="studio-card">
-        <div id="waBadge" class="status-pill">جاري التحقق من اتصال القناة...</div>
-
-        <label>رابط فيديو (إنستغرام أو يوتيوب):</label>
-        <input type="text" id="videoUrl" placeholder="الصقي الرابط هنا..." />
-
-        <label>أو ارفعي مقطع فيديو من جهازكِ:</label>
-        <input type="file" id="videoFile" accept="video/*" />
-
-        <label>نص على الستيكر (اختياري):</label>
-        <input type="text" id="overlayText" placeholder="اكتبي عبارة قصيرة تظهر على الستيكر..." />
-
-        <button id="pubBtn" class="publish-btn" onclick="createAndPublish()">
-          إنشاء ونشر في قناة Layla world 🚀
-        </button>
-
-        <div id="resultBox" class="result-box">
-          <p id="statusMsg" class="msg"></p>
-          <video id="previewVideo" controls playsinline></video>
-        </div>
+<nav>
+  <button id="t1" type="button" class="tb a">الرئيسية</button>
+  <button id="t2" type="button" class="tb">إنشاء ستيكر</button>
+</nav>
+<div class="box">
+  <div id="h" class="pg a">
+    <div class="card">
+      <div class="logo">✨</div>
+      <h1>Layla world</h1>
+      <p style="color:#94a3b8">منصة الستيكرات الصوتية المتحركة</p>
+      <a id="lnk" class="wa" href="https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C" target="_blank" rel="noopener">انضمي إلى قناة Layla world</a>
+      <button id="ebtn" type="button" style="margin-top:18px;padding:10px;background:none;border:none;color:#94a3b8;text-decoration:underline;font-size:14px">تغيير رابط القناة</button>
+      <div id="eb" style="display:none;margin-top:10px">
+        <input id="nu" value="https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C">
+        <button id="sbtn" type="button" class="btn">حفظ الرابط</button>
+        <p id="sm" style="color:#4ade80;font-size:13px"></p>
       </div>
     </div>
   </div>
-
-  <script>
-    function switchTab(id, btn) {
-      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      document.getElementById(id).classList.add('active');
-      btn.classList.add('active');
-    }
-
-    async function checkStatus() {
-      try {
-        const r = await fetch('/status');
-        const d = await r.json();
-        document.getElementById('waBadge').innerText = d.status;
-      } catch (e) {
-        document.getElementById('waBadge').innerText = 'السيرفر يعمل';
-      }
-    }
-    checkStatus();
-
-    function fileToBase64(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
-
-    async function createAndPublish() {
-      const url = document.getElementById('videoUrl').value.trim();
-      const fileInput = document.getElementById('videoFile');
-      const overlayText = document.getElementById('overlayText').value.trim();
-      const btn = document.getElementById('pubBtn');
-      const box = document.getElementById('resultBox');
-      const msg = document.getElementById('statusMsg');
-      const vid = document.getElementById('previewVideo');
-
-      if (!url && !fileInput.files.length) {
-        alert('ضعي رابط فيديو أو اختاري ملفاً من جهازكِ أولاً');
-        return;
-      }
-
-      btn.disabled = true;
-      btn.innerText = 'جاري القص والمعالجة والنشر... ⏳';
-      box.style.display = 'block';
-      vid.style.display = 'none';
-      msg.style.color = '#facc15';
-      msg.innerText = 'يتم الآن تجهيز الستيكر الصوتي بصيغة مربعة...';
-
-      try {
-        let videoBase64 = '';
-        if (fileInput.files.length) {
-          videoBase64 = await fileToBase64(fileInput.files[0]);
-        }
-
-        const res = await fetch('/api/publish-sticker', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url, videoBase64, overlayText })
-        });
-        const data = await res.json();
-
-        if (data.success) {
-          msg.style.color = '#4ade80';
-          msg.innerText = data.published
-            ? '✅ تم إنشاء الستيكر الصوتي ونشره تلقائياً في قناة Layla world!'
-            : '✅ تم تجهيز الستيكر الصوتي بنجاح!';
-          vid.src = data.videoUrl;
-          vid.style.display = 'block';
-        } else {
-          msg.style.color = '#f87171';
-          msg.innerText = '❌ ' + (data.error || 'حدث خطأ أثناء المعالجة');
-        }
-      } catch (e) {
-        msg.style.color = '#f87171';
-        msg.innerText = '❌ تعذر الاتصال بالسيرفر';
-      } finally {
-        btn.disabled = false;
-        btn.innerText = 'إنشاء ونشر في قناة Layla world 🚀';
-      }
-    }
-  </script>
+  <div id="c" class="pg">
+    <div class="card" style="text-align:right">
+      <div style="text-align:center"><span id="bdg" class="pill">جاري الفحص...</span></div>
+      <div id="pa" style="display:none;margin-bottom:12px;background:#0b0b0f;padding:12px;border-radius:16px">
+        <div id="qrBox" style="text-align:center;margin-bottom:10px;display:none">
+          <img id="qrImg" style="width:170px;height:170px;border-radius:12px;background:#fff;padding:6px">
+        </div>
+        <input id="ph" placeholder="الرقم مع مفتاح الدولة (973...)">
+        <button id="prbtn" type="button" class="btn" style="background:#22c55e">طلب كود الربط</button>
+        <p id="pc" style="text-align:center;font-size:22px;font-weight:700;color:#4ade80;letter-spacing:3px;margin:6px 0"></p>
+        <button id="rbtn" type="button" style="width:100%;padding:8px;background:none;border:none;color:#94a3b8;font-size:12px;text-decoration:underline">تحديث جلسة الربط</button>
+      </div>
+      <label>رابط فيديو (إنستغرام / يوتيوب):</label>
+      <input id="u" placeholder="https://...">
+      <label>أو ارفعي فيديو من جهازكِ:</label>
+      <input type="file" id="f" accept="video/*">
+      <label>نص على الستيكر (اختياري):</label>
+      <input id="tx" placeholder="اكتبي عبارة...">
+      <button id="pb" type="button" class="btn">إنشاء ونشر كستيكر صوتي 🚀</button>
+      <div id="rs" style="display:none;text-align:center;margin-top:12px">
+        <p id="ms"></p>
+        <video id="vd" controls playsinline></video>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+function tap(el, fn) {
+  el.addEventListener('click', fn);
+  el.addEventListener('touchend', function(e) { e.preventDefault(); fn(); }, {passive: false});
+}
+tap($('t1'), () => { $('h').classList.add('a'); $('c').classList.remove('a'); $('t1').classList.add('a'); $('t2').classList.remove('a'); });
+tap($('t2'), () => { $('c').classList.add('a'); $('h').classList.remove('a'); $('t2').classList.add('a'); $('t1').classList.remove('a'); });
+tap($('ebtn'), () => { $('eb').style.display = 'block'; });
+tap($('sbtn'), async () => {
+  const r = await fetch('/api/update-channel-link', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ link: $('nu').value }) });
+  const d = await r.json();
+  if (d.success) { $('lnk').href = d.link; $('sm').innerText = '✅ تم التحديث'; }
+});
+tap($('rbtn'), async () => { $('pc').innerText = 'جاري التحديث...'; await fetch('/reset-wa'); setTimeout(() => { $('pc').innerText = ''; st(); }, 2500); });
+tap($('prbtn'), async () => { const d = await (await fetch('/pair?phone=' + $('ph').value)).json(); $('pc').innerText = d.code || d.error; });
+async function st() {
+  try {
+    const d = await (await fetch('/status')).json();
+    $('bdg').innerText = d.status;
+    if (d.link) { $('lnk').href = d.link; }
+    $('pa').style.display = d.connected ? 'none' : 'block';
+    if (d.qr && !d.connected) { $('qrBox').style.display = 'block'; $('qrImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(d.qr); }
+    else $('qrBox').style.display = 'none';
+  } catch (e) {}
+}
+st(); setInterval(st, 4000);
+const b64 = f => new Promise(r => { const rd = new FileReader(); rd.onload = () => r(rd.result); rd.readAsDataURL(f); });
+tap($('pb'), async () => {
+  const u = $('u').value, fl = $('f').files, tx = $('tx').value;
+  if (!u && !fl.length) return alert('ضعي رابطاً أو ملفاً');
+  $('pb').disabled = true; $('pb').innerText = 'جاري التجهيز... ⏳'; $('rs').style.display = 'block'; $('vd').style.display = 'none'; $('ms').innerText = 'يتم التجهيز...';
+  try {
+    const videoBase64 = fl.length ? await b64(fl[0]) : '';
+    const d = await (await fetch('/api/publish-sticker', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ url: u, videoBase64, overlayText: tx }) })).json();
+    if (d.success) { $('ms').innerText = d.published ? '✅ تم النشر في القناة!' : '✅ تم التجهيز!'; $('vd').src = d.stickerUrl; $('vd').style.display = 'block'; }
+    else $('ms').innerText = '❌ ' + d.error;
+  } catch (e) { $('ms').innerText = '❌ خطأ في الاتصال'; }
+  $('pb').disabled = false; $('pb').innerText = 'إنشاء ونشر كستيكر صوتي 🚀';
+});
+</script>
 </body>
 </html>
