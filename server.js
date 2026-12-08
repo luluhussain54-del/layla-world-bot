@@ -34,7 +34,7 @@ async function startWhatsApp() {
         sock = makeWASocket({
             version,
             auth: state,
-            browser: Browsers.ubuntu('Chrome'),
+            browser: Browsers.macOS('Chrome'),
             printQRInTerminal: false,
             syncFullHistory: false
         });
@@ -44,7 +44,7 @@ async function startWhatsApp() {
         sock.ev.on('connection.update', async ({ connection, qr, lastDisconnect }) => {
             if (qr) {
                 latestQR = qr;
-                waStatus = 'بانتظار مسح الكود من واتساب';
+                waStatus = 'بانتظار الربط من واتساب';
             }
             if (connection === 'open') {
                 latestQR = '';
@@ -73,17 +73,44 @@ async function startWhatsApp() {
     }
 }
 
+app.get('/pair', async (req, res) => {
+    const phone = (req.query.phone || '').replace(/\D/g, '');
+    if (!phone) return res.status(400).json({ error: 'أدخلي الرقم مع مفتاح الدولة' });
+    try {
+        const code = await sock.requestPairingCode(phone);
+        res.json({ code });
+    } catch (e) {
+        res.status(500).json({ error: 'حاولي مرة أخرى بعد ثوانٍ' });
+    }
+});
+
 app.get('/', (req, res) => {
     if (latestQR) {
-        const qrImg = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(latestQR)}`;
+        const qrImg = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(latestQR)}`;
         return res.send(`
-            <html dir="rtl"><body style="font-family:sans-serif;text-align:center;padding:40px;background:#111;color:#fff">
+            <html dir="rtl"><body style="font-family:sans-serif;text-align:center;padding:30px;background:#111;color:#fff">
                 <h2>ربط بوت Layla world بواتساب</h2>
-                <p>افتحي واتساب &larr; الإعدادات &larr; الأجهزة المرتبطة &larr; ربط جهاز، وامسحي الكود:</p>
-                <div style="background:#fff;display:inline-block;padding:16px;border-radius:16px;margin:20px">
+                <div style="background:#1e1e1e;padding:20px;border-radius:16px;max-width:360px;margin:15px auto">
+                    <h3>الطريقة الأسهل (برقم الهاتف):</h3>
+                    <input id="ph" placeholder="مثال: 97333000000" style="padding:10px;border-radius:8px;border:none;width:80%;text-align:center;font-size:16px" />
+                    <br><br>
+                    <button onclick="getCode()" style="padding:10px 20px;border-radius:8px;border:none;background:#22c55e;color:#fff;font-size:16px;cursor:pointer">استخراج كود من 8 أرقام</button>
+                    <p id="res" style="font-size:24px;font-weight:bold;color:#4ade80;letter-spacing:3px"></p>
+                </div>
+                <p style="color:#aaa">أو امسحي كود QR السريع (يتحدث تلقائياً):</p>
+                <div style="background:#fff;display:inline-block;padding:12px;border-radius:16px">
                     <img src="${qrImg}" alt="QR Code" />
                 </div>
-                <p style="color:#aaa">حدّثي الصفحة بعد المسح للتأكد من الاتصال</p>
+                <script>
+                    async function getCode() {
+                        const ph = document.getElementById('ph').value;
+                        document.getElementById('res').innerText = 'جاري الطلب...';
+                        const r = await fetch('/pair?phone=' + ph);
+                        const d = await r.json();
+                        document.getElementById('res').innerText = d.code || d.error;
+                    }
+                    setTimeout(() => { if(!document.getElementById('ph').value) location.reload(); }, 18000);
+                </script>
             </body></html>
         `);
     }
