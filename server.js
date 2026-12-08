@@ -14,6 +14,7 @@ app.use(express.json({ limit: '50mb' }));
 const DIR = path.join(__dirname, 'output');
 if (!fs.existsSync(DIR)) fs.mkdirSync(DIR);
 app.use('/output', express.static(DIR));
+app.use(express.static(path.join(__dirname, 'public')));
 
 let sock;
 let CHANNEL_JID = '';
@@ -92,39 +93,6 @@ app.get('/pair', async (req, res) => {
     }
 });
 
-app.get('/', (req, res) => {
-    const qrImg = latestQR ? `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(latestQR)}` : '';
-    res.send(`
-        <html dir="rtl"><body style="font-family:sans-serif;text-align:center;padding:30px;background:#111;color:#fff">
-            <h2>ربط بوت Layla world بواتساب</h2>
-            <p id="st" style="font-size:18px;color:#4ade80">${waStatus}</p>
-            <div id="box" style="background:#1e1e1e;padding:20px;border-radius:16px;max-width:360px;margin:15px auto">
-                <h3>الربط برقم الهاتف (8 أرقام):</h3>
-                <input id="ph" placeholder="مثال: 97333000000" style="padding:10px;border-radius:8px;border:none;width:85%;text-align:center;font-size:16px" />
-                <br><br>
-                <button onclick="getCode()" style="padding:10px 20px;border-radius:8px;border:none;background:#22c55e;color:#fff;font-size:16px;cursor:pointer">استخراج الكود</button>
-                <p id="res" style="font-size:26px;font-weight:bold;color:#4ade80;letter-spacing:4px;margin:15px 0 0"></p>
-            </div>
-            ${qrImg ? `<div style="background:#fff;display:inline-block;padding:12px;border-radius:16px;margin-top:10px"><img src="${qrImg}" /></div>` : ''}
-            <script>
-                async function getCode() {
-                    const ph = document.getElementById('ph').value;
-                    document.getElementById('res').innerText = '...';
-                    const r = await fetch('/pair?phone=' + ph);
-                    const d = await r.json();
-                    document.getElementById('res').innerText = d.code || d.error;
-                }
-                setInterval(async () => {
-                    const r = await fetch('/status');
-                    const d = await r.json();
-                    document.getElementById('st').innerText = d.status;
-                    if (d.connected) document.getElementById('box').style.display = 'none';
-                }, 4000);
-            </script>
-        </body></html>
-    `);
-});
-
 app.post('/api/fetch-video', (req, res) => {
     const { url } = req.body;
     if (!url) return res.status(400).json({ error: 'الرابط مطلوب' });
@@ -193,15 +161,4 @@ app.post('/api/publish-sticker', async (req, res) => {
         res.json({
             success: true,
             published: Boolean(CHANNEL_JID),
-            videoUrl: `${req.protocol}://${req.get('host')}/output/${id}.mp4`
-        });
-    } catch (e) {
-        res.status(500).json({ success: false, error: 'فشل المعالجة أو النشر' });
-    }
-});
-
-const PORT = process.env.PORT || 8080;
-app.listen(PORT, '0.0.0.0', () => {
-    console.log('🚀 سيرفر Layla world يعمل على المنفذ:', PORT);
-    startWhatsApp();
-});
+            video
