@@ -1,90 +1,18 @@
-process.on('uncaughtException', e => console.error(e.message));
-process.on('unhandledRejection', e => console.error(e));
-const express = require('express'), cors = require('cors'), { exec } = require('child_process'), ffmpeg = require('fluent-ffmpeg'), fs = require('fs'), path = require('path');
-const app = express();
-app.use(cors());
-app.use(express.json({ limit: '50mb' }));
-const DIR = path.join(__dirname, 'output');
-if (!fs.existsSync(DIR)) fs.mkdirSync(DIR);
-app.use('/output', express.static(DIR));
-
-const CFG = path.join(__dirname, 'channel_config.json');
-const readCfg = () => { try { return JSON.parse(fs.readFileSync(CFG, 'utf8')); } catch { return { link: 'https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C', jid: '' }; } };
-const writeCfg = d => fs.writeFileSync(CFG, JSON.stringify({ ...readCfg(), ...d }));
-
-let sock = null, CHANNEL_JID = readCfg().jid || '', waStatus = 'جاهز للربط', qrData = '', busy = false;
-
-async function resolveChannel() {
-  if (!sock) return;
-  try {
-    const code = (readCfg().link || '').split('/channel/')[1]?.split(/[/?]/)[0];
-    if (code && sock.newsletterMetadata) {
-      const m = await sock.newsletterMetadata('invite', code);
-      if (m?.id) { CHANNEL_JID = m.id; writeCfg({ jid: m.id }); waStatus = '✅ متصل: ' + (m.name || 'Layla world'); return; }
-    }
-    if (sock.newsletterFetchAllParticipating) {
-      const all = Object.values(await sock.newsletterFetchAllParticipating() || {});
-      if (all[0]?.id) { CHANNEL_JID = all[0].id; writeCfg({ jid: all[0].id }); waStatus = '✅ متصل: ' + (all[0].name || 'Layla world'); }
-    }
-  } catch {}
-}
-
-async function startWA(reset) {
-  if (busy) return; busy = true;
-  if (reset) try { fs.rmSync('session_layla', { recursive: true, force: true }); } catch {}
-  try {
-    const b = await import('@whiskeysockets/baileys'), makeSock = b.default?.default || b.default || b.makeWASocket;
-    const { state, saveCreds } = await b.useMultiFileAuthState('session_layla');
-    let version = [2, 3000, 1020608496];
-    try { const l = await b.fetchLatestBaileysVersion(); if (l?.version) version = l.version; } catch {}
-    sock = makeSock({ version, auth: state, browser: ['Mac OS', 'Safari', '17.0'], printQRInTerminal: false });
-    sock.ev.on('creds.update', saveCreds);
-    sock.ev.on('connection.update', async u => {
-      if (u.qr) qrData = u.qr;
-      if (u.connection === 'open') { busy = false; qrData = ''; waStatus = '✅ متصل بواتساب'; await resolveChannel(); }
-      if (u.connection === 'close') {
-        busy = false;
-        const c = u.lastDisconnect?.error?.output?.statusCode;
-        waStatus = 'بانتظار الربط (' + (c || '...') + ')';
-        if (c === 401 || c === 405) { try { fs.rmSync('session_layla', { recursive: true, force: true }); } catch {} setTimeout(() => startWA(false), 3000); }
-        else if (c === 515) setTimeout(() => startWA(false), 1500);
-      }
-    });
-  } catch { busy = false; waStatus = 'جاهز للربط'; }
-}
-
-app.get('/', (_, res) => res.sendFile(path.join(__dirname, 'index.html')));
-app.get('/status', async (_, res) => { if (sock && waStatus.includes('✅') && !CHANNEL_JID) await resolveChannel(); res.json({ status: waStatus, qr: qrData, connected: waStatus.includes('✅'), link: readCfg().link }); });
-app.get('/reset-wa', (_, res) => { busy = false; qrData = ''; startWA(true); res.json({ ok: true }); });
-app.get('/pair', async (req, res) => {
-  const ph = (req.query.phone || '').replace(/\D/g, '');
-  if (!ph) return res.status(400).json({ error: 'أدخلي الرقم' });
-  try { if (!sock) await startWA(true); await new Promise(r => setTimeout(r, 1500)); res.json({ code: await sock.requestPairingCode(ph) }); } catch { res.status(500).json({ error: 'اضغطي تحديث جلسة الربط' }); }
-});
-app.post('/api/update-channel-link', async (req, res) => {
-  const link = req.body.link;
-  if (!link || !link.startsWith('http')) return res.status(400).json({ success: false, error: 'رابط غير صحيح' });
-  CHANNEL_JID = ''; writeCfg({ link: link.trim(), jid: '' }); await resolveChannel(); res.json({ success: true, link: link.trim() });
-});
-
 app.post('/api/publish-sticker', async (req, res) => {
-  const { url, videoBase64, overlayText } = req.body, id = 'LW_' + Date.now(), raw = path.join(DIR, id + '_raw.mp4'), out = path.join(DIR, id + '.mp4');
+  const { url, videoBase64, overlayText } = req.body, id = 'LW_' + Date.now(), raw = path.join(DIR, id + '_raw.mp4'), out = path.join(DIR, id + '.webp');
   try {
     if (videoBase64) fs.writeFileSync(raw, videoBase64.replace(/^data:video\/\w+;base64,/, ''), 'base64');
     else await new Promise((r, j) => exec('yt-dlp -f "best[ext=mp4]/best" --no-playlist -o "' + raw + '" "' + url + '"', e => e ? j(e) : r()));
-    const t = (overlayText || '').replace(/[:']/g, ''), flt = ["scale='min(512,iw)':'min(512,ih)':force_original_aspect_ratio=decrease", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "drawtext=text='@Layla_world':fontcolor=white@0.8:fontsize=16:x=w-tw-12:y=h-th-12"];
+    const t = (overlayText || '').replace(/[:']/g, ''), flt = ["fps=15", "scale='min(512,iw)':'min(512,ih)':force_original_aspect_ratio=decrease", "pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000", "drawtext=text='@Layla_world':fontcolor=white@0.8:fontsize=16:x=w-tw-12:y=h-th-12"];
     if (t) flt.push("drawtext=text='" + t + "':fontcolor=white:fontsize=24:box=1:boxcolor=black@0.6:boxborderw=8:x=(w-text_w)/2:y=35");
-    await new Promise((r, j) => ffmpeg(raw).setDuration(10).videoFilters(flt).outputOptions(['-c:v libx264', '-preset fast', '-crf 28', '-c:a aac', '-b:a 96k', '-movflags +faststart']).save(out).on('end', r).on('error', j));
+    await new Promise((r, j) => ffmpeg(raw).setDuration(6).videoFilters(flt).outputOptions(['-vcodec libwebp', '-lossless 0', '-compression_level 4', '-q:v 60', '-loop 0', '-an', '-vsync 0']).save(out).on('end', r).on('error', j));
     if (fs.existsSync(raw)) fs.unlinkSync(raw);
     if (!CHANNEL_JID && sock) await resolveChannel();
-    let published = false;
-    if (sock && CHANNEL_JID) {
-      const buf = fs.readFileSync(out);
-      try { await sock.sendMessage(CHANNEL_JID, { sticker: buf, mimetype: 'video/mp4', isAnimated: true }); } catch { await sock.sendMessage(CHANNEL_JID, { video: buf, mimetype: 'video/mp4' }); }
-      published = true;
-    }
-    res.json({ success: true, published, stickerUrl: req.protocol + '://' + req.get('host') + '/output/' + id + '.mp4' });
-  } catch (e) { res.status(500).json({ success: false, error: 'فشل التجهيز: ' + e.message }); }
+    if (!sock || !CHANNEL_JID) return res.status(400).json({ success: false, error: 'واتساب أو القناة غير متصلين، أعيدي الربط' });
+    const buf = fs.readFileSync(out);
+    await sock.sendMessage(CHANNEL_JID, { sticker: buf, isAnimated: true });
+    res.json({ success: true, published: true, stickerUrl: req.protocol + '://' + req.get('host') + '/output/' + id + '.webp' });
+  } catch (e) { res.status(500).json({ success: false, error: 'فشل النشر في القناة: ' + e.message }); }
 });
 
 app.listen(process.env.PORT || 8080, '0.0.0.0', () => setTimeout(() => startWA(false), 2000));
