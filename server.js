@@ -4,7 +4,7 @@ const { exec } = require('child_process');
 const ffmpeg = require('fluent-ffmpeg');
 const fs = require('fs');
 const path = require('path');
-const { default: makeWASocket, useMultiFileAuthState } = require('@whiskeysockets/baileys');
+const { default: makeWASocket, useMultiFileAuthState, fetchLatestBaileysVersion, Browsers } = require('@whiskeysockets/baileys');
 
 const app = express();
 app.use(cors());
@@ -17,20 +17,31 @@ app.use('/output', express.static(DIR));
 let sock;
 let CHANNEL_JID = '';
 let latestQR = '';
-let waStatus = 'جاري تجهيز كود الربط... حدّثي الصفحة بعد 5 ثوانٍ';
+let waStatus = 'جاري تجهيز الاتصال بواتساب...';
 
 async function startWhatsApp() {
     try {
         const { state, saveCreds } = await useMultiFileAuthState('session_layla');
+        let version = [2, 3000, 1020608496];
+        try {
+            const latest = await Promise.race([
+                fetchLatestBaileysVersion(),
+                new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))
+            ]);
+            if (latest && latest.version) version = latest.version;
+        } catch (e) {}
+
         sock = makeWASocket({
+            version,
             auth: state,
-            browser: ['Layla World', 'Chrome', '1.0.0'],
-            printQRInTerminal: false
+            browser: Browsers.ubuntu('Chrome'),
+            printQRInTerminal: false,
+            syncFullHistory: false
         });
 
         sock.ev.on('creds.update', saveCreds);
 
-        sock.ev.on('connection.update', async ({ connection, qr }) => {
+        sock.ev.on('connection.update', async ({ connection, qr, lastDisconnect }) => {
             if (qr) {
                 latestQR = qr;
                 waStatus = 'بانتظار مسح الكود من واتساب';
@@ -48,12 +59,16 @@ async function startWhatsApp() {
                 } catch (e) {}
             }
             if (connection === 'close') {
-                waStatus = 'إعادة محاولة الاتصال...';
-                setTimeout(startWhatsApp, 5000);
+                const code = lastDisconnect?.error?.output?.statusCode;
+                waStatus = `إعادة الاتصال (رمز ${code || '...'})`;
+                if (code === 401) {
+                    fs.rmSync('session_layla', { recursive: true, force: true });
+                }
+                setTimeout(startWhatsApp, 4000);
             }
         });
     } catch (err) {
-        waStatus = 'خطأ مؤقت، جاري إعادة المحاولة...';
+        waStatus = 'خطأ: ' + err.message;
         setTimeout(startWhatsApp, 5000);
     }
 }
