@@ -1,3 +1,75 @@
+process.on('uncaughtException', e => console.error(e.message));
+process.on('unhandledRejection', e => console.error(e));
+const express = require('express'), cors = require('cors'), { exec } = require('child_process'), ffmpeg = require('fluent-ffmpeg'), fs = require('fs'), path = require('path');
+const app = express();
+app.use(cors());
+app.use(express.json({ limit: '50mb' }));
+const DIR = path.join(__dirname, 'output');
+if (!fs.existsSync(DIR)) fs.mkdirSync(DIR);
+app.use('/output', express.static(DIR));
+
+const CFG = path.join(__dirname, 'channel_config.json');
+const readCfg = () => { try { return JSON.parse(fs.readFileSync(CFG, 'utf8')); } catch { return { link: 'https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C', jid: '' }; } };
+const writeCfg = d => fs.writeFileSync(CFG, JSON.stringify({ ...readCfg(), ...d }));
+
+let sock = null, CHANNEL_JID = readCfg().jid || '', waStatus = 'جاهز للربط', qrData = '', busy = false;
+
+async function resolveChannel() {
+  if (!sock) return;
+  try {
+    const code = (readCfg().link || '').split('/channel/')[1]?.split(/[/?]/)[0];
+    if (code && sock.newsletterMetadata) {
+      const m = await sock.newsletterMetadata('invite', code);
+      if (m?.id) { CHANNEL_JID = m.id; writeCfg({ jid: m.id }); waStatus = '✅ متصل: ' + (m.name || 'Layla world'); return; }
+    }
+    if (sock.newsletterFetchAllParticipating) {
+      const all = Object.values(await sock.newsletterFetchAllParticipating() || {});
+      if (all[0]?.id) { CHANNEL_JID = all[0].id; writeCfg({ jid: all[0].id }); waStatus = '✅ متصل: ' + (all[0].name || 'Layla world'); }
+    }
+  } catch {}
+}
+
+async function startWA(reset) {
+  if (busy) return; busy = true;
+  if (reset) try { fs.rmSync('session_layla', { recursive: true, force: true }); } catch {}
+  try {
+    const b = await import('@whiskeysockets/baileys'), makeSock = b.default?.default || b.default || b.makeWASocket;
+    const { state, saveCreds } = await b.useMultiFileAuthState('session_layla');
+    let version = [2, 3000, 1020608496];
+    try { const l = await b.fetchLatestBaileysVersion(); if (l?.version) version = l.version; } catch {}
+    sock = makeSock({ version, auth: state, browser: ['Mac OS', 'Safari', '17.0'], printQRInTerminal: false });
+    sock.ev.on('creds.update', saveCreds);
+    sock.ev.on('connection.update', async u => {
+      if (u.qr) qrData = u.qr;
+      if (u.connection === 'open') { busy = false; qrData = ''; waStatus = '✅ متصل بواتساب'; await resolveChannel(); }
+      if (u.connection === 'close') {
+        busy = false;
+        const c = u.lastDisconnect?.error?.output?.statusCode;
+        waStatus = 'بانتظار الربط (' + (c || '...') + ')';
+        if (c === 401 || c === 405) { try { fs.rmSync('session_layla', { recursive: true, force: true }); } catch {} setTimeout(() => startWA(false), 3000); }
+        else if (c === 515) setTimeout(() => startWA(false), 1500);
+      }
+    });
+  } catch { busy = false; waStatus = 'جاهز للربط'; }
+}
+
+app.get('/', (_, res) => {
+  const p = path.join(__dirname, 'public', 'index.html');
+  res.sendFile(fs.existsSync(p) ? p : path.join(__dirname, 'index.html'));
+});
+app.get('/status', async (_, res) => { if (sock && waStatus.includes('✅') && !CHANNEL_JID) await resolveChannel(); res.json({ status: waStatus, qr: qrData, connected: waStatus.includes('✅'), link: readCfg().link }); });
+app.get('/reset-wa', (_, res) => { busy = false; qrData = ''; startWA(true); res.json({ ok: true }); });
+app.get('/pair', async (req, res) => {
+  const ph = (req.query.phone || '').replace(/\D/g, '');
+  if (!ph) return res.status(400).json({ error: 'أدخلي الرقم' });
+  try { if (!sock) await startWA(true); await new Promise(r => setTimeout(r, 1500)); res.json({ code: await sock.requestPairingCode(ph) }); } catch { res.status(500).json({ error: 'اضغطي تحديث جلسة الربط' }); }
+});
+app.post('/api/update-channel-link', async (req, res) => {
+  const link = req.body.link;
+  if (!link || !link.startsWith('http')) return res.status(400).json({ success: false, error: 'رابط غير صحيح' });
+  CHANNEL_JID = ''; writeCfg({ link: link.trim(), jid: '' }); await resolveChannel(); res.json({ success: true, link: link.trim() });
+});
+
 app.post('/api/publish-sticker', async (req, res) => {
   const { url, videoBase64, overlayText } = req.body, id = 'LW_' + Date.now(), raw = path.join(DIR, id + '_raw.mp4'), out = path.join(DIR, id + '.webp');
   try {
