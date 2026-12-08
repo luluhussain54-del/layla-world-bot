@@ -4,7 +4,8 @@ const { exec } = require('child_process');
 const ffmpeg = require('fluent-ffmpeg');
 const fs = require('fs');
 const path = require('path');
-const { default: makeWASocket, useMultiFileAuthState, fetchLatestBaileysVersion, Browsers } = require('@whiskeysockets/baileys');
+const pino = require('pino');
+const { default: makeWASocket, useMultiFileAuthState, fetchLatestBaileysVersion, Browsers, DisconnectReason } = require('@whiskeysockets/baileys');
 
 const app = express();
 app.use(cors());
@@ -18,25 +19,25 @@ let sock;
 let CHANNEL_JID = '';
 let latestQR = '';
 let waStatus = 'جاري تجهيز الاتصال بواتساب...';
+let isConnecting = false;
 
 async function startWhatsApp() {
+    if (isConnecting) return;
+    isConnecting = true;
     try {
         const { state, saveCreds } = await useMultiFileAuthState('session_layla');
-        let version = [2, 3000, 1020608496];
-        try {
-            const latest = await Promise.race([
-                fetchLatestBaileysVersion(),
-                new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))
-            ]);
-            if (latest && latest.version) version = latest.version;
-        } catch (e) {}
+        const { version } = await fetchLatestBaileysVersion();
 
         sock = makeWASocket({
             version,
+            logger: pino({ level: 'silent' }),
             auth: state,
-            browser: Browsers.macOS('Chrome'),
+            browser: Browsers.ubuntu('Chrome'),
             printQRInTerminal: false,
-            syncFullHistory: false
+            syncFullHistory: false,
+            markOnlineOnConnect: false,
+            connectTimeoutMs: 60000,
+            keepAliveIntervalMs: 25000
         });
 
         sock.ev.on('creds.update', saveCreds);
@@ -47,6 +48,7 @@ async function startWhatsApp() {
                 waStatus = 'بانتظار الربط من واتساب';
             }
             if (connection === 'open') {
+                isConnecting = false;
                 latestQR = '';
                 waStatus = '✅ متصل بواتساب بنجاح!';
                 try {
@@ -59,19 +61,25 @@ async function startWhatsApp() {
                 } catch (e) {}
             }
             if (connection === 'close') {
+                isConnecting = false;
                 const code = lastDisconnect?.error?.output?.statusCode;
                 waStatus = `إعادة الاتصال (رمز ${code || '...'})`;
-                if (code === 401) {
+                if (code === DisconnectReason.loggedOut || code === 401 || code === 405) {
                     fs.rmSync('session_layla', { recursive: true, force: true });
                 }
-                setTimeout(startWhatsApp, 4000);
+                setTimeout(startWhatsApp, 3000);
             }
         });
     } catch (err) {
+        isConnecting = false;
         waStatus = 'خطأ: ' + err.message;
         setTimeout(startWhatsApp, 5000);
     }
 }
+
+app.get('/status', (req, res) => {
+    res.json({ status: waStatus, connected: Boolean(CHANNEL_JID || waStatus.includes('✅')) });
+});
 
 app.get('/pair', async (req, res) => {
     const phone = (req.query.phone || '').replace(/\D/g, '');
@@ -80,41 +88,41 @@ app.get('/pair', async (req, res) => {
         const code = await sock.requestPairingCode(phone);
         res.json({ code });
     } catch (e) {
-        res.status(500).json({ error: 'حاولي مرة أخرى بعد ثوانٍ' });
+        res.status(500).json({ error: 'حاولي مرة أخرى بعد 5 ثوانٍ' });
     }
 });
 
 app.get('/', (req, res) => {
-    if (latestQR) {
-        const qrImg = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(latestQR)}`;
-        return res.send(`
-            <html dir="rtl"><body style="font-family:sans-serif;text-align:center;padding:30px;background:#111;color:#fff">
-                <h2>ربط بوت Layla world بواتساب</h2>
-                <div style="background:#1e1e1e;padding:20px;border-radius:16px;max-width:360px;margin:15px auto">
-                    <h3>الطريقة الأسهل (برقم الهاتف):</h3>
-                    <input id="ph" placeholder="مثال: 97333000000" style="padding:10px;border-radius:8px;border:none;width:80%;text-align:center;font-size:16px" />
-                    <br><br>
-                    <button onclick="getCode()" style="padding:10px 20px;border-radius:8px;border:none;background:#22c55e;color:#fff;font-size:16px;cursor:pointer">استخراج كود من 8 أرقام</button>
-                    <p id="res" style="font-size:24px;font-weight:bold;color:#4ade80;letter-spacing:3px"></p>
-                </div>
-                <p style="color:#aaa">أو امسحي كود QR السريع (يتحدث تلقائياً):</p>
-                <div style="background:#fff;display:inline-block;padding:12px;border-radius:16px">
-                    <img src="${qrImg}" alt="QR Code" />
-                </div>
-                <script>
-                    async function getCode() {
-                        const ph = document.getElementById('ph').value;
-                        document.getElementById('res').innerText = 'جاري الطلب...';
-                        const r = await fetch('/pair?phone=' + ph);
-                        const d = await r.json();
-                        document.getElementById('res').innerText = d.code || d.error;
-                    }
-                    setTimeout(() => { if(!document.getElementById('ph').value) location.reload(); }, 18000);
-                </script>
-            </body></html>
-        `);
-    }
-    res.send(`<html dir="rtl"><head><meta http-equiv="refresh" content="5"></head><body style="font-family:sans-serif;text-align:center;padding:50px;background:#111;color:#fff"><h2>Layla world Server</h2><p style="font-size:20px;color:#4ade80">${waStatus}</p></body></html>`);
+    const qrImg = latestQR ? `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(latestQR)}` : '';
+    res.send(`
+        <html dir="rtl"><body style="font-family:sans-serif;text-align:center;padding:30px;background:#111;color:#fff">
+            <h2>ربط بوت Layla world بواتساب</h2>
+            <p id="st" style="font-size:18px;color:#4ade80">${waStatus}</p>
+            <div id="box" style="background:#1e1e1e;padding:20px;border-radius:16px;max-width:360px;margin:15px auto">
+                <h3>الربط برقم الهاتف (8 أرقام):</h3>
+                <input id="ph" placeholder="مثال: 97333000000" style="padding:10px;border-radius:8px;border:none;width:85%;text-align:center;font-size:16px" />
+                <br><br>
+                <button onclick="getCode()" style="padding:10px 20px;border-radius:8px;border:none;background:#22c55e;color:#fff;font-size:16px;cursor:pointer">استخراج الكود</button>
+                <p id="res" style="font-size:26px;font-weight:bold;color:#4ade80;letter-spacing:4px;margin:15px 0 0"></p>
+            </div>
+            ${qrImg ? `<div style="background:#fff;display:inline-block;padding:12px;border-radius:16px;margin-top:10px"><img src="${qrImg}" /></div>` : ''}
+            <script>
+                async function getCode() {
+                    const ph = document.getElementById('ph').value;
+                    document.getElementById('res').innerText = '...';
+                    const r = await fetch('/pair?phone=' + ph);
+                    const d = await r.json();
+                    document.getElementById('res').innerText = d.code || d.error;
+                }
+                setInterval(async () => {
+                    const r = await fetch('/status');
+                    const d = await r.json();
+                    document.getElementById('st').innerText = d.status;
+                    if (d.connected) document.getElementById('box').style.display = 'none';
+                }, 4000);
+            </script>
+        </body></html>
+    `);
 });
 
 app.post('/api/fetch-video', (req, res) => {
