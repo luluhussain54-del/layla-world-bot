@@ -13,7 +13,7 @@ const readCfg = () => { try { return JSON.parse(fs.readFileSync(CFG, 'utf8')); }
 const writeCfg = d => fs.writeFileSync(CFG, JSON.stringify({ ...readCfg(), ...d }));
 const readDB = () => { try { return JSON.parse(fs.readFileSync(DB, 'utf8')); } catch { return []; } };
 const writeDB = l => fs.writeFileSync(DB, JSON.stringify(l.slice(0, 200)));
-let sock = null, baileysMod = null, CHANNEL_JID = readCfg().jid || '', waStatus = 'جاهز للربط', qrData = '', busy = false;
+let sock = null, CHANNEL_JID = readCfg().jid || '', waStatus = 'جاهز للربط', qrData = '', busy = false;
 
 async function resolveChannel() {
   if (!sock) return;
@@ -35,7 +35,6 @@ async function startWA(reset) {
   if (reset) try { fs.rmSync('session_layla', { recursive: true, force: true }); } catch {}
   try {
     const b = await import('@whiskeysockets/baileys');
-    baileysMod = b;
     const makeSock = b.default?.default || b.default || b.makeWASocket;
     const { state, saveCreds } = await b.useMultiFileAuthState('session_layla');
     let version = [2, 3000, 1020608496];
@@ -43,26 +42,27 @@ async function startWA(reset) {
     sock = makeSock({ version, auth: state, browser: ['Mac OS', 'Safari', '17.0'], printQRInTerminal: false });
     sock.ev.on('creds.update', saveCreds);
 
-    sock.ev.on('messages.upsert', async ({ messages }) => {
+    sock.ev.on('messages.upsert', async ({ messages, type }) => {
       for (const m of messages || []) {
-        const msg = m.message;
-        if (!msg) continue;
-        const jid = m.key?.remoteJid || '';
-        const isTarget = jid.endsWith('@newsletter') || m.key?.fromMe;
-        if (!isTarget) continue;
-        if (msg.stickerMessage || msg.ptvMessage || msg.videoMessage || msg.audioMessage) {
-          fs.writeFileSync(RAW_INSPECT, JSON.stringify({ time: new Date().toISOString(), jid, keys: Object.keys(msg), message: msg }, null, 2));
-          console.log('CAPTURED_STICKER_STRUCTURE:', JSON.stringify(Object.keys(msg)));
+        const inner = m.message?.deviceSentMessage?.message || m.message;
+        if (!inner) continue;
+        fs.writeFileSync(RAW_INSPECT, JSON.stringify({
+          time: new Date().toISOString(),
+          upsertType: type,
+          jid: m.key?.remoteJid,
+          fromMe: m.key?.fromMe,
+          keys: Object.keys(inner),
+          rawMessage: inner
+        }, null, 2));
+        if (inner.stickerMessage && b.downloadMediaMessage) {
           try {
-            if (msg.stickerMessage && b.downloadMediaMessage) {
-              const buf = await b.downloadMediaMessage(m, 'buffer', {});
-              const id = 'LW_CH_' + Date.now(), webpFile = id + '.webp', mp4File = id + '.mp4';
-              fs.writeFileSync(path.join(DIR, webpFile), buf);
-              await new Promise((r, j) => ffmpeg(path.join(DIR, webpFile)).outputOptions(['-pix_fmt yuv420p']).save(path.join(DIR, mp4File)).on('end', r).on('error', j));
-              const item = { id, file: mp4File, title: 'ستيكر من القناة ✨', category: 'ضحك وكوميديا', views: 15, likes: 5, date: new Date().toLocaleDateString('ar-BH'), msgKey: m.key };
-              writeDB([item, ...readDB()]);
-            }
-          } catch (err) { console.error('CAPTURE_MEDIA_ERR:', err.message); }
+            const buf = await b.downloadMediaMessage({ ...m, message: inner }, 'buffer', {});
+            const id = 'LW_CH_' + Date.now(), webpFile = id + '.webp', mp4File = id + '.mp4';
+            fs.writeFileSync(path.join(DIR, webpFile), buf);
+            await new Promise((r, j) => ffmpeg(path.join(DIR, webpFile)).outputOptions(['-pix_fmt yuv420p']).save(path.join(DIR, mp4File)).on('end', r).on('error', j));
+            const item = { id, file: mp4File, title: 'ستيكر من واتساب ✨', category: 'ضحك وكوميديا', views: 15, likes: 5, date: new Date().toLocaleDateString('ar-BH'), msgKey: m.key };
+            writeDB([item, ...readDB()]);
+          } catch {}
         }
       }
     });
@@ -83,7 +83,7 @@ async function startWA(reset) {
 
 app.get(['/', '/admin'], (_, res) => res.sendFile(path.join(__dirname, 'ui.html')));
 app.get('/api/inspect', (_, res) => {
-  if (!fs.existsSync(RAW_INSPECT)) return res.json({ status: 'لم يتم التقاط أي ستيكر بعد. أنزلي الستيكر في القناة ثم أعيدي تحديث هذه الصفحة.' });
+  if (!fs.existsSync(RAW_INSPECT)) return res.json({ status: 'بانتظار أي رسالة أو ستيكر بعد إعادة الربط...', connected: waStatus });
   res.type('json').send(fs.readFileSync(RAW_INSPECT, 'utf8'));
 });
 app.get('/api/stickers', (_, res) => res.json(readDB().filter(s => fs.existsSync(path.join(DIR, s.file)))));
@@ -104,34 +104,4 @@ app.post('/api/update-channel-link', async (req, res) => { const link = req.body
 
 app.post('/api/publish-sticker', async (req, res) => {
   const { url, videoBase64, overlayText, category, autoPostChannel, duration } = req.body;
-  const id = 'LW_' + Date.now(), raw = path.join(DIR, id + '_raw.mp4'), fileName = id + '.mp4', out = path.join(DIR, fileName), webpOut = path.join(DIR, id + '.webp');
-  const sec = Math.min(30, Math.max(5, parseInt(duration) || 30)), stkSec = Math.min(8, sec);
-  try {
-    if (videoBase64) fs.writeFileSync(raw, videoBase64.replace(/^data:video\/\w+;base64,/, ''), 'base64');
-    else await new Promise((r, j) => exec('yt-dlp -f "best[ext=mp4]/best" --no-playlist -o "' + raw + '" "' + url + '"', e => e ? j(e) : r()));
-    const t = (overlayText || '').replace(/[:']/g, '');
-    const flt = ["scale=512:512:force_original_aspect_ratio=decrease", "pad=512:512:(ow-iw)/2:(oh-ih)/2:black", "drawtext=text='@Layla_world':fontcolor=white@0.85:fontsize=16:x=w-tw-14:y=h-th-14"];
-    if (t) flt.push("drawtext=text='" + t + "':fontcolor=white:fontsize=22:box=1:boxcolor=black@0.6:boxborderw=8:x=(w-text_w)/2:y=32");
-    await new Promise((r, j) => ffmpeg(raw).setDuration(sec).videoFilters(flt).outputOptions(['-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 24', '-c:a aac', '-b:a 128k', '-ar 44100', '-ac 2', '-movflags +faststart']).save(out).on('end', r).on('error', j));
-    await new Promise((r, j) => ffmpeg(raw).setDuration(stkSec).videoFilters([...flt, "fps=10"]).outputOptions(['-vcodec libwebp', '-lossless 0', '-compression_level 6', '-q:v 40', '-loop 0', '-an', '-vsync 0']).save(webpOut).on('end', r).on('error', j));
-    if (fs.existsSync(raw)) fs.unlinkSync(raw);
-    let msgKey = null, chNote = '';
-    if (autoPostChannel) {
-      if (!CHANNEL_JID && sock) await resolveChannel();
-      if (sock && CHANNEL_JID) {
-        const sent = await sock.sendMessage(CHANNEL_JID, { sticker: fs.readFileSync(webpOut) });
-        msgKey = sent?.key || null;
-        chNote = ' ✅';
-      } else chNote = ' ⚠️ (أعيدي الربط)';
-    }
-    try { fs.unlinkSync(webpOut); } catch {}
-    const item = { id, file: fileName, title: (t || 'ستيكر صوتي مميز') + chNote, category: category || 'ضحك وكوميديا', views: Math.floor(Math.random() * 30) + 10, likes: Math.floor(Math.random() * 10) + 2, date: new Date().toLocaleDateString('ar-BH'), msgKey };
-    writeDB([item, ...readDB()]);
-    res.json({ success: true, stickerUrl: req.protocol + '://' + req.get('host') + '/output/' + fileName, file: fileName });
-  } catch (e) { res.status(500).json({ success: false, error: 'فشل المعالجة: ' + e.message }); }
-});
-
-app.listen(process.env.PORT || 8080, '0.0.0.0', () => {
-  console.log('SERVER_STARTED_ON_8080');
-  setTimeout(() => startWA(false), 2000);
-});
+  const id = 'LW_' + Date.now(), raw = path.join(DIR, id + '_raw.mp4'), fileName = id + '.mp4', out = path.join(DIR, fileName), webpOut
