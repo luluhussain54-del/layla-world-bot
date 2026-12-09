@@ -71,19 +71,46 @@ app.post('/api/update-channel-link', async (req, res) => {
 });
 
 app.post('/api/publish-sticker', async (req, res) => {
-  const { url, videoBase64, overlayText } = req.body, id = 'LW_' + Date.now(), raw = path.join(DIR, id + '_raw.mp4'), out = path.join(DIR, id + '.mp4');
+  const { url, videoBase64, overlayText } = req.body, id = 'LW_' + Date.now();
+  const raw = path.join(DIR, id + '_raw.mp4'), webpOut = path.join(DIR, id + '.webp'), oggOut = path.join(DIR, id + '.ogg');
   try {
     if (videoBase64) fs.writeFileSync(raw, videoBase64.replace(/^data:video\/\w+;base64,/, ''), 'base64');
     else await new Promise((r, j) => exec('yt-dlp -f "best[ext=mp4]/best" --no-playlist -o "' + raw + '" "' + url + '"', e => e ? j(e) : r()));
-    const t = (overlayText || '').replace(/[:']/g, ''), flt = ["scale=512:512:force_original_aspect_ratio=decrease", "pad=512:512:(ow-iw)/2:(oh-ih)/2:black", "drawtext=text='@Layla_world':fontcolor=white@0.85:fontsize=16:x=w-tw-14:y=h-th-14"];
-    if (t) flt.push("drawtext=text='" + t + "':fontcolor=white:fontsize=22:box=1:boxcolor=black@0.6:boxborderw=8:x=(w-text_w)/2:y=28");
-    await new Promise((r, j) => ffmpeg(raw).setDuration(8).videoFilters(flt).outputOptions(['-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 28', '-c:a aac', '-b:a 96k', '-ar 44100', '-movflags +faststart']).save(out).on('end', r).on('error', j));
+
+    const t = (overlayText || '').replace(/[:']/g, '');
+    const flt = ["fps=12", "scale=512:512:force_original_aspect_ratio=decrease", "pad=512:512:(ow-iw)/2:(oh-ih)/2:black", "drawtext=text='@Layla_world':fontcolor=white@0.85:fontsize=16:x=w-tw-14:y=h-th-14"];
+    if (t) flt.push("drawtext=text='" + t + "':fontcolor=white:fontsize=22:box=1:boxcolor=black@0.6:boxborderw=8:x=(w-text_w)/2:y=32");
+
+    await new Promise((r, j) => ffmpeg(raw).setDuration(6).videoFilters(flt).outputOptions(['-vcodec libwebp', '-lossless 0', '-compression_level 4', '-q:v 50', '-loop 0', '-an', '-vsync 0']).save(webpOut).on('end', r).on('error', j));
+    let hasAudio = false;
+    try {
+      await new Promise((r, j) => ffmpeg(raw).setDuration(6).noVideo().audioCodec('libopus').audioBitrate('48k').audioChannels(1).audioFrequency(48000).save(oggOut).on('end', r).on('error', j));
+      hasAudio = fs.existsSync(oggOut) && fs.statSync(oggOut).size > 200;
+    } catch {}
     if (fs.existsSync(raw)) fs.unlinkSync(raw);
+
     if (!CHANNEL_JID && sock) await resolveChannel();
     if (!sock || !CHANNEL_JID) return res.status(400).json({ success: false, error: 'واتساب أو القناة غير متصلين، أعيدي الربط' });
-    const buf = fs.readFileSync(out);
-    await sock.sendMessage(CHANNEL_JID, { sticker: buf, mimetype: 'video/mp4', isAnimated: true, width: 512, height: 512 });
-    res.json({ success: true, published: true, stickerUrl: req.protocol + '://' + req.get('host') + '/output/' + id + '.mp4' });
+
+    const b = await import('@whiskeysockets/baileys');
+    const webpBuf = fs.readFileSync(webpOut);
+    const upSticker = await b.prepareWAMessageMedia({ sticker: webpBuf }, { upload: sock.waUploadToServer });
+    const stickerMsg = upSticker.stickerMessage;
+    stickerMsg.isAnimated = true;
+
+    if (hasAudio) {
+      const oggBuf = fs.readFileSync(oggOut);
+      const upAudio = await b.prepareWAMessageMedia({ audio: oggBuf, mimetype: 'audio/ogg; codecs=opus' }, { upload: sock.waUploadToServer });
+      if (upAudio.audioMessage) {
+        stickerMsg.audio = upAudio.audioMessage;
+        stickerMsg.hasAudio = true;
+      }
+    }
+
+    const msg = b.generateWAMessageFromContent(CHANNEL_JID, { stickerMessage: stickerMsg }, { userJid: sock.user.id });
+    await sock.relayMessage(CHANNEL_JID, msg.message, { messageId: msg.key.id });
+
+    res.json({ success: true, published: true, stickerUrl: req.protocol + '://' + req.get('host') + '/output/' + id + '.webp' });
   } catch (e) { res.status(500).json({ success: false, error: 'فشل النشر في القناة: ' + e.message }); }
 });
 
