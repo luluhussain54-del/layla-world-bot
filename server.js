@@ -66,6 +66,16 @@ async function startWA(reset) {
   } catch { busy = false; waStatus = 'جاهز للربط'; }
 }
 
+function buildNaturalTempoFilter(speed) {
+  const filters = [];
+  let rem = speed;
+  while (rem > 2.0) { filters.push('atempo=2.0'); rem /= 2.0; }
+  while (rem < 0.5) { filters.push('atempo=0.5'); rem /= 0.5; }
+  if (Math.abs(rem - 1.0) > 0.01) filters.push(`atempo=${rem.toFixed(4)}`);
+  filters.push('highpass=f=80', 'lowpass=f=12000', 'dynaudnorm=f=150:g=15');
+  return filters.join(',');
+}
+
 app.get(['/', '/admin'], (_, res) => res.sendFile(path.join(__dirname, 'ui.html')));
 app.get('/api/stickers', (_, res) => res.json(readDB().filter(s => fs.existsSync(path.join(DIR, s.file)))));
 app.post('/api/stickers/:id/like', (req, res) => { const l = readDB(), i = l.find(s => s.id === req.params.id); if (!i) return res.status(404).end(); i.likes = (i.likes || 0) + 1; writeDB(l); res.json({ likes: i.likes }); });
@@ -131,17 +141,21 @@ app.post('/api/publish-sticker', async (req, res) => {
   const fileName = id + '.mp4';
   const out = path.join(DIR, fileName);
   const webpOut = path.join(DIR, id + '.webp');
-  const audioOut = path.join(DIR, id + '.m4a');
 
   const st = Math.max(0, parseFloat(startTime) || 0);
-  const en = Math.max(st + 1, parseFloat(endTime) || (st + 8));
+  const en = Math.max(st + 1, parseFloat(endTime) || (st + 10));
   const rawDur = Math.min(30, en - st);
-  const spd = [1, 1.25, 1.5, 2].includes(parseFloat(speed)) ? parseFloat(speed) : 1;
-  const pts = (1 / spd).toFixed(4);
-  const finalDur = rawDur / spd;
-  const stkDur = Math.min(6, finalDur);
 
-  // حساب القص اليدوي الدقيق من إحداثيات الإطار (0 إلى 1)
+  // السرعة: يدوية (1x, 1.25x, 1.5x, 2x) أو تلقائية (تضغط المقطع الطويل بلطف حتى 10 ثوانٍ بصوت طبيعي)
+  let spd = 1;
+  if (speed === 'auto') {
+    spd = rawDur > 10 ? Math.min(2.0, rawDur / 10) : 1;
+  } else {
+    spd = [1, 1.25, 1.5, 1.75, 2].includes(parseFloat(speed)) ? parseFloat(speed) : 1;
+  }
+  const pts = (1 / spd).toFixed(4);
+  const finalDur = Math.min(30, rawDur / spd);
+
   const cx = Math.min(0.9, Math.max(0, parseFloat(cropBox?.x) || 0));
   const cy = Math.min(0.9, Math.max(0, parseFloat(cropBox?.y) || 0));
   const cw = Math.min(1 - cx, Math.max(0.1, parseFloat(cropBox?.w) || 1));
@@ -168,7 +182,7 @@ app.post('/api/publish-sticker', async (req, res) => {
     const fCol = colMap[textColor] || 'white';
     const yPos = textPos === 'top' ? '26' : (textPos === 'bottom' ? 'h-th-38' : '(h-th)/2');
 
-    // 1. الفيديو المقصوص على قد الإطار بالضبط بدون حواف سوداء + شعار واسم القناة Layla World
+    // 1. الفيديو المقصوص بالصوت الطبيعي كامل المدة (حتى 30 ثانية) + شعار واسم القناة
     const mp4Flt = [
       `setpts=${pts}*PTS`,
       cropFilter,
@@ -188,7 +202,7 @@ app.post('/api/publish-sticker', async (req, res) => {
       } else if (hasCustomAudio) {
         cmd.outputOptions(['-map 0:v:0', '-map 1:a:0', '-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 23', '-c:a aac', '-b:a 128k', '-shortest', '-movflags +faststart']);
       } else {
-        cmd.audioFilters([`atempo=${spd}`]).outputOptions(['-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 23', '-c:a aac', '-b:a 128k', '-ar 44100', '-ac 2', '-movflags +faststart']);
+        cmd.audioFilters([buildNaturalTempoFilter(spd)]).outputOptions(['-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 23', '-c:a aac', '-b:a 128k', '-ar 44100', '-ac 2', '-movflags +faststart']);
       }
 
       cmd.save(out).on('end', r).on('error', () => {
@@ -198,7 +212,9 @@ app.post('/api/publish-sticker', async (req, res) => {
       });
     });
 
-    // 2. الستيكر المتحرك الشفاف المقصوص بدقة + شعار واسم القناة Layla World
+    // 2. الستيكر المتحرك الشفاف WebP كامل المدة (حتى 30 ثانية بدون قص عند 6 ثوانٍ)
+    const stkFps = finalDur > 12 ? 7 : 10;
+    const stkQual = finalDur > 15 ? 25 : 35;
     const stkFlt = [
       `setpts=${pts}*PTS`,
       cropFilter,
@@ -207,38 +223,32 @@ app.post('/api/publish-sticker', async (req, res) => {
       `drawtext=${fontOpt}text='♛ Layla World':fontcolor=#FBBF24:fontsize=13:x=12:y=11`
     ];
     if (t) stkFlt.push(`drawtext=${fontOpt}text='${t}':fontcolor=${fCol}:fontsize=20:box=1:boxcolor=black@0.65:boxborderw=6:x=(w-text_w)/2:y=${textPos === 'top' ? '34' : (textPos === 'bottom' ? 'h-th-24' : '(h-th)/2')}`);
-    stkFlt.push("format=yuva420p", "pad=512:512:(ow-iw)/2:(oh-ih)/2:color=black@0", "fps=10");
+    stkFlt.push("format=yuva420p", "pad=512:512:(ow-iw)/2:(oh-ih)/2:color=black@0", `fps=${stkFps}`);
 
-    await new Promise((r, j) => ffmpeg(raw).setStartTime(st).setDuration(Math.min(rawDur, 6 * spd)).videoFilters(stkFlt)
-      .outputOptions(['-vcodec libwebp', '-lossless 0', '-compression_level 6', '-q:v 40', '-loop 0', '-an', '-vsync 0'])
+    await new Promise((r, j) => ffmpeg(raw).setStartTime(st).setDuration(rawDur).videoFilters(stkFlt)
+      .outputOptions(['-vcodec libwebp', '-lossless 0', '-compression_level 6', `-q:v ${stkQual}`, '-loop 0', '-an', '-vsync 0'])
       .save(webpOut).on('end', r).on('error', j));
-
-    // 3. استخراج الصوتية المرفقة للقناة
-    let hasAudio = false;
-    if (audioMode !== 'mute') {
-      try {
-        await new Promise((r, j) => ffmpeg(out).setDuration(stkDur).noVideo().outputOptions(['-c:a aac', '-b:a 128k', '-ar 44100', '-ac 2']).save(audioOut).on('end', r).on('error', j));
-        hasAudio = fs.existsSync(audioOut) && fs.statSync(audioOut).size > 1000;
-      } catch { hasAudio = false; }
-    }
 
     if (!keepRaw) { try { if (fs.existsSync(raw)) fs.unlinkSync(raw); } catch {} }
     try { if (fs.existsSync(rawAud)) fs.unlinkSync(rawAud); } catch {}
 
+    const hasAudio = audioMode !== 'mute';
     let msgKey = null, chNote = '';
     if (autoPostChannel) {
       if (!CHANNEL_JID && sock) await resolveChannel();
       if (sock && CHANNEL_JID) {
         const sentStk = await sock.sendMessage(CHANNEL_JID, { sticker: fs.readFileSync(webpOut) });
         if (hasAudio) {
-          await sock.sendMessage(CHANNEL_JID, { audio: fs.readFileSync(audioOut), mimetype: 'audio/mp4', ptt: false });
+          await sock.sendMessage(CHANNEL_JID, {
+            video: fs.readFileSync(out),
+            caption: '🔊 صوت الستيكر • ♛ Layla World'
+          });
         }
         msgKey = sentStk?.key || null;
         chNote = ' ✅';
       } else chNote = ' ⚠️ (أعيدي الربط)';
     }
     try { fs.unlinkSync(webpOut); } catch {}
-    try { fs.unlinkSync(audioOut); } catch {}
 
     const item = {
       id, file: fileName,
