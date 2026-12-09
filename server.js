@@ -80,29 +80,42 @@ app.post('/api/update-channel-link', async (req, res) => { const link = req.body
 
 app.post('/api/publish-sticker', async (req, res) => {
   const { url, videoBase64, overlayText, category, autoPostChannel, duration } = req.body;
-  const id = 'LW_' + Date.now(), raw = path.join(DIR, id + '_raw.mp4'), fileName = id + '.mp4', out = path.join(DIR, fileName), webpOut = path.join(DIR, id + '.webp'), audioOut = path.join(DIR, id + '.mp3');
-  const sec = Math.min(30, Math.max(5, parseInt(duration) || 30)), stkSec = Math.min(8, sec);
+  const id = 'LW_' + Date.now(), raw = path.join(DIR, id + '_raw.mp4'), fileName = id + '.mp4', out = path.join(DIR, fileName), webpOut = path.join(DIR, id + '.webp'), audioOut = path.join(DIR, id + '.m4a');
+  const sec = Math.min(30, Math.max(5, parseInt(duration) || 30));
+  const rawClipSec = 8; // يأخذ أول 8 ثوانٍ من الكلام ويسرّعها إلى 5.8 ثوانٍ ليكتمل الكلام في واتساب
   try {
     if (videoBase64) fs.writeFileSync(raw, videoBase64.replace(/^data:video\/\w+;base64,/, ''), 'base64');
-    else await new Promise((r, j) => exec('yt-dlp -f "best[ext=mp4]/best" --no-playlist -o "' + raw + '" "' + url + '"', e => e ? j(e) : r()));
+    else await new Promise((r, j) => exec('yt-dlp -f "bv*+ba/b" --merge-output-format mp4 --no-playlist -o "' + raw + '" "' + url + '"', e => e ? j(e) : r()));
     const t = (overlayText || '').replace(/[:']/g, '');
 
-    // 1. نسخة المعرض والتحميل في الموقع (MP4 نظيف)
-    const mp4Flt = ["scale='min(720,iw)':-2"];
+    // 1. فيديو المعرض والتحميل السريع للستيكر الصوتي (مضغوط إلى 5.8 ثوانٍ ليكتمل الكلام في واتساب)
+    const mp4Flt = [
+      "setpts=0.725*PTS",
+      "scale='min(720,iw)':-2",
+      `drawtext=${fontOpt}text='@Layla_world':fontcolor=white@0.92:fontsize=17:shadowcolor=black@0.8:shadowx=1:shadowy=1:x=w-tw-14:y=h-th-14`
+    ];
     if (t) mp4Flt.push(`drawtext=${fontOpt}text='${t}':fontcolor=white:fontsize=24:box=1:boxcolor=black@0.6:boxborderw=8:x=(w-text_w)/2:y=32`);
-    await new Promise((r, j) => ffmpeg(raw).setDuration(sec).videoFilters(mp4Flt).outputOptions(['-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 23', '-c:a aac', '-b:a 128k', '-ar 44100', '-ac 2', '-movflags +faststart']).save(out).on('end', r).on('error', j));
+    await new Promise((r, j) => ffmpeg(raw).setDuration(rawClipSec).videoFilters(mp4Flt).audioFilters(['atempo=1.38']).outputOptions(['-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 23', '-c:a aac', '-b:a 128k', '-ar 44100', '-ac 2', '-movflags +faststart']).save(out).on('end', r).on('error', () => {
+      // في حال كان الفيديو صامتاً بدون صوت
+      ffmpeg(raw).setDuration(rawClipSec).videoFilters(mp4Flt).outputOptions(['-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 23', '-an', '-movflags +faststart']).save(out).on('end', r).on('error', j);
+    }));
 
-    // 2. الستيكر المتحرك الشفاف (مع حقوق @Layla_world فقط)
+    // 2. الستيكر المتحرك الشفاف (مضغوط إلى 5.8 ثوانٍ ليتطابق مع الصوت + حقوق @Layla_world)
     const stkFlt = [
+      "setpts=0.725*PTS",
       "scale=512:512:force_original_aspect_ratio=decrease",
       `drawtext=${fontOpt}text='@Layla_world':fontcolor=white@0.92:fontsize=16:shadowcolor=black@0.8:shadowx=1:shadowy=1:x=w-tw-12:y=h-th-12`
     ];
     if (t) stkFlt.push(`drawtext=${fontOpt}text='${t}':fontcolor=white:fontsize=20:box=1:boxcolor=black@0.6:boxborderw=6:x=(w-text_w)/2:y=24`);
     stkFlt.push("format=yuva420p", "pad=512:512:(ow-iw)/2:(oh-ih)/2:color=black@0", "fps=10");
-    await new Promise((r, j) => ffmpeg(raw).setDuration(stkSec).videoFilters(stkFlt).outputOptions(['-vcodec libwebp', '-lossless 0', '-compression_level 6', '-q:v 40', '-loop 0', '-an', '-vsync 0']).save(webpOut).on('end', r).on('error', j));
+    await new Promise((r, j) => ffmpeg(raw).setDuration(rawClipSec).videoFilters(stkFlt).outputOptions(['-vcodec libwebp', '-lossless 0', '-compression_level 6', '-q:v 40', '-loop 0', '-an', '-vsync 0']).save(webpOut).on('end', r).on('error', j));
 
-    // 3. استخراج الصوت فقط (MP3) لإرساله مع الستيكر للحفظ السريع
-    await new Promise((r, j) => ffmpeg(raw).setDuration(stkSec).noVideo().audioCodec('libmp3lame').audioBitrate('128k').save(audioOut).on('end', r).on('error', j));
+    // 3. الصوتية المرفقة بنفس السرعة والمدة (5.8 ثوانٍ)
+    let hasAudio = false;
+    try {
+      await new Promise((r, j) => ffmpeg(raw).setDuration(rawClipSec).noVideo().audioFilters(['atempo=1.38']).outputOptions(['-c:a aac', '-b:a 128k', '-ar 44100', '-ac 2']).save(audioOut).on('end', r).on('error', j));
+      hasAudio = fs.existsSync(audioOut) && fs.statSync(audioOut).size > 1000;
+    } catch { hasAudio = false; }
 
     if (fs.existsSync(raw)) fs.unlinkSync(raw);
     let msgKey = null, chNote = '';
@@ -110,7 +123,9 @@ app.post('/api/publish-sticker', async (req, res) => {
       if (!CHANNEL_JID && sock) await resolveChannel();
       if (sock && CHANNEL_JID) {
         const sentStk = await sock.sendMessage(CHANNEL_JID, { sticker: fs.readFileSync(webpOut) });
-        await sock.sendMessage(CHANNEL_JID, { audio: fs.readFileSync(audioOut), mimetype: 'audio/mpeg', fileName: (t || 'Layla_world_sound') + '.mp3' });
+        if (hasAudio) {
+          await sock.sendMessage(CHANNEL_JID, { audio: fs.readFileSync(audioOut), mimetype: 'audio/mp4', ptt: false });
+        }
         msgKey = sentStk?.key || null;
         chNote = ' ✅';
       } else chNote = ' ⚠️ (أعيدي الربط)';
