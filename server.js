@@ -48,20 +48,13 @@ async function startWA(reset) {
     sock = makeSock({ version, auth: state, browser: ['Mac OS', 'Safari', '17.0'], printQRInTerminal: false });
     sock.ev.on('creds.update', saveCreds);
 
-    sock.ev.on('messages.upsert', async ({ messages, type }) => {
+    sock.ev.on('messages.upsert', async ({ messages }) => {
       for (const m of messages || []) {
-        const inner = m.message?.deviceSentMessage?.message || m.message;
-        if (!inner) continue;
-        fs.writeFileSync(INSPECT, JSON.stringify({ time: new Date().toISOString(), upsertType: type, jid: m.key?.remoteJid, fromMe: m.key?.fromMe, keys: Object.keys(inner), rawMessage: inner }, null, 2));
-        if (inner.stickerMessage && b.downloadMediaMessage) {
-          try {
-            const buf = await b.downloadMediaMessage({ ...m, message: inner }, 'buffer', {});
-            const id = 'LW_CH_' + Date.now();
-            fs.writeFileSync(path.join(DIR, id + '.webp'), buf);
-            await new Promise((r, j) => ffmpeg(path.join(DIR, id + '.webp')).outputOptions(['-pix_fmt yuv420p']).save(path.join(DIR, id + '.mp4')).on('end', r).on('error', j));
-            writeDB([{ id, file: id + '.mp4', title: 'ستيكر من واتساب ✨', category: 'ضحك وكوميديا', views: 15, likes: 5, date: new Date().toLocaleDateString('ar-BH'), msgKey: m.key }, ...readDB()]);
-          } catch {}
-        }
+        fs.writeFileSync(INSPECT, JSON.stringify({
+          time: new Date().toISOString(),
+          fullObject: m,
+          protoKeys: Object.keys(b.proto?.Message || {}).filter(k => k.toLowerCase().includes('stick') || k.toLowerCase().includes('audio') || k.toLowerCase().includes('video'))
+        }, null, 2));
       }
     });
 
@@ -80,7 +73,7 @@ async function startWA(reset) {
 }
 
 app.get(['/', '/admin'], (_, res) => res.sendFile(path.join(__dirname, 'ui.html')));
-app.get('/api/inspect', (_, res) => { if (!fs.existsSync(INSPECT)) return res.json({ status: 'بانتظار أي ستيكر بعد إعادة الربط...', connected: waStatus }); res.type('json').send(fs.readFileSync(INSPECT, 'utf8')); });
+app.get('/api/inspect', (_, res) => { if (!fs.existsSync(INSPECT)) return res.json({ status: 'بانتظار أي رسالة...', connected: waStatus }); res.type('json').send(fs.readFileSync(INSPECT, 'utf8')); });
 app.get('/api/stickers', (_, res) => res.json(readDB().filter(s => fs.existsSync(path.join(DIR, s.file)))));
 app.post('/api/stickers/:id/like', (req, res) => { const l = readDB(), i = l.find(s => s.id === req.params.id); if (!i) return res.status(404).end(); i.likes = (i.likes || 0) + 1; writeDB(l); res.json({ likes: i.likes }); });
 app.post('/api/stickers/:id/view', (req, res) => { const l = readDB(), i = l.find(s => s.id === req.params.id); if (!i) return res.status(404).end(); i.views = (i.views || 0) + 1; writeDB(l); res.json({ views: i.views }); });
