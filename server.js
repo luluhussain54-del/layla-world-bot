@@ -9,7 +9,7 @@ const path = require('path');
 
 const app = express();
 app.use(cors());
-app.use(express.json({ limit: '50mb' }));
+app.use(express.json({ limit: '60mb' }));
 const DIR = path.join(__dirname, 'output');
 if (!fs.existsSync(DIR)) fs.mkdirSync(DIR);
 app.use('/output', express.static(DIR));
@@ -71,53 +71,103 @@ app.get('/api/stickers', (_, res) => res.json(readDB().filter(s => fs.existsSync
 app.post('/api/stickers/:id/like', (req, res) => { const l = readDB(), i = l.find(s => s.id === req.params.id); if (!i) return res.status(404).end(); i.likes = (i.likes || 0) + 1; writeDB(l); res.json({ likes: i.likes }); });
 app.post('/api/stickers/:id/view', (req, res) => { const l = readDB(), i = l.find(s => s.id === req.params.id); if (!i) return res.status(404).end(); i.views = (i.views || 0) + 1; writeDB(l); res.json({ views: i.views }); });
 app.delete('/api/stickers/:id', (req, res) => { const l = readDB(), idx = l.findIndex(s => s.id === req.params.id); if (idx === -1) return res.status(404).end(); const [r] = l.splice(idx, 1); try { fs.unlinkSync(path.join(DIR, r.file)); } catch {} writeDB(l); res.json({ success: true }); });
-app.post('/api/clear-all', async (_, res) => { const l = readDB(); for (const s of l) { try { fs.unlinkSync(path.join(DIR, s.file)); } catch {} if (sock && CHANNEL_JID && s.msgKey) try { await sock.sendMessage(CHANNEL_JID, { delete: s.msgKey }); } catch {} } writeDB([]); res.json({ success: true, msg: '✅ تم مسح جميع الستيكرات السابقة.' }); });
+app.post('/api/clear-all', async (_, res) => { const l = readDB(); for (const s of l) { try { fs.unlinkSync(path.join(DIR, s.file)); } catch {} if (sock && CHANNEL_JID && s.msgKey) try { await sock.sendMessage(CHANNEL_JID, { delete: s.msgKey }); } catch {} } writeDB([]); res.json({ success: true, msg: '✅ تم مسح كل الستيكرات السابقة.' }); });
 app.get('/download/:file', (req, res) => { const f = path.join(DIR, path.basename(req.params.file)); if (!fs.existsSync(f)) return res.status(404).end(); res.download(f, 'Layla_world_sticker.mp4'); });
 app.get('/status', async (_, res) => { if (sock && waStatus.includes('✅') && !CHANNEL_JID) await resolveChannel(); res.json({ status: waStatus, qr: qrData, connected: waStatus.includes('✅'), link: readCfg().link }); });
 app.get('/reset-wa', (_, res) => { busy = false; qrData = ''; startWA(true); res.json({ ok: true }); });
-app.get('/pair', async (req, res) => { const ph = (req.query.phone || '').replace(/\D/g, ''); if (!ph) return res.status(400).json({ error: 'أدخلي الرقم' }); try { if (!sock) await startWA(true); await new Promise(r => setTimeout(r, 1500)); res.json({ code: await sock.requestPairingCode(ph) }); } catch { res.status(500).json({ error: 'اضغطي تحديث الجلسة' }); } });
-app.post('/api/update-channel-link', async (req, res) => { const link = req.body.link; if (!link || !link.startsWith('http')) return res.status(400).json({ success: false, error: 'رابط غير صحيح' }); CHANNEL_JID = ''; writeCfg({ link: link.trim(), jid: '' }); await resolveChannel(); res.json({ success: true, link: link.trim() }); });
+app.get('/pair', async (req, res) => { const ph = (req.query.phone || '').replace(/\D/g, ''); if (!ph) return res.status(400).json({ error: 'حطي الرقم أول' }); try { if (!sock) await startWA(true); await new Promise(r => setTimeout(r, 1500)); res.json({ code: await sock.requestPairingCode(ph) }); } catch { res.status(500).json({ error: 'اضغطي تحديث الجلسة' }); } });
+app.post('/api/update-channel-link', async (req, res) => { const link = req.body.link; if (!link || !link.startsWith('http')) return res.status(400).json({ success: false, error: 'الرابط مو صحيح' }); CHANNEL_JID = ''; writeCfg({ link: link.trim(), jid: '' }); await resolveChannel(); res.json({ success: true, link: link.trim() }); });
 
 app.post('/api/publish-sticker', async (req, res) => {
-  const { url, videoBase64, overlayText, category, autoPostChannel, duration } = req.body;
-  const id = 'LW_' + Date.now(), raw = path.join(DIR, id + '_raw.mp4'), fileName = id + '.mp4', out = path.join(DIR, fileName), webpOut = path.join(DIR, id + '.webp'), audioOut = path.join(DIR, id + '.m4a');
-  const sec = Math.min(30, Math.max(5, parseInt(duration) || 30));
-  const rawClipSec = 8; // يأخذ أول 8 ثوانٍ من الكلام ويسرّعها إلى 5.8 ثوانٍ ليكتمل الكلام في واتساب
+  const {
+    url, videoBase64, customAudioBase64, audioMode,
+    title, overlayText, textColor, textPos,
+    cropMode, startTime, endTime, speed,
+    category, autoPostChannel
+  } = req.body;
+
+  const id = 'LW_' + Date.now();
+  const raw = path.join(DIR, id + '_raw.mp4');
+  const rawAud = path.join(DIR, id + '_aud_in');
+  const fileName = id + '.mp4';
+  const out = path.join(DIR, fileName);
+  const webpOut = path.join(DIR, id + '.webp');
+  const audioOut = path.join(DIR, id + '.m4a');
+
+  const st = Math.max(0, parseFloat(startTime) || 0);
+  const en = Math.max(st + 1, parseFloat(endTime) || (st + 8));
+  const rawDur = Math.min(30, en - st);
+  const spd = [1, 1.25, 1.5, 2].includes(parseFloat(speed)) ? parseFloat(speed) : 1;
+  const pts = (1 / spd).toFixed(4);
+  const finalDur = rawDur / spd;
+  const stkDur = Math.min(6, finalDur);
+
   try {
     if (videoBase64) fs.writeFileSync(raw, videoBase64.replace(/^data:video\/\w+;base64,/, ''), 'base64');
     else await new Promise((r, j) => exec('yt-dlp -f "bv*+ba/b" --merge-output-format mp4 --no-playlist -o "' + raw + '" "' + url + '"', e => e ? j(e) : r()));
+
+    const hasCustomAudio = (audioMode === 'mic' || audioMode === 'upload') && customAudioBase64;
+    if (hasCustomAudio) {
+      fs.writeFileSync(rawAud, customAudioBase64.replace(/^data:[^;]+;base64,/, ''), 'base64');
+    }
+
     const t = (overlayText || '').replace(/[:']/g, '');
+    const colMap = { white: 'white', yellow: 'yellow', red: '#ff4d4d', green: '#4ade80' };
+    const fCol = colMap[textColor] || 'white';
+    const yPos = textPos === 'top' ? '30' : (textPos === 'bottom' ? 'h-th-45' : '(h-th)/2');
 
-    // 1. فيديو المعرض والتحميل السريع للستيكر الصوتي (مضغوط إلى 5.8 ثوانٍ ليكتمل الكلام في واتساب)
-    const mp4Flt = [
-      "setpts=0.725*PTS",
-      "scale='min(720,iw)':-2",
-      `drawtext=${fontOpt}text='@Layla_world':fontcolor=white@0.92:fontsize=17:shadowcolor=black@0.8:shadowx=1:shadowy=1:x=w-tw-14:y=h-th-14`
-    ];
-    if (t) mp4Flt.push(`drawtext=${fontOpt}text='${t}':fontcolor=white:fontsize=24:box=1:boxcolor=black@0.6:boxborderw=8:x=(w-text_w)/2:y=32`);
-    await new Promise((r, j) => ffmpeg(raw).setDuration(rawClipSec).videoFilters(mp4Flt).audioFilters(['atempo=1.38']).outputOptions(['-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 23', '-c:a aac', '-b:a 128k', '-ar 44100', '-ac 2', '-movflags +faststart']).save(out).on('end', r).on('error', () => {
-      // في حال كان الفيديو صامتاً بدون صوت
-      ffmpeg(raw).setDuration(rawClipSec).videoFilters(mp4Flt).outputOptions(['-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 23', '-an', '-movflags +faststart']).save(out).on('end', r).on('error', j);
-    }));
+    // تجهيز فلاتر الفيديو للمعرض
+    const mp4Flt = [`setpts=${pts}*PTS`];
+    if (cropMode === 'square') mp4Flt.push("crop='min(iw,ih)':'min(iw,ih)'", "scale=512:512");
+    else mp4Flt.push("scale='min(720,iw)':-2");
+    if (t) mp4Flt.push(`drawtext=${fontOpt}text='${t}':fontcolor=${fCol}:fontsize=24:box=1:boxcolor=black@0.65:boxborderw=8:x=(w-text_w)/2:y=${yPos}`);
 
-    // 2. الستيكر المتحرك الشفاف (مضغوط إلى 5.8 ثوانٍ ليتطابق مع الصوت + حقوق @Layla_world)
-    const stkFlt = [
-      "setpts=0.725*PTS",
-      "scale=512:512:force_original_aspect_ratio=decrease",
-      `drawtext=${fontOpt}text='@Layla_world':fontcolor=white@0.92:fontsize=16:shadowcolor=black@0.8:shadowx=1:shadowy=1:x=w-tw-12:y=h-th-12`
-    ];
-    if (t) stkFlt.push(`drawtext=${fontOpt}text='${t}':fontcolor=white:fontsize=20:box=1:boxcolor=black@0.6:boxborderw=6:x=(w-text_w)/2:y=24`);
+    // بناء أمر دمج الفيديو والصوت
+    await new Promise((r, j) => {
+      const cmd = ffmpeg(raw).setStartTime(st).setDuration(rawDur);
+      if (hasCustomAudio) cmd.input(rawAud).setDuration(finalDur);
+      cmd.videoFilters(mp4Flt);
+
+      if (audioMode === 'mute') {
+        cmd.outputOptions(['-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 23', '-an', '-movflags +faststart']);
+      } else if (hasCustomAudio) {
+        cmd.outputOptions(['-map 0:v:0', '-map 1:a:0', '-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 23', '-c:a aac', '-b:a 128k', '-shortest', '-movflags +faststart']);
+      } else {
+        cmd.audioFilters([`atempo=${spd}`]).outputOptions(['-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 23', '-c:a aac', '-b:a 128k', '-ar 44100', '-ac 2', '-movflags +faststart']);
+      }
+
+      cmd.save(out).on('end', r).on('error', () => {
+        // بديل في حال الفيديو الأصلي صامت
+        ffmpeg(raw).setStartTime(st).setDuration(rawDur).videoFilters(mp4Flt)
+          .outputOptions(['-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 23', '-an', '-movflags +faststart'])
+          .save(out).on('end', r).on('error', j);
+      });
+    });
+
+    // تجهيز الستيكر المتحرك الشفاف مع حقوق القناة فقط
+    const stkFlt = [`setpts=${pts}*PTS`];
+    if (cropMode === 'square') stkFlt.push("crop='min(iw,ih)':'min(iw,ih)'", "scale=512:512");
+    else stkFlt.push("scale=512:512:force_original_aspect_ratio=decrease");
+    stkFlt.push(`drawtext=${fontOpt}text='@Layla_world':fontcolor=white@0.92:fontsize=16:shadowcolor=black@0.8:shadowx=1:shadowy=1:x=w-tw-12:y=h-th-12`);
+    if (t) stkFlt.push(`drawtext=${fontOpt}text='${t}':fontcolor=${fCol}:fontsize=20:box=1:boxcolor=black@0.65:boxborderw=6:x=(w-text_w)/2:y=${textPos === 'top' ? '22' : (textPos === 'bottom' ? 'h-th-38' : '(h-th)/2')}`);
     stkFlt.push("format=yuva420p", "pad=512:512:(ow-iw)/2:(oh-ih)/2:color=black@0", "fps=10");
-    await new Promise((r, j) => ffmpeg(raw).setDuration(rawClipSec).videoFilters(stkFlt).outputOptions(['-vcodec libwebp', '-lossless 0', '-compression_level 6', '-q:v 40', '-loop 0', '-an', '-vsync 0']).save(webpOut).on('end', r).on('error', j));
 
-    // 3. الصوتية المرفقة بنفس السرعة والمدة (5.8 ثوانٍ)
+    await new Promise((r, j) => ffmpeg(raw).setStartTime(st).setDuration(Math.min(rawDur, 6 * spd)).videoFilters(stkFlt)
+      .outputOptions(['-vcodec libwebp', '-lossless 0', '-compression_level 6', '-q:v 40', '-loop 0', '-an', '-vsync 0'])
+      .save(webpOut).on('end', r).on('error', j));
+
+    // استخراج الصوتية المرفقة للقناة (إذا مو مكتوم)
     let hasAudio = false;
-    try {
-      await new Promise((r, j) => ffmpeg(raw).setDuration(rawClipSec).noVideo().audioFilters(['atempo=1.38']).outputOptions(['-c:a aac', '-b:a 128k', '-ar 44100', '-ac 2']).save(audioOut).on('end', r).on('error', j));
-      hasAudio = fs.existsSync(audioOut) && fs.statSync(audioOut).size > 1000;
-    } catch { hasAudio = false; }
+    if (audioMode !== 'mute') {
+      try {
+        await new Promise((r, j) => ffmpeg(out).setDuration(stkDur).noVideo().outputOptions(['-c:a aac', '-b:a 128k', '-ar 44100', '-ac 2']).save(audioOut).on('end', r).on('error', j));
+        hasAudio = fs.existsSync(audioOut) && fs.statSync(audioOut).size > 1000;
+      } catch { hasAudio = false; }
+    }
 
-    if (fs.existsSync(raw)) fs.unlinkSync(raw);
+    try { if (fs.existsSync(raw)) fs.unlinkSync(raw); } catch {}
+    try { if (fs.existsSync(rawAud)) fs.unlinkSync(rawAud); } catch {}
+
     let msgKey = null, chNote = '';
     if (autoPostChannel) {
       if (!CHANNEL_JID && sock) await resolveChannel();
@@ -132,10 +182,22 @@ app.post('/api/publish-sticker', async (req, res) => {
     }
     try { fs.unlinkSync(webpOut); } catch {}
     try { fs.unlinkSync(audioOut); } catch {}
-    const item = { id, file: fileName, title: (t || 'ستيكر صوتي مميز') + chNote, category: category || 'ضحك وكوميديا', views: Math.floor(Math.random() * 30) + 10, likes: Math.floor(Math.random() * 10) + 2, date: new Date().toLocaleDateString('ar-BH'), msgKey };
+
+    const item = {
+      id, file: fileName,
+      title: (title || t || 'ستيكر رهيب من عالم ليلى') + chNote,
+      category: category || 'ضحك وكوميديا',
+      hasAudio,
+      views: Math.floor(Math.random() * 30) + 10,
+      likes: Math.floor(Math.random() * 10) + 2,
+      date: new Date().toLocaleDateString('ar-BH'),
+      msgKey
+    };
     writeDB([item, ...readDB()]);
     res.json({ success: true, stickerUrl: req.protocol + '://' + req.get('host') + '/output/' + fileName, file: fileName });
-  } catch (e) { res.status(500).json({ success: false, error: 'فشل المعالجة: ' + e.message }); }
+  } catch (e) {
+    res.status(500).json({ success: false, error: 'صار خطأ بالمعالجة: ' + e.message });
+  }
 });
 
 app.listen(process.env.PORT || 8080, '0.0.0.0', () => {
