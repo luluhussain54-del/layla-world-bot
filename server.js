@@ -1,7 +1,11 @@
 process.on('uncaughtException', e => console.error(e.message));
 process.on('unhandledRejection', e => console.error(e));
-const express = require('express'), cors = require('cors'), { exec } = require('child_process');
-const ffmpeg = require('fluent-ffmpeg'), fs = require('fs'), path = require('path');
+const express = require('express');
+const cors = require('cors');
+const { exec } = require('child_process');
+const ffmpeg = require('fluent-ffmpeg');
+const fs = require('fs');
+const path = require('path');
 
 const app = express();
 app.use(cors());
@@ -12,7 +16,6 @@ app.use('/output', express.static(DIR));
 
 const CFG = path.join(__dirname, 'channel_config.json');
 const DB = path.join(__dirname, 'stickers_db.json');
-const INSPECT = path.join(__dirname, 'last_sticker_inspect.json');
 
 const readCfg = () => { try { return JSON.parse(fs.readFileSync(CFG, 'utf8')); } catch { return { link: 'https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C', jid: '' }; } };
 const writeCfg = d => fs.writeFileSync(CFG, JSON.stringify({ ...readCfg(), ...d }));
@@ -47,17 +50,6 @@ async function startWA(reset) {
     try { const l = await b.fetchLatestBaileysVersion(); if (l?.version) version = l.version; } catch {}
     sock = makeSock({ version, auth: state, browser: ['Mac OS', 'Safari', '17.0'], printQRInTerminal: false });
     sock.ev.on('creds.update', saveCreds);
-
-    sock.ev.on('messages.upsert', async ({ messages }) => {
-      for (const m of messages || []) {
-        fs.writeFileSync(INSPECT, JSON.stringify({
-          time: new Date().toISOString(),
-          fullObject: m,
-          protoKeys: Object.keys(b.proto?.Message || {}).filter(k => k.toLowerCase().includes('stick') || k.toLowerCase().includes('audio') || k.toLowerCase().includes('video'))
-        }, null, 2));
-      }
-    });
-
     sock.ev.on('connection.update', async u => {
       if (u.qr) qrData = u.qr;
       if (u.connection === 'open') { busy = false; qrData = ''; waStatus = '✅ متصل بواتساب'; await resolveChannel(); }
@@ -73,7 +65,6 @@ async function startWA(reset) {
 }
 
 app.get(['/', '/admin'], (_, res) => res.sendFile(path.join(__dirname, 'ui.html')));
-app.get('/api/inspect', (_, res) => { if (!fs.existsSync(INSPECT)) return res.json({ status: 'بانتظار أي رسالة...', connected: waStatus }); res.type('json').send(fs.readFileSync(INSPECT, 'utf8')); });
 app.get('/api/stickers', (_, res) => res.json(readDB().filter(s => fs.existsSync(path.join(DIR, s.file)))));
 app.post('/api/stickers/:id/like', (req, res) => { const l = readDB(), i = l.find(s => s.id === req.params.id); if (!i) return res.status(404).end(); i.likes = (i.likes || 0) + 1; writeDB(l); res.json({ likes: i.likes }); });
 app.post('/api/stickers/:id/view', (req, res) => { const l = readDB(), i = l.find(s => s.id === req.params.id); if (!i) return res.status(404).end(); i.views = (i.views || 0) + 1; writeDB(l); res.json({ views: i.views }); });
@@ -93,10 +84,15 @@ app.post('/api/publish-sticker', async (req, res) => {
     if (videoBase64) fs.writeFileSync(raw, videoBase64.replace(/^data:video\/\w+;base64,/, ''), 'base64');
     else await new Promise((r, j) => exec('yt-dlp -f "best[ext=mp4]/best" --no-playlist -o "' + raw + '" "' + url + '"', e => e ? j(e) : r()));
     const t = (overlayText || '').replace(/[:']/g, '');
-    const flt = ["scale=512:512:force_original_aspect_ratio=decrease", "pad=512:512:(ow-iw)/2:(oh-ih)/2:black", "drawtext=text='@Layla_world':fontcolor=white@0.85:fontsize=16:x=w-tw-14:y=h-th-14"];
-    if (t) flt.push("drawtext=text='" + t + "':fontcolor=white:fontsize=22:box=1:boxcolor=black@0.6:boxborderw=8:x=(w-text_w)/2:y=32");
-    await new Promise((r, j) => ffmpeg(raw).setDuration(sec).videoFilters(flt).outputOptions(['-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 24', '-c:a aac', '-b:a 128k', '-ar 44100', '-ac 2', '-movflags +faststart']).save(out).on('end', r).on('error', j));
-    await new Promise((r, j) => ffmpeg(raw).setDuration(stkSec).videoFilters([...flt, "fps=10"]).outputOptions(['-vcodec libwebp', '-lossless 0', '-compression_level 6', '-q:v 40', '-loop 0', '-an', '-vsync 0']).save(webpOut).on('end', r).on('error', j));
+    const mp4Flt = ["scale='min(720,iw)':-2", "drawtext=text='@Layla_world':fontcolor=white@0.85:fontsize=18:x=w-tw-16:y=h-th-16"];
+    if (t) mp4Flt.push("drawtext=text='" + t + "':fontcolor=white:fontsize=24:box=1:boxcolor=black@0.6:boxborderw=8:x=(w-text_w)/2:y=32");
+    await new Promise((r, j) => ffmpeg(raw).setDuration(sec).videoFilters(mp4Flt).outputOptions(['-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 23', '-c:a aac', '-b:a 128k', '-ar 44100', '-ac 2', '-movflags +faststart']).save(out).on('end', r).on('error', j));
+
+    const stkFlt = ["scale=512:512:force_original_aspect_ratio=decrease", "drawtext=text='@Layla_world':fontcolor=white@0.85:fontsize=15:x=w-tw-10:y=h-th-10"];
+    if (t) stkFlt.push("drawtext=text='" + t + "':fontcolor=white:fontsize=20:box=1:boxcolor=black@0.6:boxborderw=6:x=(w-text_w)/2:y=24");
+    stkFlt.push("pad=512:512:(ow-iw)/2:(oh-ih)/2:0x00000000", "fps=10");
+    await new Promise((r, j) => ffmpeg(raw).setDuration(stkSec).videoFilters(stkFlt).outputOptions(['-vcodec libwebp', '-lossless 0', '-compression_level 6', '-q:v 40', '-loop 0', '-an', '-vsync 0']).save(webpOut).on('end', r).on('error', j));
+
     if (fs.existsSync(raw)) fs.unlinkSync(raw);
     let msgKey = null, chNote = '';
     if (autoPostChannel) {
