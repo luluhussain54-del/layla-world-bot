@@ -1,19 +1,25 @@
-app.post('/api/publish-sticker', async (req, res) => {
-  const { url, videoBase64, overlayText, category, autoPostChannel, duration } = req.body, id = 'LW_' + Date.now(), raw = path.join(DIR, id + '_raw.mp4'), fileName = id + '.mp4', out = path.join(DIR, fileName), stkOut = path.join(DIR, id + '.webp'), sec = Math.min(30, Math.max(5, parseInt(duration) || 16));
+process.on('uncaughtException', e => console.error(e.message));
+process.on('unhandledRejection', e => console.error(e));
+const express = require('express'), cors = require('cors'), { exec } = require('child_process'), ffmpeg = require('fluent-ffmpeg'), fs = require('fs'), path = require('path');
+const app = express(); app.use(cors()); app.use(express.json({ limit: '50mb' }));
+const DIR = path.join(__dirname, 'output'); if (!fs.existsSync(DIR)) fs.mkdirSync(DIR); app.use('/output', express.static(DIR));
+const CFG = path.join(__dirname, 'channel_config.json'), DB = path.join(__dirname, 'stickers_db.json');
+const readCfg = () => { try { return JSON.parse(fs.readFileSync(CFG, 'utf8')); } catch { return { link: 'https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C', jid: '' }; } };
+const writeCfg = d => fs.writeFileSync(CFG, JSON.stringify({ ...readCfg(), ...d }));
+const readDB = () => { try { return JSON.parse(fs.readFileSync(DB, 'utf8')); } catch { return []; } };
+const writeDB = l => fs.writeFileSync(DB, JSON.stringify(l.slice(0, 200)));
+let sock = null, CHANNEL_JID = readCfg().jid || '', waStatus = 'جاهز للربط', qrData = '', busy = false;
+async function resolveChannel() {
+  if (!sock) return;
   try {
-    if (videoBase64) fs.writeFileSync(raw, videoBase64.replace(/^data:video\/\w+;base64,/, ''), 'base64');
-    else await new Promise((r, j) => exec('yt-dlp -f "best[ext=mp4]/best" --no-playlist -o "' + raw + '" "' + url + '"', e => e ? j(e) : r()));
-    const t = (overlayText || '').replace(/[:']/g, ''), flt = ["scale=512:512:force_original_aspect_ratio=decrease", "pad=512:512:(ow-iw)/2:(oh-ih)/2:black", "drawtext=text='@Layla_world':fontcolor=white@0.85:fontsize=16:x=w-tw-14:y=h-th-14"];
-    if (t) flt.push("drawtext=text='" + t + "':fontcolor=white:fontsize=22:box=1:boxcolor=black@0.6:boxborderw=8:x=(w-text_w)/2:y=32");
-    await new Promise((r, j) => ffmpeg(raw).setDuration(sec).videoFilters(flt).outputOptions(['-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 24', '-c:a aac', '-b:a 128k', '-ar 44100', '-ac 2', '-movflags +faststart']).save(out).on('end', r).on('error', j));
-    await new Promise((r, j) => ffmpeg(raw).setDuration(6).videoFilters([...flt, "fps=12"]).outputOptions(['-vcodec libwebp', '-lossless 0', '-compression_level 6', '-q:v 50', '-loop 0', '-an', '-vsync 0']).save(stkOut).on('end', r).on('error', j));
-    if (fs.existsSync(raw)) fs.unlinkSync(raw);
-    const hostUrl = req.protocol + '://' + req.get('host');
-    let msgKey = null;
-    if (autoPostChannel) { if (!CHANNEL_JID && sock) await resolveChannel(); if (sock && CHANNEL_JID) { const sent = await sock.sendMessage(CHANNEL_JID, { sticker: fs.readFileSync(stkOut) }); msgKey = sent?.key || null; } }
-    try { fs.unlinkSync(stkOut); } catch {}
-    const item = { id, file: fileName, title: t || 'ستيكر مميز', category: category || 'ضحك وكوميديا', views: Math.floor(Math.random() * 30) + 10, likes: Math.floor(Math.random() * 10) + 2, date: new Date().toLocaleDateString('ar-BH'), msgKey };
-    writeDB([item, ...readDB()]);
-    res.json({ success: true, stickerUrl: hostUrl + '/output/' + fileName, file: fileName });
-  } catch (e) { res.status(500).json({ success: false, error: 'فشل المعالجة: ' + e.message }); }
-});
+    const code = (readCfg().link || '').split('/channel/')[1]?.split(/[/?]/)[0];
+    if (code && sock.newsletterMetadata) { const m = await sock.newsletterMetadata('invite', code); if (m?.id) { CHANNEL_JID = m.id; writeCfg({ jid: m.id }); waStatus = '✅ متصل بالقناة: ' + (m.name || 'Layla world'); return; } }
+    if (sock.newsletterFetchAllParticipating) { const all = Object.values(await sock.newsletterFetchAllParticipating() || {}); if (all[0]?.id) { CHANNEL_JID = all[0].id; writeCfg({ jid: all[0].id }); waStatus = '✅ متصل بالقناة: ' + (all[0].name || 'Layla world'); } }
+  } catch {}
+}
+async function startWA(reset) {
+  if (busy) return; busy = true; if (reset) try { fs.rmSync('session_layla', { recursive: true, force: true }); } catch {}
+  try {
+    const b = await import('@whiskeysockets/baileys'), makeSock = b.default?.default || b.default || b.makeWASocket, { state, saveCreds } = await b.useMultiFileAuthState('session_layla');
+    let version = [2, 3000, 1020608496]; try { const l = await b.fetchLatestBaileysVersion(); if (l?.version) version = l.version; } catch {}
+    sock = makeSock({
