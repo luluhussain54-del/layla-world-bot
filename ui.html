@@ -13,7 +13,6 @@
     .btn-gold { background: linear-gradient(135deg, #fbbf24, #d97706); color: #0b1120; font-weight: 900; }
     .active-pill { background: linear-gradient(135deg, #fbbf24, #f59e0b) !important; color: #0b1120 !important; font-weight: 800; }
     input[type="range"] { accent-color: #f59e0b; }
-    /* خلفية شطرنجية توضح الشفافية */
     .checker-bg {
       background-color: #1e293b;
       background-image: linear-gradient(45deg, #334155 25%, transparent 25%),
@@ -106,12 +105,9 @@
         <div class="checker-bg rounded-2xl p-3 flex items-center justify-center overflow-hidden">
           <div id="vidWrap" class="relative inline-block select-none">
             <video id="previewVid" class="max-h-80 w-auto block rounded-lg" playsinline loop muted></video>
-            <!-- إطار القص الأصفر القابل للسحب -->
-            <div id="cropRect" class="absolute border-2 border-yellow-400 shadow-[0_0_0_9999px_rgba(0,0,0,0.62)] touch-none" style="left:10%; top:10%; width:80%; height:80%;">
-              <!-- علامة القناة والشعار داخل الإطار -->
+            <div id="cropRect" class="absolute border-2 border-yellow-400 shadow-[0_0_0_9999px_rgba(0,0,0,0.62)] touch-none" style="left:5%; top:5%; width:90%; height:90%;">
               <span class="absolute top-1.5 left-1.5 text-[10px] bg-black/65 px-2 py-0.5 rounded text-amber-300 font-bold pointer-events-none">♛ Layla World</span>
               <div id="liveTextOverlay" class="hidden absolute left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded bg-black/70 font-bold text-xs whitespace-nowrap pointer-events-none"></div>
-              <!-- الزوايا الأربع الصفراء -->
               <div data-dir="nw" class="crop-handle -top-2.5 -left-2.5 cursor-nw-resize"></div>
               <div data-dir="ne" class="crop-handle -top-2.5 -right-2.5 cursor-ne-resize"></div>
               <div data-dir="sw" class="crop-handle -bottom-2.5 -left-2.5 cursor-sw-resize"></div>
@@ -122,7 +118,6 @@
 
         <p class="text-[11px] text-center text-amber-200/90">👆 اسحبي الزوايا الصفراء أو حرّكي الإطار لقص الحواف السوداء وأي حقوق قديمة</p>
 
-        <!-- أزرار المقاس الجاهزة + تشغيل الصوت -->
         <div class="flex gap-2">
           <button type="button" onclick="togglePreviewSound(this)" class="glass px-3 py-2 rounded-xl text-xs font-bold text-emerald-400">🔊 الصوت</button>
           <button type="button" onclick="setCropPreset('full', this)" class="crop-btn active-pill flex-1 glass py-2 rounded-xl text-xs">🖼️ الفيديو كامل</button>
@@ -133,25 +128,27 @@
         <div class="bg-slate-900/80 p-3 rounded-xl space-y-2">
           <div class="flex justify-between text-xs text-slate-300">
             <span>✂️ بداية القص: <b id="startLbl" class="text-amber-400">0.0 ث</b></span>
-            <span>نهاية القص: <b id="endLbl" class="text-amber-400">6.0 ث</b></span>
+            <span>نهاية القص: <b id="endLbl" class="text-amber-400">8.0 ث</b></span>
           </div>
           <input id="startRange" type="range" min="0" max="30" step="0.5" value="0" class="w-full" oninput="updateTrim()" />
-          <input id="endRange" type="range" min="1" max="30" step="0.5" value="6" class="w-full" oninput="updateTrim()" />
+          <input id="endRange" type="range" min="1" max="30" step="0.5" value="8" class="w-full" oninput="updateTrim()" />
         </div>
       </div>
     </div>
 
-    <!-- التسريع والنص -->
+    <!-- التسريع الذكي بصوت طبيعي والنص -->
     <div class="glass rounded-2xl p-4 space-y-3">
-      <h2 class="font-extrabold text-base text-amber-400">⚡ 2. السرعة والكتابة على الستيكر</h2>
+      <h2 class="font-extrabold text-base text-amber-400">⚡ 2. ضغط الوقت (بصوت طبيعي) والكتابة</h2>
       <div>
-        <p class="text-xs text-slate-300 mb-1.5">سرعة الفيديو (عشان يكتمل الكلام وما ينقص):</p>
-        <div class="grid grid-cols-4 gap-2">
-          <button type="button" onclick="setSpeed(1, this)" class="spd-btn active-pill glass py-2 rounded-xl text-xs">1x عادي</button>
+        <p class="text-xs text-slate-300 mb-1.5">سرعة الفيديو (يحافظ على نبرة الصوت الطبيعية بدون تشويه):</p>
+        <div class="grid grid-cols-5 gap-1.5">
+          <button type="button" onclick="setSpeed('auto', this)" class="spd-btn active-pill glass py-2 rounded-xl text-[11px]">✨ تلقائي</button>
+          <button type="button" onclick="setSpeed(1, this)" class="spd-btn glass py-2 rounded-xl text-xs">1x</button>
           <button type="button" onclick="setSpeed(1.25, this)" class="spd-btn glass py-2 rounded-xl text-xs">1.25x</button>
           <button type="button" onclick="setSpeed(1.5, this)" class="spd-btn glass py-2 rounded-xl text-xs">1.5x</button>
-          <button type="button" onclick="setSpeed(2, this)" class="spd-btn glass py-2 rounded-xl text-xs">2x سريع</button>
+          <button type="button" onclick="setSpeed(2, this)" class="spd-btn glass py-2 rounded-xl text-xs">2x</button>
         </div>
+        <p id="speedHint" class="text-[11px] text-emerald-400 mt-1">✨ التلقائي يضغط الفيديو الطويل بلطف مع الحفاظ على نبرة الصوت الطبيعية.</p>
       </div>
 
       <input id="stickerTitle" type="text" placeholder="عنوان للستيكر بالمعرض (اختياري)..." class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2 text-sm" />
@@ -218,7 +215,7 @@
     <div class="glass rounded-2xl p-4 space-y-3">
       <label class="flex items-center gap-2.5 cursor-pointer">
         <input id="autoPost" type="checkbox" checked class="w-4 h-4 accent-amber-500" />
-        <span class="text-sm font-bold">نشر الستيكر والصوتية في قناة واتساب فوراً 🚀</span>
+        <span class="text-sm font-bold">نشر الستيكر والفيديو الصوتي في قناة واتساب فوراً 🚀</span>
       </label>
 
       <button id="publishBtn" onclick="publishSticker()" class="w-full btn-gold py-3.5 rounded-2xl text-base shadow-xl">✨ اصنعي الستيكر وانشريه الحين</button>
@@ -263,7 +260,8 @@
 
   <script>
     let allStickers = [], currentCat = 'الكل', videoBase64 = '', previewFile = '', customAudioBase64 = '';
-    let speed = 1, textColor = 'white', fetchTimer = null, lastFetchedUrl = '';
+    let channelUrl = 'https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C';
+    let speed = 'auto', textColor = 'white', fetchTimer = null, lastFetchedUrl = '';
     let mediaRecorder, audioChunks = [], isRecording = false, previewAudioEl = null;
     let cropBox = { x: 0.05, y: 0.05, w: 0.9, h: 0.9 };
 
@@ -305,9 +303,10 @@
               <span>${s.category}</span>
               <button onclick="likeSticker('${s.id}', this)" class="text-rose-400 font-bold">❤️ ${s.likes || 0}</button>
             </div>
-            <div class="flex gap-1.5 pt-1">
-              <button onclick="togglePlay('${s.id}', this)" class="flex-1 glass py-1.5 rounded-xl text-[11px] font-bold">▶ اسمع</button>
-              <a href="/download/${s.file}" class="flex-1 bg-emerald-600 text-center py-1.5 rounded-xl text-[11px] font-bold">خده لواتساب</a>
+            <div class="flex gap-1 pt-1">
+              <button onclick="togglePlay('${s.id}', this)" class="glass px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap">▶ اسمع</button>
+              <a href="${channelUrl}" target="_blank" rel="noopener" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-center py-1.5 px-1 rounded-xl text-[11px] font-bold whitespace-nowrap">📢 خده لواتساب</a>
+              <a href="/download/${s.file}" title="حفظ بالجهاز" class="glass px-2 py-1.5 rounded-xl text-[11px] font-bold">⬇️</a>
             </div>
           </div>
         </div>
@@ -334,7 +333,6 @@
       btn.textContent = '❤️ ' + d.likes;
     }
 
-    // تفعيل السحب التفاعلي لإطار القص الأصفر باللمس والماوس
     (function initCropDrag() {
       const rect = document.getElementById('cropRect');
       const wrap = document.getElementById('vidWrap');
@@ -430,7 +428,7 @@
         const maxD = Math.min(30, Math.floor(v.duration * 10) / 10);
         document.getElementById('startRange').max = maxD;
         document.getElementById('endRange').max = maxD;
-        document.getElementById('endRange').value = Math.min(8, maxD);
+        document.getElementById('endRange').value = Math.min(12, maxD);
         updateTrim();
         cropBox = { x: 0.05, y: 0.05, w: 0.9, h: 0.9 };
         window.applyCropBox();
@@ -488,6 +486,14 @@
       reader.readAsDataURL(f);
     }
 
+    function getEffectiveRate() {
+      const s = parseFloat(document.getElementById('startRange').value);
+      const e = parseFloat(document.getElementById('endRange').value);
+      const dur = Math.max(1, e - s);
+      if (speed === 'auto') return dur > 10 ? Math.min(2.0, dur / 10) : 1;
+      return parseFloat(speed) || 1;
+    }
+
     function updateTrim() {
       const s = parseFloat(document.getElementById('startRange').value);
       let e = parseFloat(document.getElementById('endRange').value);
@@ -495,14 +501,19 @@
       document.getElementById('startLbl').textContent = s.toFixed(1) + ' ث';
       document.getElementById('endLbl').textContent = e.toFixed(1) + ' ث';
       const v = document.getElementById('previewVid');
-      if (v.src) v.currentTime = s;
+      if (v.src) {
+        v.currentTime = s;
+        v.playbackRate = getEffectiveRate();
+      }
     }
 
     function setSpeed(s, btn) {
       speed = s;
       document.querySelectorAll('.spd-btn').forEach(b => b.classList.remove('active-pill'));
       btn.classList.add('active-pill');
-      document.getElementById('previewVid').playbackRate = s;
+      const v = document.getElementById('previewVid');
+      v.preservesPitch = true;
+      v.playbackRate = getEffectiveRate();
     }
 
     function setColor(c, btn) {
@@ -570,7 +581,8 @@
       const mode = document.querySelector('input[name="audioMode"]:checked').value;
       if (!v.src) return alert('اختاري فيديو أو انتظري تحميل الرابط أول!');
       v.currentTime = parseFloat(document.getElementById('startRange').value);
-      v.playbackRate = speed;
+      v.preservesPitch = true;
+      v.playbackRate = getEffectiveRate();
       v.muted = (mode !== 'original');
       v.play();
       if ((mode === 'mic' || mode === 'upload') && customAudioBase64) {
@@ -585,7 +597,7 @@
       if (!url && !videoBase64 && !previewFile) return alert('حطي رابط فيديو أو ارفعي مقطع من جهازك أول!');
       const btn = document.getElementById('publishBtn'), msg = document.getElementById('statusMsg');
       btn.disabled = true;
-      btn.textContent = '⏳ جاري قص الفيديو وتجهيز الستيكر...';
+      btn.textContent = '⏳ جاري تجهيز الستيكر والصوت...';
       msg.textContent = '';
 
       try {
@@ -626,7 +638,11 @@
         const d = await r.json();
         document.getElementById('waBadge').textContent = d.status;
         document.getElementById('waDetailStatus').textContent = 'الحالة: ' + d.status;
-        if (d.link) document.getElementById('channelLinkInput').value = d.link;
+        if (d.link) {
+          channelUrl = d.link;
+          document.getElementById('channelLinkInput').value = d.link;
+          renderStickers();
+        }
       } catch {}
     }
 
@@ -641,6 +657,8 @@
     async function saveChannelLink() {
       const link = document.getElementById('channelLinkInput').value.trim();
       await fetch('/api/update-channel-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link }) });
+      channelUrl = link;
+      renderStickers();
       alert('✅ تم حفظ رابط القناة'); checkStatus();
     }
     async function clearAllStickers() {
@@ -650,8 +668,7 @@
       alert(d.msg); loadStickers();
     }
 
-    loadStickers();
-    checkStatus();
+    checkStatus().then(loadStickers);
     setInterval(checkStatus, 10000);
   </script>
 </body>
