@@ -2,35 +2,38 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Layla world | ستيكرات صوتية</title>
+<title>Layla world | عالم الستيكرات</title>
 <style>
+  :root{--bg:#0b090e;--card:rgba(28,22,36,.78);--brd:rgba(245,158,11,.18);--gold:#f59e0b;--rose:#e11d48;--txt:#faf8fc;--mut:#a89bb5}
   *{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}
-  body{margin:0;background:#0d1017;color:#fff;padding:14px}
-  .wrap{max-width:720px;margin:auto}
-  header{text-align:center;padding:10px 0 16px;position:relative}
-  h1{margin:0;font-size:26px;background:linear-gradient(90deg,#ff5f9e,#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-  .adm-btn{position:absolute;left:0;top:12px;background:#161b26;border:1px solid #252c3d;color:#fff;padding:6px 11px;border-radius:10px;font-size:12px;cursor:pointer}
-  .ch-btn{display:inline-block;margin-top:8px;padding:7px 16px;background:#142b21;border:1px solid #1e4634;color:#4ade80;border-radius:99px;text-decoration:none;font-size:13px;font-weight:bold}
-  .cats{display:flex;gap:8px;overflow-x:auto;padding:8px 0 14px}
-  .cat{white-space:nowrap;padding:7px 15px;border-radius:99px;border:1px solid #252c3d;background:#161b26;color:#94a3b8;font-size:13px;font-weight:bold;cursor:pointer}
-  .cat.active{background:linear-gradient(90deg,#ec4899,#8b5cf6);color:#fff;border:none}
-  .box{background:#161b26;border:1px solid #252c3d;border-radius:16px;padding:15px;margin-bottom:16px}
-  input,select,button.main{width:100%;padding:11px;margin-top:8px;border-radius:11px;border:1px solid #2e344e;background:#0f131c;color:#fff;font-size:14px}
-  button.main{background:linear-gradient(90deg,#ec4899,#8b5cf6);border:none;font-weight:bold;cursor:pointer}
-  button.danger{background:#dc2626;margin-top:10px}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .card{background:#161b26;border:1px solid #252c3d;border-radius:16px;padding:10px;display:flex;flex-direction:column;justify-content:space-between}
-  .mbox{position:relative;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:1/1}
+  body{margin:0;background:radial-gradient(circle at top,#26132b 0%,#0b090e 55%);color:var(--txt);padding:16px;min-height:100vh}
+  .wrap{max-width:740px;margin:auto}
+  header{text-align:center;padding:12px 0 20px;position:relative}
+  h1{margin:0;font-size:28px;letter-spacing:.5px;background:linear-gradient(120deg,#fde68a,#f59e0b,#fb7185);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .adm-btn{position:absolute;left:0;top:14px;background:var(--card);backdrop-filter:blur(10px);border:1px solid var(--brd);color:var(--gold);padding:7px 12px;border-radius:12px;font-size:12px;font-weight:bold;cursor:pointer}
+  .ch-btn{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:8px 18px;background:linear-gradient(135deg,rgba(245,158,11,.15),rgba(225,29,72,.15));border:1px solid var(--brd);color:#fde68a;border-radius:99px;text-decoration:none;font-size:13px;font-weight:bold}
+  .cats{display:flex;gap:8px;overflow-x:auto;padding:6px 0 16px;scrollbar-width:none}
+  .cat{white-space:nowrap;padding:8px 16px;border-radius:99px;border:1px solid var(--brd);background:var(--card);color:var(--mut);font-size:13px;font-weight:bold;cursor:pointer;transition:.2s}
+  .cat.active{background:linear-gradient(135deg,#f59e0b,#e11d48);color:#fff;border-color:transparent;box-shadow:0 4px 15px rgba(225,29,72,.35)}
+  .box{background:var(--card);backdrop-filter:blur(14px);border:1px solid var(--brd);border-radius:20px;padding:16px;margin-bottom:18px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+  input,select,button.main{width:100%;padding:12px;margin-top:9px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(11,9,14,.85);color:#fff;font-size:14px}
+  button.main{background:linear-gradient(135deg,#f59e0b,#e11d48);border:none;font-weight:bold;cursor:pointer;box-shadow:0 4px 14px rgba(245,158,11,.25)}
+  .flex-row{display:flex;gap:8px;margin-top:9px}.flex-row button{margin-top:0}
+  button.sec{background:rgba(255,255,255,.08);border:1px solid var(--brd);color:#fde68a;box-shadow:none;width:auto;white-space:nowrap;padding:12px 14px}
+  button.danger{background:linear-gradient(135deg,#991b1b,#dc2626);margin-top:10px;box-shadow:none}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .card{background:var(--card);backdrop-filter:blur(12px);border:1px solid var(--brd);border-radius:18px;padding:11px;display:flex;flex-direction:column;justify-content:space-between;transition:.2s}
+  .mbox{position:relative;border-radius:14px;overflow:hidden;background:#050407;aspect-ratio:1/1;border:1px solid rgba(255,255,255,.06)}
   video{width:100%;height:100%;object-fit:cover;display:block}
-  .tag{position:absolute;top:7px;right:7px;background:rgba(15,23,42,.85);padding:3px 9px;border-radius:99px;font-size:11px;font-weight:bold}
-  .del{position:absolute;top:7px;left:7px;background:#dc2626;color:#fff;border:none;width:26px;height:26px;border-radius:50%;cursor:pointer}
-  .ttl{font-size:14px;font-weight:bold;margin:8px 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .sub{font-size:11px;color:#94a3b8}
-  .row{display:flex;gap:6px;margin-top:8px}
-  .lbtn{flex:1;padding:7px;border-radius:9px;border:1px solid #252c3d;background:#202737;color:#fff;font-size:12px;font-weight:bold;cursor:pointer}
-  .lbtn.on{background:#ec4899}
-  .lk{padding:7px 10px;border-radius:9px;border:1px solid #252c3d;background:#202737;color:#f43f5e;font-size:12px;font-weight:bold;cursor:pointer}
-  .wa{display:block;background:#16a34a;color:#fff;text-decoration:none;text-align:center;padding:9px;border-radius:10px;margin-top:8px;font-weight:bold;font-size:13px}
+  .tag{position:absolute;top:8px;right:8px;background:rgba(11,9,14,.8);border:1px solid var(--brd);color:#fde68a;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:bold}
+  .del{position:absolute;top:8px;left:8px;background:#dc2626;color:#fff;border:none;width:28px;height:28px;border-radius:50%;cursor:pointer}
+  .ttl{font-size:14px;font-weight:bold;margin:9px 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sub{font-size:11px;color:var(--mut)}
+  .row{display:flex;gap:6px;margin-top:9px}
+  .lbtn{flex:1;padding:8px;border-radius:10px;border:1px solid var(--brd);background:rgba(255,255,255,.05);color:#fff;font-size:12px;font-weight:bold;cursor:pointer}
+  .lbtn.on{background:var(--rose);border-color:transparent}
+  .lk{padding:8px 11px;border-radius:10px;border:1px solid var(--brd);background:rgba(255,255,255,.05);color:#fb7185;font-size:12px;font-weight:bold;cursor:pointer}
+  .wa{display:block;background:linear-gradient(135deg,#059669,#10b981);color:#fff;text-decoration:none;text-align:center;padding:10px;border-radius:11px;margin-top:8px;font-weight:bold;font-size:13px}
 </style>
 </head>
 <body>
@@ -41,22 +44,30 @@
     <a id="chLnk" class="ch-btn" href="https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C" target="_blank">🔔 تابعي قناتنا على واتساب</a>
   </header>
   <div id="adm" class="box" style="display:none">
-    <div id="st" style="color:#4ade80;text-align:center;font-weight:bold;margin-bottom:8px">جاري التحقق من الربط...</div>
-    <div id="pb"><input id="ph" placeholder="رقم الهاتف مع المفتاح 9733xxxxxxx"><button class="main" onclick="pair()">ربط واتساب برقم الهاتف</button><p id="pc" style="text-align:center;color:#4ade80;font-weight:bold"></p></div>
-    <input id="ch" placeholder="رابط قناة واتساب"><button class="main" onclick="saveCh()">حفظ وربط القناة</button>
+    <div id="st" style="color:#fde68a;text-align:center;font-weight:bold;margin-bottom:6px">جاري التحقق من الربط...</div>
+    <div id="pb">
+      <input id="ph" placeholder="رقم الهاتف مع المفتاح 9733xxxxxxx">
+      <div class="flex-row">
+        <button class="main" onclick="pair()">ربط واتساب برقم الهاتف</button>
+        <button class="main sec" onclick="resetWa()">🔄 تحديث الجلسة</button>
+      </div>
+      <p id="pc" style="text-align:center;color:#4ade80;font-weight:bold;margin:8px 0 0"></p>
+    </div>
+    <input id="ch" placeholder="رابط قناة واتساب">
+    <button class="main" onclick="saveCh()">حفظ وربط القناة</button>
     <button class="main danger" onclick="clearAll()">🗑 مسح كل الستيكرات السابقة</button>
-    <hr style="border-color:#252c3d;margin:14px 0">
+    <hr style="border:none;border-top:1px solid var(--brd);margin:15px 0">
     <input id="url" placeholder="رابط فيديو (تيك توك / يوتيوب / ريلز)">
     <input type="file" id="fil" accept="video/*">
     <select id="dur"><option value="30">المدة: 30 ثانية</option><option value="20">المدة: 20 ثانية</option></select>
     <select id="cat"><option>ضحك وكوميديا</option><option>رياكشنات</option><option>حب ومشاعر</option><option>ترند</option><option>منوعات</option></select>
     <input id="txt" placeholder="عبارة على الستيكر (اختياري)">
-    <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px"><input type="checkbox" id="post" checked style="width:auto"> نشر كستيكر في القناة فوراً</label>
-    <button id="btn" class="main" onclick="pub()">تجهيز ونشر الستيكر 🚀</button>
-    <p id="msg" style="text-align:center;font-weight:bold"></p>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:11px;font-size:13px;color:#fde68a"><input type="checkbox" id="post" checked style="width:auto"> نشر كستيكر في القناة فوراً</label>
+    <button id="btn" class="main" onclick="pub()">تجهيز ونشر الستيكر ✨</button>
+    <p id="msg" style="text-align:center;font-weight:bold;margin:8px 0 0"></p>
   </div>
   <div class="cats">
-    <button class="cat active" onclick="fCat('الكل',this)">الكل</button>
+    <button class="cat active" onclick="fCat('الكل',this)">✨ الكل</button>
     <button class="cat" onclick="fCat('ضحك وكوميديا',this)">😂 ضحك</button>
     <button class="cat" onclick="fCat('رياكشنات',this)">🙄 رياكشنات</button>
     <button class="cat" onclick="fCat('حب ومشاعر',this)">❤️ حب</button>
@@ -69,7 +80,8 @@ let all=[], cur='الكل', isA=location.pathname.includes('/admin');
 function toggleAdm(){ isA=!isA; adm.style.display=isA?'block':'none'; draw(); }
 if(isA) adm.style.display='block';
 setInterval(async()=>{ if(!isA)return; let r=await fetch('/status').then(x=>x.json()).catch(()=>({})); st.innerText=r.status||''; pb.style.display=r.connected?'none':'block'; },3000);
-async function pair(){ let r=await fetch('/pair?phone='+ph.value).then(x=>x.json()); pc.innerText=r.code?'رمز الربط: '+r.code:r.error; }
+async function resetWa(){ pc.innerText='⏳ جاري تحديث الجلسة...'; await fetch('/reset-wa'); setTimeout(()=>{ pc.innerText='✅ تم التحديث، أدخلي رقمكِ واضغطي ربط واتساب'; },2500); }
+async function pair(){ pc.innerText='⏳ جاري طلب الرمز...'; let r=await fetch('/pair?phone='+ph.value).then(x=>x.json()); pc.innerText=r.code?'رمز الربط: '+r.code:r.error; }
 async function saveCh(){ let r=await fetch('/api/update-channel-link',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({link:ch.value})}).then(x=>x.json()); alert(r.success?'✅ تم الحفظ والربط':r.error); }
 async function clearAll(){ if(!confirm('مسح جميع الستيكرات السابقة؟'))return; let r=await fetch('/api/clear-all',{method:'POST'}).then(x=>x.json()); alert(r.msg||'تم المسح'); load(); }
 async function pub(){
@@ -89,7 +101,7 @@ async function lkS(id,b){ let r=await fetch('/api/stickers/'+id+'/like',{method:
 async function delS(id){ if(confirm('حذف؟')){ await fetch('/api/stickers/'+id,{method:'DELETE'}); load(); } }
 function draw(){
   let l=cur==='الكل'?all:all.filter(s=>s.category===cur);
-  gal.innerHTML=l.map(s=>`<div class="card"><div><div class="mbox" onclick="playV('${s.id}')"><video id="v_${s.id}" src="/output/${s.file}" playsinline loop preload="metadata"></video><span class="tag">🔊 بصوت</span>${isA?`<button class="del" onclick="event.stopPropagation();delS('${s.id}')">🗑</button>`:''}</div><div class="ttl">${s.title}</div><div class="sub">${s.category||'منوعات'} • 👁 ${s.views||10}</div></div><div><div class="row"><button id="b_${s.id}" class="lbtn" onclick="playV('${s.id}')">▶ اسمع</button><button class="lk" onclick="lkS('${s.id}',this)">❤️ ${s.likes||1}</button></div><a class="wa" href="/download/${s.file}">خده على واتساب</a></div></div>`).join('')||'<p style="grid-column:1/-1;text-align:center;color:#94a3b8">لا توجد ستيكرات بعد</p>';
+  gal.innerHTML=l.map(s=>`<div class="card"><div><div class="mbox" onclick="playV('${s.id}')"><video id="v_${s.id}" src="/output/${s.file}" playsinline loop preload="metadata"></video><span class="tag">🔊 بصوت</span>${isA?`<button class="del" onclick="event.stopPropagation();delS('${s.id}')">🗑</button>`:''}</div><div class="ttl">${s.title}</div><div class="sub">${s.category||'منوعات'} • 👁 ${s.views||10}</div></div><div><div class="row"><button id="b_${s.id}" class="lbtn" onclick="playV('${s.id}')">▶ اسمع</button><button class="lk" onclick="lkS('${s.id}',this)">❤️ ${s.likes||1}</button></div><a class="wa" href="/download/${s.file}">خده على واتساب</a></div></div>`).join('')||'<p style="grid-column:1/-1;text-align:center;color:#a89bb5">لا توجد ستيكرات بعد</p>';
 }
 async function load(){ all=await fetch('/api/stickers').then(x=>x.json()).catch(()=>[]); draw(); }
 load();
