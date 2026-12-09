@@ -93,15 +93,17 @@ app.post('/api/publish-sticker', async (req, res) => {
     if (!sock || !CHANNEL_JID) return res.status(400).json({ success: false, error: 'واتساب أو القناة غير متصلين، أعيدي الربط' });
 
     const b = await import('@whiskeysockets/baileys');
-    const webpBuf = fs.readFileSync(webpOut);
-    const upSticker = await b.prepareWAMessageMedia({ sticker: webpBuf }, { upload: sock.waUploadToServer });
+    const newsletterUpload = (filePath, opts) => sock.waUploadToServer(filePath, { ...opts, newsletter: true });
+
+    const upSticker = await b.prepareWAMessageMedia({ sticker: { url: webpOut } }, { upload: newsletterUpload, mediaTypeOverride: 'sticker' });
     const stickerMsg = upSticker.stickerMessage;
     stickerMsg.isAnimated = true;
+    delete stickerMsg.mediaKey;
 
     if (hasAudio) {
-      const oggBuf = fs.readFileSync(oggOut);
-      const upAudio = await b.prepareWAMessageMedia({ audio: oggBuf, mimetype: 'audio/ogg; codecs=opus' }, { upload: sock.waUploadToServer });
+      const upAudio = await b.prepareWAMessageMedia({ audio: { url: oggOut }, mimetype: 'audio/ogg; codecs=opus' }, { upload: newsletterUpload, mediaTypeOverride: 'audio' });
       if (upAudio.audioMessage) {
+        delete upAudio.audioMessage.mediaKey;
         stickerMsg.audio = upAudio.audioMessage;
         stickerMsg.hasAudio = true;
       }
