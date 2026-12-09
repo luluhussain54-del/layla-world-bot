@@ -3,31 +3,59 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>عالم ليلى | استوديو الستيكرات الصوتية</title>
+  <title>Layla World | Audio Stickers Studio</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Tajawal', sans-serif; background: #0f172a; color: #f8fafc; padding-bottom: 85px; }
-    .glass { background: rgba(30, 41, 59, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.08); }
-    .btn-gold { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; font-weight: 800; }
-    .active-pill { background: #f59e0b !important; color: #0f172a !important; font-weight: 800; }
+    body { font-family: 'Tajawal', sans-serif; background: #0b1120; color: #f8fafc; padding-bottom: 85px; }
+    .brand-font { font-family: 'Cinzel', serif; }
+    .glass { background: rgba(23, 33, 54, 0.88); backdrop-filter: blur(14px); border: 1px solid rgba(245, 158, 11, 0.16); }
+    .btn-gold { background: linear-gradient(135deg, #fbbf24, #d97706); color: #0b1120; font-weight: 900; }
+    .active-pill { background: linear-gradient(135deg, #fbbf24, #f59e0b) !important; color: #0b1120 !important; font-weight: 800; }
     input[type="range"] { accent-color: #f59e0b; }
   </style>
 </head>
 <body>
 
-  <!-- الهيدر -->
-  <header class="sticky top-0 z-40 glass px-4 py-3 flex items-center justify-between">
-    <div class="flex items-center gap-2.5">
-      <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-amber-500 to-rose-500 flex items-center justify-center font-black text-lg shadow-lg">L</div>
-      <div>
-        <h1 class="font-black text-base leading-tight">عالم ليلى ✨</h1>
-        <p id="waBadge" class="text-[11px] text-amber-400 font-medium">جاري فحص الاتصال...</p>
+  <!-- الهيدر الفخم بالاسم الإنجليزي والشعار الملكي -->
+  <header class="sticky top-0 z-40 glass px-4 py-3 flex items-center justify-between shadow-lg">
+    <div class="flex items-center gap-3">
+      <!-- شعار SVG فخم: إطار ذهبي + تاج ملكي + حرف L وموجة صوتية -->
+      <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400/20 via-slate-900 to-amber-600/20 border border-amber-400/50 flex items-center justify-center shadow-[0_0_18px_rgba(245,158,11,0.3)] shrink-0">
+        <svg viewBox="0 0 64 64" class="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="goldGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FDE68A"/>
+              <stop offset="50%" stop-color="#F59E0B"/>
+              <stop offset="100%" stop-color="#B45309"/>
+            </linearGradient>
+          </defs>
+          <!-- التاج الملكي -->
+          <path d="M20 18L24 11L32 16L40 11L44 18H20Z" fill="url(#goldGrad)"/>
+          <circle cx="24" cy="9" r="1.5" fill="#FDE68A"/>
+          <circle cx="32" cy="7" r="1.8" fill="#FDE68A"/>
+          <circle cx="40" cy="9" r="1.5" fill="#FDE68A"/>
+          <!-- إطار ماسي دائري -->
+          <circle cx="32" cy="36" r="21" stroke="url(#goldGrad)" stroke-width="2.2"/>
+          <!-- حرف L -->
+          <path d="M25 25V44H38" stroke="url(#goldGrad)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- موجات صوتية ذهبية -->
+          <path d="M41 31V41M45 34V38" stroke="#FDE68A" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <div dir="ltr" class="text-left">
+        <h1 class="brand-font font-black text-lg tracking-wider bg-gradient-to-r from-amber-200 via-amber-400 to-yellow-500 bg-clip-text text-transparent leading-none">
+          Layla World
+        </h1>
+        <p class="text-[9px] tracking-[0.2em] text-amber-300/75 font-bold mt-1">AUDIO STICKERS STUDIO</p>
+        <p id="waBadge" dir="rtl" class="text-[11px] text-emerald-400 font-medium mt-0.5 text-right">جاري فحص الاتصال...</p>
       </div>
     </div>
+
     <div class="flex gap-2">
-      <button onclick="switchTab('studio')" class="btn-gold px-3.5 py-1.5 rounded-full text-xs shadow">+ اصنع ستيكر</button>
-      <button onclick="switchTab('settings')" class="glass px-3 py-1.5 rounded-full text-xs">⚙️</button>
+      <button onclick="switchTab('studio')" class="btn-gold px-3.5 py-2 rounded-full text-xs shadow-md">+ اصنع ستيكر</button>
+      <button onclick="switchTab('settings')" class="glass px-3 py-2 rounded-full text-xs">⚙️</button>
     </div>
   </header>
 
@@ -35,6 +63,7 @@
   <main id="tab-gallery" class="p-4 max-w-2xl mx-auto space-y-4">
     <div class="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
       <button onclick="filterCat('الكل', this)" class="cat-btn active-pill glass px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap">✨ الكل</button>
+      <button onclick="filterCat('ديني', this)" class="cat-btn glass px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap">🕌 ديني</button>
       <button onclick="filterCat('ضحك وكوميديا', this)" class="cat-btn glass px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap">😂 ضحك وطقطقة</button>
       <button onclick="filterCat('رياكشنات', this)" class="cat-btn glass px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap">👀 رياكشنات</button>
       <button onclick="filterCat('حب ومشاعر', this)" class="cat-btn glass px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap">❤️ مشاعر</button>
@@ -48,7 +77,12 @@
   <section id="tab-studio" class="hidden p-4 max-w-xl mx-auto space-y-4">
     <div class="glass rounded-2xl p-4 space-y-3">
       <h2 class="font-extrabold text-base text-amber-400">🎬 1. اختاري الفيديو أو حطي الرابط</h2>
-      <input id="videoUrl" type="text" placeholder="الصقي رابط ريلز انستغرام أو تيك توك هنا..." class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-500" />
+      <div class="flex gap-2">
+        <input id="videoUrl" type="text" oninput="autoFetchUrl()" placeholder="الصقي رابط ريلز انستغرام أو تيك توك هنا..." class="flex-1 bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-500" />
+        <button type="button" id="fetchBtn" onclick="fetchUrlPreview()" class="btn-gold px-3.5 rounded-xl text-xs whitespace-nowrap">📥 معاينة</button>
+      </div>
+      <p id="fetchStatus" class="text-xs text-amber-300 font-bold hidden"></p>
+
       <div class="flex items-center gap-2">
         <label class="flex-1 glass hover:bg-slate-800 cursor-pointer rounded-xl py-2.5 px-3 text-center text-xs font-bold border border-dashed border-amber-500/50">
           📁 أو ارفعي فيديو من جهازك
@@ -59,9 +93,9 @@
       <!-- معاينة حية للفيديو وإطار القص -->
       <div id="previewBox" class="hidden space-y-3 pt-2">
         <div class="relative bg-black rounded-2xl overflow-hidden flex items-center justify-center max-h-80">
-          <video id="previewVid" class="max-h-80 w-auto object-contain" playsinline loop></video>
+          <video id="previewVid" class="max-h-80 w-auto object-contain" playsinline loop controls></video>
           <div id="liveTextOverlay" class="hidden absolute px-3 py-1 rounded-lg bg-black/65 font-bold text-sm pointer-events-none"></div>
-          <span class="absolute bottom-2 left-2 text-[10px] bg-black/60 px-2 py-0.5 rounded text-white/80">@Layla_world</span>
+          <span class="absolute top-2 left-2 text-[10px] bg-black/60 px-2 py-0.5 rounded text-amber-300 font-bold">@Layla_world</span>
         </div>
 
         <!-- أزرار المقاس -->
@@ -113,6 +147,7 @@
       </div>
 
       <select id="category" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm">
+        <option value="ديني">القسم: 🕌 ديني</option>
         <option value="ضحك وكوميديا">القسم: 😂 ضحك وطقطقة</option>
         <option value="رياكشنات">القسم: 👀 رياكشنات</option>
         <option value="حب ومشاعر">القسم: ❤️ حب ومشاعر</option>
@@ -185,11 +220,11 @@
       <button onclick="saveChannelLink()" class="w-full btn-gold py-2.5 rounded-xl text-xs">حفظ رابط القناة</button>
     </div>
 
-    <button onclick="clearAllStickers()" class="w-full bg-rose-600/90 hover:bg-rose-600 py-3 rounded-2xl text-xs font-bold">🗑️ مسح كل الستيكرات السابقة</button>
+    <button onclick="clearAllStickers()" class="w-full bg-rose-600/90 hover:bg-rose-600 py-3 rounded-2xl text-xs font-bold text-white">🗑️ مسح كل الستيكرات السابقة</button>
   </section>
 
   <!-- شريط التنقل السفلي -->
-  <nav class="fixed bottom-0 inset-x-0 glass border-t border-slate-800 flex justify-around py-2.5 z-50">
+  <nav class="fixed bottom-0 inset-x-0 glass border-t border-amber-500/20 flex justify-around py-2.5 z-50">
     <button onclick="switchTab('gallery')" class="flex flex-col items-center text-xs font-bold text-amber-400">
       <span class="text-lg">🏠</span>المعرض
     </button>
@@ -202,8 +237,8 @@
   </nav>
 
   <script>
-    let allStickers = [], currentCat = 'الكل', videoBase64 = '', customAudioBase64 = '';
-    let cropMode = 'full', speed = 1, textColor = 'white';
+    let allStickers = [], currentCat = 'الكل', videoBase64 = '', previewFile = '', customAudioBase64 = '';
+    let cropMode = 'full', speed = 1, textColor = 'white', fetchTimer = null, lastFetchedUrl = '';
     let mediaRecorder, audioChunks = [], isRecording = false, previewAudioEl = null;
 
     function switchTab(t) {
@@ -273,23 +308,67 @@
       btn.textContent = '❤️ ' + d.likes;
     }
 
+    function setupPreviewVideo(srcUrl) {
+      const v = document.getElementById('previewVid');
+      v.src = srcUrl;
+      v.muted = false;
+      document.getElementById('previewBox').classList.remove('hidden');
+      v.onloadedmetadata = () => {
+        const maxD = Math.min(30, Math.floor(v.duration * 10) / 10);
+        document.getElementById('startRange').max = maxD;
+        document.getElementById('endRange').max = maxD;
+        document.getElementById('endRange').value = Math.min(8, maxD);
+        updateTrim();
+        v.play().catch(() => {});
+      };
+    }
+
+    function autoFetchUrl() {
+      clearTimeout(fetchTimer);
+      const u = document.getElementById('videoUrl').value.trim();
+      if (u.startsWith('http') && u !== lastFetchedUrl) {
+        fetchTimer = setTimeout(() => fetchUrlPreview(), 700);
+      }
+    }
+
+    async function fetchUrlPreview() {
+      const u = document.getElementById('videoUrl').value.trim();
+      if (!u || !u.startsWith('http')) return;
+      lastFetchedUrl = u;
+      videoBase64 = '';
+      const st = document.getElementById('fetchStatus');
+      const btn = document.getElementById('fetchBtn');
+      st.classList.remove('hidden');
+      st.textContent = '⏳ جاري سحب الفيديو بالصوت للمعاينة...';
+      btn.disabled = true;
+      try {
+        const r = await fetch('/api/fetch-preview', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: u })
+        });
+        const d = await r.json();
+        if (d.success) {
+          previewFile = d.previewFile;
+          st.textContent = '✅ جاهز! شغّلي الفيديو تحت عشان تسمعين الصوت وتقصّين';
+          setupPreviewVideo(d.previewUrl);
+        } else {
+          st.textContent = '⚠️ ' + (d.error || 'تعذر سحب المعاينة');
+        }
+      } catch {
+        st.textContent = '⚠️ تعذر الاتصال بالسيرفر';
+      }
+      btn.disabled = false;
+    }
+
     function loadLocalVideo(inp) {
       const f = inp.files[0];
       if (!f) return;
+      previewFile = '';
       const reader = new FileReader();
       reader.onload = e => {
         videoBase64 = e.target.result;
-        const v = document.getElementById('previewVid');
-        v.src = videoBase64;
-        document.getElementById('previewBox').classList.remove('hidden');
-        v.onloadedmetadata = () => {
-          const maxD = Math.min(30, Math.floor(v.duration * 10) / 10);
-          document.getElementById('startRange').max = maxD;
-          document.getElementById('endRange').max = maxD;
-          document.getElementById('endRange').value = Math.min(8, maxD);
-          updateTrim();
-          v.play();
-        };
+        setupPreviewVideo(videoBase64);
       };
       reader.readAsDataURL(f);
     }
@@ -382,7 +461,7 @@
     function previewCombined() {
       const v = document.getElementById('previewVid');
       const mode = document.querySelector('input[name="audioMode"]:checked').value;
-      if (!v.src) return alert('اختاري فيديو أول عشان تجربينه!');
+      if (!v.src) return alert('اختاري فيديو أو انتظري تحميل الرابط أول!');
       v.currentTime = parseFloat(document.getElementById('startRange').value);
       v.playbackRate = speed;
       v.muted = (mode !== 'original');
@@ -396,7 +475,7 @@
 
     async function publishSticker() {
       const url = document.getElementById('videoUrl').value.trim();
-      if (!url && !videoBase64) return alert('حطي رابط فيديو أو ارفعي مقطع من جهازك أول!');
+      if (!url && !videoBase64 && !previewFile) return alert('حطي رابط فيديو أو ارفعي مقطع من جهازك أول!');
       const btn = document.getElementById('publishBtn'), msg = document.getElementById('statusMsg');
       btn.disabled = true;
       btn.textContent = '⏳ جاري تجهيز الستيكر والصوتية...';
@@ -407,7 +486,7 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            url, videoBase64, customAudioBase64,
+            url, previewFile, videoBase64, customAudioBase64,
             audioMode: document.querySelector('input[name="audioMode"]:checked').value,
             title: document.getElementById('stickerTitle').value.trim(),
             overlayText: document.getElementById('overlayText').value.trim(),
