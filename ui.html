@@ -13,6 +13,22 @@
     .btn-gold { background: linear-gradient(135deg, #fbbf24, #d97706); color: #0b1120; font-weight: 900; }
     .active-pill { background: linear-gradient(135deg, #fbbf24, #f59e0b) !important; color: #0b1120 !important; font-weight: 800; }
     input[type="range"] { accent-color: #f59e0b; }
+    /* خلفية شطرنجية توضح الشفافية */
+    .checker-bg {
+      background-color: #1e293b;
+      background-image: linear-gradient(45deg, #334155 25%, transparent 25%),
+                        linear-gradient(-45deg, #334155 25%, transparent 25%),
+                        linear-gradient(45deg, transparent 75%, #334155 75%),
+                        linear-gradient(-45deg, transparent 75%, #334155 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    }
+    .crop-handle {
+      width: 22px; height: 22px; border-radius: 9999px;
+      background: #facc15; border: 2px solid #0b1120;
+      position: absolute; touch-action: none; z-index: 20;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+    }
   </style>
 </head>
 <body>
@@ -20,7 +36,6 @@
   <!-- الهيدر الفخم بالاسم الإنجليزي والشعار الملكي -->
   <header class="sticky top-0 z-40 glass px-4 py-3 flex items-center justify-between shadow-lg">
     <div class="flex items-center gap-3">
-      <!-- شعار SVG فخم: إطار ذهبي + تاج ملكي + حرف L وموجة صوتية -->
       <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400/20 via-slate-900 to-amber-600/20 border border-amber-400/50 flex items-center justify-center shadow-[0_0_18px_rgba(245,158,11,0.3)] shrink-0">
         <svg viewBox="0 0 64 64" class="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs>
@@ -30,16 +45,12 @@
               <stop offset="100%" stop-color="#B45309"/>
             </linearGradient>
           </defs>
-          <!-- التاج الملكي -->
           <path d="M20 18L24 11L32 16L40 11L44 18H20Z" fill="url(#goldGrad)"/>
           <circle cx="24" cy="9" r="1.5" fill="#FDE68A"/>
           <circle cx="32" cy="7" r="1.8" fill="#FDE68A"/>
           <circle cx="40" cy="9" r="1.5" fill="#FDE68A"/>
-          <!-- إطار ماسي دائري -->
           <circle cx="32" cy="36" r="21" stroke="url(#goldGrad)" stroke-width="2.2"/>
-          <!-- حرف L -->
           <path d="M25 25V44H38" stroke="url(#goldGrad)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-          <!-- موجات صوتية ذهبية -->
           <path d="M41 31V41M45 34V38" stroke="#FDE68A" stroke-width="2.2" stroke-linecap="round"/>
         </svg>
       </div>
@@ -90,18 +101,32 @@
         </label>
       </div>
 
-      <!-- معاينة حية للفيديو وإطار القص -->
+      <!-- معاينة حية وإطار القص اليدوي بأربع زوايا صفراء -->
       <div id="previewBox" class="hidden space-y-3 pt-2">
-        <div class="relative bg-black rounded-2xl overflow-hidden flex items-center justify-center max-h-80">
-          <video id="previewVid" class="max-h-80 w-auto object-contain" playsinline loop controls></video>
-          <div id="liveTextOverlay" class="hidden absolute px-3 py-1 rounded-lg bg-black/65 font-bold text-sm pointer-events-none"></div>
-          <span class="absolute top-2 left-2 text-[10px] bg-black/60 px-2 py-0.5 rounded text-amber-300 font-bold">@Layla_world</span>
+        <div class="checker-bg rounded-2xl p-3 flex items-center justify-center overflow-hidden">
+          <div id="vidWrap" class="relative inline-block select-none">
+            <video id="previewVid" class="max-h-80 w-auto block rounded-lg" playsinline loop muted></video>
+            <!-- إطار القص الأصفر القابل للسحب -->
+            <div id="cropRect" class="absolute border-2 border-yellow-400 shadow-[0_0_0_9999px_rgba(0,0,0,0.62)] touch-none" style="left:10%; top:10%; width:80%; height:80%;">
+              <!-- علامة القناة والشعار داخل الإطار -->
+              <span class="absolute top-1.5 left-1.5 text-[10px] bg-black/65 px-2 py-0.5 rounded text-amber-300 font-bold pointer-events-none">♛ Layla World</span>
+              <div id="liveTextOverlay" class="hidden absolute left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded bg-black/70 font-bold text-xs whitespace-nowrap pointer-events-none"></div>
+              <!-- الزوايا الأربع الصفراء -->
+              <div data-dir="nw" class="crop-handle -top-2.5 -left-2.5 cursor-nw-resize"></div>
+              <div data-dir="ne" class="crop-handle -top-2.5 -right-2.5 cursor-ne-resize"></div>
+              <div data-dir="sw" class="crop-handle -bottom-2.5 -left-2.5 cursor-sw-resize"></div>
+              <div data-dir="se" class="crop-handle -bottom-2.5 -right-2.5 cursor-se-resize"></div>
+            </div>
+          </div>
         </div>
 
-        <!-- أزرار المقاس -->
+        <p class="text-[11px] text-center text-amber-200/90">👆 اسحبي الزوايا الصفراء أو حرّكي الإطار لقص الحواف السوداء وأي حقوق قديمة</p>
+
+        <!-- أزرار المقاس الجاهزة + تشغيل الصوت -->
         <div class="flex gap-2">
-          <button type="button" onclick="setCrop('full', this)" class="crop-btn active-pill flex-1 glass py-2 rounded-xl text-xs">🖼️ الفيديو كامل (بالطول/العرض)</button>
-          <button type="button" onclick="setCrop('square', this)" class="crop-btn flex-1 glass py-2 rounded-xl text-xs">🔲 مربع 1:1</button>
+          <button type="button" onclick="togglePreviewSound(this)" class="glass px-3 py-2 rounded-xl text-xs font-bold text-emerald-400">🔊 الصوت</button>
+          <button type="button" onclick="setCropPreset('full', this)" class="crop-btn active-pill flex-1 glass py-2 rounded-xl text-xs">🖼️ الفيديو كامل</button>
+          <button type="button" onclick="setCropPreset('square', this)" class="crop-btn flex-1 glass py-2 rounded-xl text-xs">🔲 مربع 1:1</button>
         </div>
 
         <!-- قص التوقيت -->
@@ -238,8 +263,9 @@
 
   <script>
     let allStickers = [], currentCat = 'الكل', videoBase64 = '', previewFile = '', customAudioBase64 = '';
-    let cropMode = 'full', speed = 1, textColor = 'white', fetchTimer = null, lastFetchedUrl = '';
+    let speed = 1, textColor = 'white', fetchTimer = null, lastFetchedUrl = '';
     let mediaRecorder, audioChunks = [], isRecording = false, previewAudioEl = null;
+    let cropBox = { x: 0.05, y: 0.05, w: 0.9, h: 0.9 };
 
     function switchTab(t) {
       ['gallery', 'studio', 'settings'].forEach(id => document.getElementById('tab-' + id).classList.add('hidden'));
@@ -269,8 +295,8 @@
       }
       grid.innerHTML = list.map(s => `
         <div class="glass rounded-2xl overflow-hidden flex flex-col justify-between">
-          <div class="relative bg-black flex items-center justify-center max-h-64">
-            <video id="vid-${s.id}" src="/output/${s.file}" class="max-h-64 w-full object-contain" loop playsinline muted></video>
+          <div class="relative checker-bg flex items-center justify-center p-2 min-h-[180px]">
+            <video id="vid-${s.id}" src="/output/${s.file}" class="max-h-60 w-auto rounded-xl shadow-lg object-contain" loop playsinline muted></video>
             ${s.hasAudio !== false ? '<span class="absolute top-2 right-2 bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full">🔊 بصوت</span>' : ''}
           </div>
           <div class="p-3 space-y-2">
@@ -308,6 +334,93 @@
       btn.textContent = '❤️ ' + d.likes;
     }
 
+    // تفعيل السحب التفاعلي لإطار القص الأصفر باللمس والماوس
+    (function initCropDrag() {
+      const rect = document.getElementById('cropRect');
+      const wrap = document.getElementById('vidWrap');
+      let mode = null, startX = 0, startY = 0, orig = null;
+
+      function applyBox() {
+        rect.style.left = (cropBox.x * 100) + '%';
+        rect.style.top = (cropBox.y * 100) + '%';
+        rect.style.width = (cropBox.w * 100) + '%';
+        rect.style.height = (cropBox.h * 100) + '%';
+      }
+
+      function onDown(e) {
+        const pt = e.touches ? e.touches[0] : e;
+        mode = e.target.dataset.dir || 'move';
+        startX = pt.clientX;
+        startY = pt.clientY;
+        orig = { ...cropBox };
+        e.preventDefault();
+      }
+
+      function onMove(e) {
+        if (!mode || !orig) return;
+        const pt = e.touches ? e.touches[0] : e;
+        const b = wrap.getBoundingClientRect();
+        if (!b.width || !b.height) return;
+        const dx = (pt.clientX - startX) / b.width;
+        const dy = (pt.clientY - startY) / b.height;
+
+        if (mode === 'move') {
+          cropBox.x = Math.min(1 - orig.w, Math.max(0, orig.x + dx));
+          cropBox.y = Math.min(1 - orig.h, Math.max(0, orig.y + dy));
+        } else {
+          if (mode.includes('e')) cropBox.w = Math.min(1 - orig.x, Math.max(0.15, orig.w + dx));
+          if (mode.includes('s')) cropBox.h = Math.min(1 - orig.y, Math.max(0.15, orig.h + dy));
+          if (mode.includes('w')) {
+            const nx = Math.min(orig.x + orig.w - 0.15, Math.max(0, orig.x + dx));
+            cropBox.w = orig.w + (orig.x - nx);
+            cropBox.x = nx;
+          }
+          if (mode.includes('n')) {
+            const ny = Math.min(orig.y + orig.h - 0.15, Math.max(0, orig.y + dy));
+            cropBox.h = orig.h + (orig.y - ny);
+            cropBox.y = ny;
+          }
+        }
+        applyBox();
+      }
+
+      function onUp() { mode = null; }
+
+      rect.addEventListener('mousedown', onDown);
+      rect.addEventListener('touchstart', onDown, { passive: false });
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('mouseup', onUp);
+      window.addEventListener('touchend', onUp);
+      window.applyCropBox = applyBox;
+    })();
+
+    function setCropPreset(m, btn) {
+      document.querySelectorAll('.crop-btn').forEach(b => b.classList.remove('active-pill'));
+      btn.classList.add('active-pill');
+      const v = document.getElementById('previewVid');
+      if (m === 'full') {
+        cropBox = { x: 0.02, y: 0.02, w: 0.96, h: 0.96 };
+      } else {
+        const ratio = (v.videoWidth && v.videoHeight) ? (v.videoWidth / v.videoHeight) : 1;
+        if (ratio >= 1) {
+          const w = 1 / ratio;
+          cropBox = { x: (1 - w) / 2, y: 0.05, w: w, h: 0.9 };
+        } else {
+          const h = ratio;
+          cropBox = { x: 0.05, y: (1 - h) / 2, w: 0.9, h: h };
+        }
+      }
+      window.applyCropBox();
+    }
+
+    function togglePreviewSound(btn) {
+      const v = document.getElementById('previewVid');
+      v.muted = !v.muted;
+      v.play().catch(() => {});
+      btn.textContent = v.muted ? '🔇 مكتوم' : '🔊 شغّال';
+    }
+
     function setupPreviewVideo(srcUrl) {
       const v = document.getElementById('previewVid');
       v.src = srcUrl;
@@ -319,7 +432,9 @@
         document.getElementById('endRange').max = maxD;
         document.getElementById('endRange').value = Math.min(8, maxD);
         updateTrim();
-        v.play().catch(() => {});
+        cropBox = { x: 0.05, y: 0.05, w: 0.9, h: 0.9 };
+        window.applyCropBox();
+        v.play().catch(() => { v.muted = true; v.play(); });
       };
     }
 
@@ -339,7 +454,7 @@
       const st = document.getElementById('fetchStatus');
       const btn = document.getElementById('fetchBtn');
       st.classList.remove('hidden');
-      st.textContent = '⏳ جاري سحب الفيديو بالصوت للمعاينة...';
+      st.textContent = '⏳ جاري تجهيز الفيديو للمعاينة والقص...';
       btn.disabled = true;
       try {
         const r = await fetch('/api/fetch-preview', {
@@ -350,7 +465,7 @@
         const d = await r.json();
         if (d.success) {
           previewFile = d.previewFile;
-          st.textContent = '✅ جاهز! شغّلي الفيديو تحت عشان تسمعين الصوت وتقصّين';
+          st.textContent = '✅ جاهز! حدّدي الإطار الأصفر على الجزء اللي تبينه';
           setupPreviewVideo(d.previewUrl);
         } else {
           st.textContent = '⚠️ ' + (d.error || 'تعذر سحب المعاينة');
@@ -383,14 +498,6 @@
       if (v.src) v.currentTime = s;
     }
 
-    function setCrop(m, btn) {
-      cropMode = m;
-      document.querySelectorAll('.crop-btn').forEach(b => b.classList.remove('active-pill'));
-      btn.classList.add('active-pill');
-      const v = document.getElementById('previewVid');
-      v.className = m === 'square' ? 'w-64 h-64 object-cover rounded-xl' : 'max-h-80 w-auto object-contain';
-    }
-
     function setSpeed(s, btn) {
       speed = s;
       document.querySelectorAll('.spd-btn').forEach(b => b.classList.remove('active-pill'));
@@ -414,8 +521,8 @@
       const cols = { white: '#ffffff', yellow: '#facc15', red: '#f87171', green: '#4ade80' };
       el.style.color = cols[textColor];
       const pos = document.getElementById('textPos').value;
-      el.style.top = pos === 'top' ? '12px' : (pos === 'center' ? '45%' : 'auto');
-      el.style.bottom = pos === 'bottom' ? '16px' : 'auto';
+      el.style.top = pos === 'top' ? '26px' : (pos === 'center' ? '45%' : 'auto');
+      el.style.bottom = pos === 'bottom' ? '12px' : 'auto';
     }
 
     function toggleAudioTools() {
@@ -478,7 +585,7 @@
       if (!url && !videoBase64 && !previewFile) return alert('حطي رابط فيديو أو ارفعي مقطع من جهازك أول!');
       const btn = document.getElementById('publishBtn'), msg = document.getElementById('statusMsg');
       btn.disabled = true;
-      btn.textContent = '⏳ جاري تجهيز الستيكر والصوتية...';
+      btn.textContent = '⏳ جاري قص الفيديو وتجهيز الستيكر...';
       msg.textContent = '';
 
       try {
@@ -491,7 +598,7 @@
             title: document.getElementById('stickerTitle').value.trim(),
             overlayText: document.getElementById('overlayText').value.trim(),
             textColor, textPos: document.getElementById('textPos').value,
-            cropMode,
+            cropBox,
             startTime: document.getElementById('startRange').value,
             endTime: document.getElementById('endRange').value,
             speed,
