@@ -78,7 +78,6 @@ app.get('/reset-wa', (_, res) => { busy = false; qrData = ''; startWA(true); res
 app.get('/pair', async (req, res) => { const ph = (req.query.phone || '').replace(/\D/g, ''); if (!ph) return res.status(400).json({ error: 'حطي الرقم أول' }); try { if (!sock) await startWA(true); await new Promise(r => setTimeout(r, 1500)); res.json({ code: await sock.requestPairingCode(ph) }); } catch { res.status(500).json({ error: 'اضغطي تحديث الجلسة' }); } });
 app.post('/api/update-channel-link', async (req, res) => { const link = req.body.link; if (!link || !link.startsWith('http')) return res.status(400).json({ success: false, error: 'الرابط مو صحيح' }); CHANNEL_JID = ''; writeCfg({ link: link.trim(), jid: '' }); await resolveChannel(); res.json({ success: true, link: link.trim() }); });
 
-// جلب الفيديو من الرابط وتحويله لصيغة متوافقة 100% مع الآيفون Safari
 app.post('/api/fetch-preview', async (req, res) => {
   const { url } = req.body;
   if (!url || !url.startsWith('http')) return res.status(400).json({ success: false, error: 'الرابط مو صحيح' });
@@ -93,7 +92,6 @@ app.post('/api/fetch-preview', async (req, res) => {
     if (!downloaded) throw new Error('لم يتم العثور على ملف الفيديو');
     const fullDlPath = path.join(DIR, downloaded);
 
-    // تحويل فوري إلى H.264 + AAC عشان يشتغل في متصفح الآيفون فوراً بدون شاشة سوداء
     await new Promise((r, j) => {
       ffmpeg(fullDlPath)
         .videoFilters(["scale='min(720,iw)':-2"])
@@ -122,7 +120,7 @@ app.post('/api/publish-sticker', async (req, res) => {
   const {
     url, previewFile, videoBase64, customAudioBase64, audioMode,
     title, overlayText, textColor, textPos,
-    cropMode, startTime, endTime, speed,
+    cropBox, startTime, endTime, speed,
     category, autoPostChannel
   } = req.body;
 
@@ -143,6 +141,13 @@ app.post('/api/publish-sticker', async (req, res) => {
   const finalDur = rawDur / spd;
   const stkDur = Math.min(6, finalDur);
 
+  // حساب القص اليدوي الدقيق من إحداثيات الإطار (0 إلى 1)
+  const cx = Math.min(0.9, Math.max(0, parseFloat(cropBox?.x) || 0));
+  const cy = Math.min(0.9, Math.max(0, parseFloat(cropBox?.y) || 0));
+  const cw = Math.min(1 - cx, Math.max(0.1, parseFloat(cropBox?.w) || 1));
+  const ch = Math.min(1 - cy, Math.max(0.1, parseFloat(cropBox?.h) || 1));
+  const cropFilter = `crop=trunc(iw*${cw}/2)*2:trunc(ih*${ch}/2)*2:trunc(iw*${cx}/2)*2:trunc(ih*${cy}/2)*2`;
+
   try {
     if (previewFile && fs.existsSync(path.join(DIR, path.basename(previewFile)))) {
       raw = path.join(DIR, path.basename(previewFile));
@@ -161,12 +166,17 @@ app.post('/api/publish-sticker', async (req, res) => {
     const t = (overlayText || '').replace(/[:']/g, '');
     const colMap = { white: 'white', yellow: 'yellow', red: '#ff4d4d', green: '#4ade80' };
     const fCol = colMap[textColor] || 'white';
-    const yPos = textPos === 'top' ? '30' : (textPos === 'bottom' ? 'h-th-45' : '(h-th)/2');
+    const yPos = textPos === 'top' ? '26' : (textPos === 'bottom' ? 'h-th-38' : '(h-th)/2');
 
-    const mp4Flt = [`setpts=${pts}*PTS`];
-    if (cropMode === 'square') mp4Flt.push("crop='min(iw,ih)':'min(iw,ih)'", "scale=512:512");
-    else mp4Flt.push("scale='min(720,iw)':-2");
-    if (t) mp4Flt.push(`drawtext=${fontOpt}text='${t}':fontcolor=${fCol}:fontsize=24:box=1:boxcolor=black@0.65:boxborderw=8:x=(w-text_w)/2:y=${yPos}`);
+    // 1. الفيديو المقصوص على قد الإطار بالضبط بدون حواف سوداء + شعار واسم القناة Layla World
+    const mp4Flt = [
+      `setpts=${pts}*PTS`,
+      cropFilter,
+      "scale=trunc(iw/2)*2:trunc(ih/2)*2",
+      `drawbox=x=8:y=8:w=155:h=24:color=black@0.55:t=fill`,
+      `drawtext=${fontOpt}text='♛ Layla World':fontcolor=#FBBF24:fontsize=14:x=15:y=13`
+    ];
+    if (t) mp4Flt.push(`drawtext=${fontOpt}text='${t}':fontcolor=${fCol}:fontsize=22:box=1:boxcolor=black@0.65:boxborderw=7:x=(w-text_w)/2:y=${yPos}`);
 
     await new Promise((r, j) => {
       const cmd = ffmpeg(raw).setStartTime(st).setDuration(rawDur);
@@ -188,17 +198,22 @@ app.post('/api/publish-sticker', async (req, res) => {
       });
     });
 
-    const stkFlt = [`setpts=${pts}*PTS`];
-    if (cropMode === 'square') stkFlt.push("crop='min(iw,ih)':'min(iw,ih)'", "scale=512:512");
-    else stkFlt.push("scale=512:512:force_original_aspect_ratio=decrease");
-    stkFlt.push(`drawtext=${fontOpt}text='@Layla_world':fontcolor=white@0.92:fontsize=16:shadowcolor=black@0.8:shadowx=1:shadowy=1:x=w-tw-12:y=h-th-12`);
-    if (t) stkFlt.push(`drawtext=${fontOpt}text='${t}':fontcolor=${fCol}:fontsize=20:box=1:boxcolor=black@0.65:boxborderw=6:x=(w-text_w)/2:y=${textPos === 'top' ? '22' : (textPos === 'bottom' ? 'h-th-38' : '(h-th)/2')}`);
+    // 2. الستيكر المتحرك الشفاف المقصوص بدقة + شعار واسم القناة Layla World
+    const stkFlt = [
+      `setpts=${pts}*PTS`,
+      cropFilter,
+      "scale=512:512:force_original_aspect_ratio=decrease",
+      `drawbox=x=6:y=6:w=145:h=22:color=black@0.55:t=fill`,
+      `drawtext=${fontOpt}text='♛ Layla World':fontcolor=#FBBF24:fontsize=13:x=12:y=11`
+    ];
+    if (t) stkFlt.push(`drawtext=${fontOpt}text='${t}':fontcolor=${fCol}:fontsize=20:box=1:boxcolor=black@0.65:boxborderw=6:x=(w-text_w)/2:y=${textPos === 'top' ? '34' : (textPos === 'bottom' ? 'h-th-24' : '(h-th)/2')}`);
     stkFlt.push("format=yuva420p", "pad=512:512:(ow-iw)/2:(oh-ih)/2:color=black@0", "fps=10");
 
     await new Promise((r, j) => ffmpeg(raw).setStartTime(st).setDuration(Math.min(rawDur, 6 * spd)).videoFilters(stkFlt)
       .outputOptions(['-vcodec libwebp', '-lossless 0', '-compression_level 6', '-q:v 40', '-loop 0', '-an', '-vsync 0'])
       .save(webpOut).on('end', r).on('error', j));
 
+    // 3. استخراج الصوتية المرفقة للقناة
     let hasAudio = false;
     if (audioMode !== 'mute') {
       try {
@@ -227,8 +242,8 @@ app.post('/api/publish-sticker', async (req, res) => {
 
     const item = {
       id, file: fileName,
-      title: (title || t || 'ستيكر رهيب من عالم ليلى') + chNote,
-      category: category || 'ضحك وكوميديا',
+      title: (title || t || 'ستيكر من Layla World') + chNote,
+      category: category || 'ديني',
       hasAudio,
       views: Math.floor(Math.random() * 30) + 10,
       likes: Math.floor(Math.random() * 10) + 2,
