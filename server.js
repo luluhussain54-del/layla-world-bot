@@ -78,18 +78,43 @@ app.get('/reset-wa', (_, res) => { busy = false; qrData = ''; startWA(true); res
 app.get('/pair', async (req, res) => { const ph = (req.query.phone || '').replace(/\D/g, ''); if (!ph) return res.status(400).json({ error: 'حطي الرقم أول' }); try { if (!sock) await startWA(true); await new Promise(r => setTimeout(r, 1500)); res.json({ code: await sock.requestPairingCode(ph) }); } catch { res.status(500).json({ error: 'اضغطي تحديث الجلسة' }); } });
 app.post('/api/update-channel-link', async (req, res) => { const link = req.body.link; if (!link || !link.startsWith('http')) return res.status(400).json({ success: false, error: 'الرابط مو صحيح' }); CHANNEL_JID = ''; writeCfg({ link: link.trim(), jid: '' }); await resolveChannel(); res.json({ success: true, link: link.trim() }); });
 
-// جلب الفيديو من الرابط للمعاينة الفورية بالصوت
+// جلب الفيديو من الرابط وتحويله لصيغة متوافقة 100% مع الآيفون Safari
 app.post('/api/fetch-preview', async (req, res) => {
   const { url } = req.body;
   if (!url || !url.startsWith('http')) return res.status(400).json({ success: false, error: 'الرابط مو صحيح' });
-  const prevName = 'PREV_' + Date.now() + '.mp4';
+  const ts = Date.now();
+  const dlPath = path.join(DIR, 'DL_' + ts + '.%(ext)s');
+  const prevName = 'PREV_' + ts + '.mp4';
   const prevPath = path.join(DIR, prevName);
+
   try {
-    await new Promise((r, j) => exec('yt-dlp -f "bv*+ba/b" --merge-output-format mp4 --no-playlist -o "' + prevPath + '" "' + url + '"', e => e ? j(e) : r()));
+    await new Promise((r, j) => exec('yt-dlp --no-playlist -o "' + dlPath + '" "' + url + '"', e => e ? j(e) : r()));
+    const downloaded = fs.readdirSync(DIR).find(f => f.startsWith('DL_' + ts));
+    if (!downloaded) throw new Error('لم يتم العثور على ملف الفيديو');
+    const fullDlPath = path.join(DIR, downloaded);
+
+    // تحويل فوري إلى H.264 + AAC عشان يشتغل في متصفح الآيفون فوراً بدون شاشة سوداء
+    await new Promise((r, j) => {
+      ffmpeg(fullDlPath)
+        .videoFilters(["scale='min(720,iw)':-2"])
+        .outputOptions(['-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 24', '-c:a aac', '-b:a 128k', '-movflags +faststart'])
+        .save(prevPath)
+        .on('end', r)
+        .on('error', () => {
+          ffmpeg(fullDlPath)
+            .videoFilters(["scale='min(720,iw)':-2"])
+            .outputOptions(['-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 24', '-an', '-movflags +faststart'])
+            .save(prevPath)
+            .on('end', r)
+            .on('error', j);
+        });
+    });
+
+    try { fs.unlinkSync(fullDlPath); } catch {}
     setTimeout(() => { try { if (fs.existsSync(prevPath)) fs.unlinkSync(prevPath); } catch {} }, 15 * 60 * 1000);
     res.json({ success: true, previewFile: prevName, previewUrl: '/output/' + prevName });
   } catch (e) {
-    res.status(500).json({ success: false, error: 'تعذر جلب الفيديو من الرابط' });
+    res.status(500).json({ success: false, error: 'تعذر جلب الفيديو من الرابط: ' + e.message });
   }
 });
 
