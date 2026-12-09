@@ -78,16 +78,32 @@ app.get('/reset-wa', (_, res) => { busy = false; qrData = ''; startWA(true); res
 app.get('/pair', async (req, res) => { const ph = (req.query.phone || '').replace(/\D/g, ''); if (!ph) return res.status(400).json({ error: 'حطي الرقم أول' }); try { if (!sock) await startWA(true); await new Promise(r => setTimeout(r, 1500)); res.json({ code: await sock.requestPairingCode(ph) }); } catch { res.status(500).json({ error: 'اضغطي تحديث الجلسة' }); } });
 app.post('/api/update-channel-link', async (req, res) => { const link = req.body.link; if (!link || !link.startsWith('http')) return res.status(400).json({ success: false, error: 'الرابط مو صحيح' }); CHANNEL_JID = ''; writeCfg({ link: link.trim(), jid: '' }); await resolveChannel(); res.json({ success: true, link: link.trim() }); });
 
+// جلب الفيديو من الرابط للمعاينة الفورية بالصوت
+app.post('/api/fetch-preview', async (req, res) => {
+  const { url } = req.body;
+  if (!url || !url.startsWith('http')) return res.status(400).json({ success: false, error: 'الرابط مو صحيح' });
+  const prevName = 'PREV_' + Date.now() + '.mp4';
+  const prevPath = path.join(DIR, prevName);
+  try {
+    await new Promise((r, j) => exec('yt-dlp -f "bv*+ba/b" --merge-output-format mp4 --no-playlist -o "' + prevPath + '" "' + url + '"', e => e ? j(e) : r()));
+    setTimeout(() => { try { if (fs.existsSync(prevPath)) fs.unlinkSync(prevPath); } catch {} }, 15 * 60 * 1000);
+    res.json({ success: true, previewFile: prevName, previewUrl: '/output/' + prevName });
+  } catch (e) {
+    res.status(500).json({ success: false, error: 'تعذر جلب الفيديو من الرابط' });
+  }
+});
+
 app.post('/api/publish-sticker', async (req, res) => {
   const {
-    url, videoBase64, customAudioBase64, audioMode,
+    url, previewFile, videoBase64, customAudioBase64, audioMode,
     title, overlayText, textColor, textPos,
     cropMode, startTime, endTime, speed,
     category, autoPostChannel
   } = req.body;
 
   const id = 'LW_' + Date.now();
-  const raw = path.join(DIR, id + '_raw.mp4');
+  let raw = path.join(DIR, id + '_raw.mp4');
+  let keepRaw = false;
   const rawAud = path.join(DIR, id + '_aud_in');
   const fileName = id + '.mp4';
   const out = path.join(DIR, fileName);
@@ -103,8 +119,14 @@ app.post('/api/publish-sticker', async (req, res) => {
   const stkDur = Math.min(6, finalDur);
 
   try {
-    if (videoBase64) fs.writeFileSync(raw, videoBase64.replace(/^data:video\/\w+;base64,/, ''), 'base64');
-    else await new Promise((r, j) => exec('yt-dlp -f "bv*+ba/b" --merge-output-format mp4 --no-playlist -o "' + raw + '" "' + url + '"', e => e ? j(e) : r()));
+    if (previewFile && fs.existsSync(path.join(DIR, path.basename(previewFile)))) {
+      raw = path.join(DIR, path.basename(previewFile));
+      keepRaw = true;
+    } else if (videoBase64) {
+      fs.writeFileSync(raw, videoBase64.replace(/^data:video\/\w+;base64,/, ''), 'base64');
+    } else {
+      await new Promise((r, j) => exec('yt-dlp -f "bv*+ba/b" --merge-output-format mp4 --no-playlist -o "' + raw + '" "' + url + '"', e => e ? j(e) : r()));
+    }
 
     const hasCustomAudio = (audioMode === 'mic' || audioMode === 'upload') && customAudioBase64;
     if (hasCustomAudio) {
@@ -116,13 +138,11 @@ app.post('/api/publish-sticker', async (req, res) => {
     const fCol = colMap[textColor] || 'white';
     const yPos = textPos === 'top' ? '30' : (textPos === 'bottom' ? 'h-th-45' : '(h-th)/2');
 
-    // تجهيز فلاتر الفيديو للمعرض
     const mp4Flt = [`setpts=${pts}*PTS`];
     if (cropMode === 'square') mp4Flt.push("crop='min(iw,ih)':'min(iw,ih)'", "scale=512:512");
     else mp4Flt.push("scale='min(720,iw)':-2");
     if (t) mp4Flt.push(`drawtext=${fontOpt}text='${t}':fontcolor=${fCol}:fontsize=24:box=1:boxcolor=black@0.65:boxborderw=8:x=(w-text_w)/2:y=${yPos}`);
 
-    // بناء أمر دمج الفيديو والصوت
     await new Promise((r, j) => {
       const cmd = ffmpeg(raw).setStartTime(st).setDuration(rawDur);
       if (hasCustomAudio) cmd.input(rawAud).setDuration(finalDur);
@@ -137,14 +157,12 @@ app.post('/api/publish-sticker', async (req, res) => {
       }
 
       cmd.save(out).on('end', r).on('error', () => {
-        // بديل في حال الفيديو الأصلي صامت
         ffmpeg(raw).setStartTime(st).setDuration(rawDur).videoFilters(mp4Flt)
           .outputOptions(['-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 23', '-an', '-movflags +faststart'])
           .save(out).on('end', r).on('error', j);
       });
     });
 
-    // تجهيز الستيكر المتحرك الشفاف مع حقوق القناة فقط
     const stkFlt = [`setpts=${pts}*PTS`];
     if (cropMode === 'square') stkFlt.push("crop='min(iw,ih)':'min(iw,ih)'", "scale=512:512");
     else stkFlt.push("scale=512:512:force_original_aspect_ratio=decrease");
@@ -156,7 +174,6 @@ app.post('/api/publish-sticker', async (req, res) => {
       .outputOptions(['-vcodec libwebp', '-lossless 0', '-compression_level 6', '-q:v 40', '-loop 0', '-an', '-vsync 0'])
       .save(webpOut).on('end', r).on('error', j));
 
-    // استخراج الصوتية المرفقة للقناة (إذا مو مكتوم)
     let hasAudio = false;
     if (audioMode !== 'mute') {
       try {
@@ -165,7 +182,7 @@ app.post('/api/publish-sticker', async (req, res) => {
       } catch { hasAudio = false; }
     }
 
-    try { if (fs.existsSync(raw)) fs.unlinkSync(raw); } catch {}
+    if (!keepRaw) { try { if (fs.existsSync(raw)) fs.unlinkSync(raw); } catch {} }
     try { if (fs.existsSync(rawAud)) fs.unlinkSync(rawAud); } catch {}
 
     let msgKey = null, chNote = '';
