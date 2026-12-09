@@ -26,6 +26,30 @@ const writeDB = l => fs.writeFileSync(DB, JSON.stringify(l.slice(0, 200)));
 
 let sock = null, CHANNEL_JID = readCfg().jid || '', waStatus = 'جاهز للربط', qrData = '', busy = false;
 
+function injectStickerExif(webpBuffer, packName, publisher) {
+  const json = JSON.stringify({
+    'sticker-pack-id': 'com.laylaworld.stickers',
+    'sticker-pack-name': packName,
+    'sticker-pack-publisher': publisher,
+    'emojis': ['✨', '👑']
+  });
+  const exifAttr = Buffer.from([0x49, 0x49, 0x2A, 0x00, 0x08, 0x00, 0x00, 0x00, 0x01, 0x00, 0x41, 0x57, 0x07, 0x00, 0x00, 0x00, 0x00, 0x00, 0x16, 0x00, 0x00, 0x00]);
+  const jsonBuf = Buffer.from(json, 'utf8');
+  exifAttr.writeUInt32LE(jsonBuf.length, 14);
+  const exifPayload = Buffer.concat([exifAttr, jsonBuf]);
+
+  const riffHeader = webpBuffer.slice(0, 12);
+  const body = webpBuffer.slice(12);
+  const exifChunkHeader = Buffer.alloc(8);
+  exifChunkHeader.write('EXIF', 0);
+  exifChunkHeader.writeUInt32LE(exifPayload.length, 4);
+  const pad = exifPayload.length % 2 === 1 ? Buffer.from([0x00]) : Buffer.alloc(0);
+
+  const out = Buffer.concat([riffHeader, body, exifChunkHeader, exifPayload, pad]);
+  out.writeUInt32LE(out.length - 8, 4);
+  return out;
+}
+
 async function resolveChannel() {
   if (!sock) return;
   try {
@@ -66,13 +90,12 @@ async function startWA(reset) {
   } catch { busy = false; waStatus = 'جاهز للربط'; }
 }
 
-function buildNaturalTempoFilter(speed) {
+function buildSafeTempoFilter(speed) {
   const filters = [];
   let rem = speed;
   while (rem > 2.0) { filters.push('atempo=2.0'); rem /= 2.0; }
   while (rem < 0.5) { filters.push('atempo=0.5'); rem /= 0.5; }
-  if (Math.abs(rem - 1.0) > 0.01) filters.push(`atempo=${rem.toFixed(4)}`);
-  filters.push('highpass=f=80', 'lowpass=f=12000', 'dynaudnorm=f=150:g=15');
+  filters.push(`atempo=${rem.toFixed(4)}`);
   return filters.join(',');
 }
 
@@ -97,7 +120,7 @@ app.post('/api/fetch-preview', async (req, res) => {
   const prevPath = path.join(DIR, prevName);
 
   try {
-    await new Promise((r, j) => exec('yt-dlp --no-playlist -o "' + dlPath + '" "' + url + '"', e => e ? j(e) : r()));
+    await new Promise((r, j) => exec('yt-dlp -f "bv*+ba/b" --merge-output-format mp4 --no-playlist -o "' + dlPath + '" "' + url + '"', e => e ? j(e) : r()));
     const downloaded = fs.readdirSync(DIR).find(f => f.startsWith('DL_' + ts));
     if (!downloaded) throw new Error('لم يتم العثور على ملف الفيديو');
     const fullDlPath = path.join(DIR, downloaded);
@@ -105,7 +128,7 @@ app.post('/api/fetch-preview', async (req, res) => {
     await new Promise((r, j) => {
       ffmpeg(fullDlPath)
         .videoFilters(["scale='min(720,iw)':-2"])
-        .outputOptions(['-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 24', '-c:a aac', '-b:a 128k', '-movflags +faststart'])
+        .outputOptions(['-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 24', '-c:a aac', '-b:a 128k', '-ar 44100', '-ac 2', '-movflags +faststart'])
         .save(prevPath)
         .on('end', r)
         .on('error', () => {
@@ -146,7 +169,6 @@ app.post('/api/publish-sticker', async (req, res) => {
   const en = Math.max(st + 1, parseFloat(endTime) || (st + 10));
   const rawDur = Math.min(30, en - st);
 
-  // السرعة: يدوية (1x, 1.25x, 1.5x, 2x) أو تلقائية (تضغط المقطع الطويل بلطف حتى 10 ثوانٍ بصوت طبيعي)
   let spd = 1;
   if (speed === 'auto') {
     spd = rawDur > 10 ? Math.min(2.0, rawDur / 10) : 1;
@@ -182,11 +204,12 @@ app.post('/api/publish-sticker', async (req, res) => {
     const fCol = colMap[textColor] || 'white';
     const yPos = textPos === 'top' ? '26' : (textPos === 'bottom' ? 'h-th-38' : '(h-th)/2');
 
-    // 1. الفيديو المقصوص بالصوت الطبيعي كامل المدة (حتى 30 ثانية) + شعار واسم القناة
+    // 1. مربع الستيكر الصوتي (512x512 مع الصوت)
     const mp4Flt = [
       `setpts=${pts}*PTS`,
       cropFilter,
-      "scale=trunc(iw/2)*2:trunc(ih/2)*2",
+      "scale=512:512:force_original_aspect_ratio=decrease",
+      "pad=512:512:(ow-iw)/2:(oh-ih)/2:color=black",
       `drawbox=x=8:y=8:w=155:h=24:color=black@0.55:t=fill`,
       `drawtext=${fontOpt}text='♛ Layla World':fontcolor=#FBBF24:fontsize=14:x=15:y=13`
     ];
@@ -200,19 +223,15 @@ app.post('/api/publish-sticker', async (req, res) => {
       if (audioMode === 'mute') {
         cmd.outputOptions(['-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 23', '-an', '-movflags +faststart']);
       } else if (hasCustomAudio) {
-        cmd.outputOptions(['-map 0:v:0', '-map 1:a:0', '-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 23', '-c:a aac', '-b:a 128k', '-shortest', '-movflags +faststart']);
+        cmd.outputOptions(['-map 0:v:0', '-map 1:a:0', '-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 23', '-c:a aac', '-b:a 128k', '-ar 44100', '-ac 2', '-shortest', '-movflags +faststart']);
       } else {
-        cmd.audioFilters([buildNaturalTempoFilter(spd)]).outputOptions(['-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 23', '-c:a aac', '-b:a 128k', '-ar 44100', '-ac 2', '-movflags +faststart']);
+        cmd.audioFilters([buildSafeTempoFilter(spd)]).outputOptions(['-map 0:v:0', '-map 0:a?', '-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 23', '-c:a aac', '-b:a 128k', '-ar 44100', '-ac 2', '-movflags +faststart']);
       }
 
-      cmd.save(out).on('end', r).on('error', () => {
-        ffmpeg(raw).setStartTime(st).setDuration(rawDur).videoFilters(mp4Flt)
-          .outputOptions(['-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 23', '-an', '-movflags +faststart'])
-          .save(out).on('end', r).on('error', j);
-      });
+      cmd.save(out).on('end', r).on('error', j);
     });
 
-    // 2. الستيكر المتحرك الشفاف WebP كامل المدة (حتى 30 ثانية بدون قص عند 6 ثوانٍ)
+    // 2. الستيكر الشفاف WebP (للحالة الصامتة فقط)
     const stkFps = finalDur > 12 ? 7 : 10;
     const stkQual = finalDur > 15 ? 25 : 35;
     const stkFlt = [
@@ -237,14 +256,22 @@ app.post('/api/publish-sticker', async (req, res) => {
     if (autoPostChannel) {
       if (!CHANNEL_JID && sock) await resolveChannel();
       if (sock && CHANNEL_JID) {
-        const sentStk = await sock.sendMessage(CHANNEL_JID, { sticker: fs.readFileSync(webpOut) });
+        let sentMsg;
         if (hasAudio) {
-          await sock.sendMessage(CHANNEL_JID, {
+          // إرسال ستيكر صوتي متحرك (gifPlayback مع مسار الصوت وأيقونة الصوت في الزاوية)
+          sentMsg = await sock.sendMessage(CHANNEL_JID, {
             video: fs.readFileSync(out),
-            caption: '🔊 صوت الستيكر • ♛ Layla World'
+            gifPlayback: true
           });
+        } else {
+          const brandedWebp = injectStickerExif(
+            fs.readFileSync(webpOut),
+            '♛ Layla World • @Layla_world',
+            'قناة ستيكرات Layla World'
+          );
+          sentMsg = await sock.sendMessage(CHANNEL_JID, { sticker: brandedWebp });
         }
-        msgKey = sentStk?.key || null;
+        msgKey = sentMsg?.key || null;
         chNote = ' ✅';
       } else chNote = ' ⚠️ (أعيدي الربط)';
     }
