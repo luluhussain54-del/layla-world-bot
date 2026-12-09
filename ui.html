@@ -1,110 +1,472 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Layla world | عالم الستيكرات</title>
-<style>
-  :root{--bg:#0b090e;--card:rgba(28,22,36,.78);--brd:rgba(245,158,11,.18);--gold:#f59e0b;--rose:#e11d48;--txt:#faf8fc;--mut:#a89bb5}
-  *{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}
-  body{margin:0;background:radial-gradient(circle at top,#26132b 0%,#0b090e 55%);color:var(--txt);padding:16px;min-height:100vh}
-  .wrap{max-width:740px;margin:auto}
-  header{text-align:center;padding:12px 0 20px;position:relative}
-  h1{margin:0;font-size:28px;letter-spacing:.5px;background:linear-gradient(120deg,#fde68a,#f59e0b,#fb7185);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-  .adm-btn{position:absolute;left:0;top:14px;background:var(--card);backdrop-filter:blur(10px);border:1px solid var(--brd);color:var(--gold);padding:7px 12px;border-radius:12px;font-size:12px;font-weight:bold;cursor:pointer}
-  .ch-btn{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:8px 18px;background:linear-gradient(135deg,rgba(245,158,11,.15),rgba(225,29,72,.15));border:1px solid var(--brd);color:#fde68a;border-radius:99px;text-decoration:none;font-size:13px;font-weight:bold}
-  .cats{display:flex;gap:8px;overflow-x:auto;padding:6px 0 16px;scrollbar-width:none}
-  .cat{white-space:nowrap;padding:8px 16px;border-radius:99px;border:1px solid var(--brd);background:var(--card);color:var(--mut);font-size:13px;font-weight:bold;cursor:pointer;transition:.2s}
-  .cat.active{background:linear-gradient(135deg,#f59e0b,#e11d48);color:#fff;border-color:transparent;box-shadow:0 4px 15px rgba(225,29,72,.35)}
-  .box{background:var(--card);backdrop-filter:blur(14px);border:1px solid var(--brd);border-radius:20px;padding:16px;margin-bottom:18px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
-  input,select,button.main{width:100%;padding:12px;margin-top:9px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(11,9,14,.85);color:#fff;font-size:14px}
-  button.main{background:linear-gradient(135deg,#f59e0b,#e11d48);border:none;font-weight:bold;cursor:pointer;box-shadow:0 4px 14px rgba(245,158,11,.25)}
-  .flex-row{display:flex;gap:8px;margin-top:9px}.flex-row button{margin-top:0}
-  button.sec{background:rgba(255,255,255,.08);border:1px solid var(--brd);color:#fde68a;box-shadow:none;width:auto;white-space:nowrap;padding:12px 14px}
-  button.danger{background:linear-gradient(135deg,#991b1b,#dc2626);margin-top:10px;box-shadow:none}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  .card{background:var(--card);backdrop-filter:blur(12px);border:1px solid var(--brd);border-radius:18px;padding:11px;display:flex;flex-direction:column;justify-content:space-between;transition:.2s}
-  .mbox{position:relative;border-radius:14px;overflow:hidden;background:#050407;aspect-ratio:1/1;border:1px solid rgba(255,255,255,.06)}
-  video{width:100%;height:100%;object-fit:cover;display:block}
-  .tag{position:absolute;top:8px;right:8px;background:rgba(11,9,14,.8);border:1px solid var(--brd);color:#fde68a;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:bold}
-  .del{position:absolute;top:8px;left:8px;background:#dc2626;color:#fff;border:none;width:28px;height:28px;border-radius:50%;cursor:pointer}
-  .ttl{font-size:14px;font-weight:bold;margin:9px 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .sub{font-size:11px;color:var(--mut)}
-  .row{display:flex;gap:6px;margin-top:9px}
-  .lbtn{flex:1;padding:8px;border-radius:10px;border:1px solid var(--brd);background:rgba(255,255,255,.05);color:#fff;font-size:12px;font-weight:bold;cursor:pointer}
-  .lbtn.on{background:var(--rose);border-color:transparent}
-  .lk{padding:8px 11px;border-radius:10px;border:1px solid var(--brd);background:rgba(255,255,255,.05);color:#fb7185;font-size:12px;font-weight:bold;cursor:pointer}
-  .wa{display:block;background:linear-gradient(135deg,#059669,#10b981);color:#fff;text-decoration:none;text-align:center;padding:10px;border-radius:11px;margin-top:8px;font-weight:bold;font-size:13px}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>عالم ليلى | استوديو الستيكرات الصوتية</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Tajawal', sans-serif; background: #0f172a; color: #f8fafc; padding-bottom: 85px; }
+    .glass { background: rgba(30, 41, 59, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.08); }
+    .btn-gold { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; font-weight: 800; }
+    .active-pill { background: #f59e0b !important; color: #0f172a !important; font-weight: 800; }
+    input[type="range"] { accent-color: #f59e0b; }
+  </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <button class="adm-btn" onclick="toggleAdm()">⚙️ الإدارة</button>
-    <h1>✨ Layla world ✨</h1>
-    <a id="chLnk" class="ch-btn" href="https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C" target="_blank">🔔 تابعي قناتنا على واتساب</a>
-  </header>
-  <div id="adm" class="box" style="display:none">
-    <div id="st" style="color:#fde68a;text-align:center;font-weight:bold;margin-bottom:6px">جاري التحقق من الربط...</div>
-    <div id="pb">
-      <input id="ph" placeholder="رقم الهاتف مع المفتاح 9733xxxxxxx">
-      <div class="flex-row">
-        <button class="main" onclick="pair()">ربط واتساب برقم الهاتف</button>
-        <button class="main sec" onclick="resetWa()">🔄 تحديث الجلسة</button>
+
+  <!-- الهيدر -->
+  <header class="sticky top-0 z-40 glass px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-amber-500 to-rose-500 flex items-center justify-center font-black text-lg shadow-lg">L</div>
+      <div>
+        <h1 class="font-black text-base leading-tight">عالم ليلى ✨</h1>
+        <p id="waBadge" class="text-[11px] text-amber-400 font-medium">جاري فحص الاتصال...</p>
       </div>
-      <p id="pc" style="text-align:center;color:#4ade80;font-weight:bold;margin:8px 0 0"></p>
     </div>
-    <input id="ch" placeholder="رابط قناة واتساب">
-    <button class="main" onclick="saveCh()">حفظ وربط القناة</button>
-    <button class="main danger" onclick="clearAll()">🗑 مسح كل الستيكرات السابقة</button>
-    <hr style="border:none;border-top:1px solid var(--brd);margin:15px 0">
-    <input id="url" placeholder="رابط فيديو (تيك توك / يوتيوب / ريلز)">
-    <input type="file" id="fil" accept="video/*">
-    <select id="dur"><option value="30">المدة: 30 ثانية</option><option value="20">المدة: 20 ثانية</option></select>
-    <select id="cat"><option>ضحك وكوميديا</option><option>رياكشنات</option><option>حب ومشاعر</option><option>ترند</option><option>منوعات</option></select>
-    <input id="txt" placeholder="عبارة على الستيكر (اختياري)">
-    <label style="display:flex;align-items:center;gap:8px;margin-top:11px;font-size:13px;color:#fde68a"><input type="checkbox" id="post" checked style="width:auto"> نشر كستيكر في القناة فوراً</label>
-    <button id="btn" class="main" onclick="pub()">تجهيز ونشر الستيكر ✨</button>
-    <p id="msg" style="text-align:center;font-weight:bold;margin:8px 0 0"></p>
-  </div>
-  <div class="cats">
-    <button class="cat active" onclick="fCat('الكل',this)">✨ الكل</button>
-    <button class="cat" onclick="fCat('ضحك وكوميديا',this)">😂 ضحك</button>
-    <button class="cat" onclick="fCat('رياكشنات',this)">🙄 رياكشنات</button>
-    <button class="cat" onclick="fCat('حب ومشاعر',this)">❤️ حب</button>
-    <button class="cat" onclick="fCat('ترند',this)">🔥 ترند</button>
-  </div>
-  <div id="gal" class="grid"></div>
-</div>
-<script>
-let all=[], cur='الكل', isA=location.pathname.includes('/admin');
-function toggleAdm(){ isA=!isA; adm.style.display=isA?'block':'none'; draw(); }
-if(isA) adm.style.display='block';
-setInterval(async()=>{ if(!isA)return; let r=await fetch('/status').then(x=>x.json()).catch(()=>({})); st.innerText=r.status||''; pb.style.display=r.connected?'none':'block'; },3000);
-async function resetWa(){ pc.innerText='⏳ جاري تحديث الجلسة...'; await fetch('/reset-wa'); setTimeout(()=>{ pc.innerText='✅ تم التحديث، أدخلي رقمكِ واضغطي ربط واتساب'; },2500); }
-async function pair(){ pc.innerText='⏳ جاري طلب الرمز...'; let r=await fetch('/pair?phone='+ph.value).then(x=>x.json()); pc.innerText=r.code?'رمز الربط: '+r.code:r.error; }
-async function saveCh(){ let r=await fetch('/api/update-channel-link',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({link:ch.value})}).then(x=>x.json()); alert(r.success?'✅ تم الحفظ والربط':r.error); }
-async function clearAll(){ if(!confirm('مسح جميع الستيكرات السابقة؟'))return; let r=await fetch('/api/clear-all',{method:'POST'}).then(x=>x.json()); alert(r.msg||'تم المسح'); load(); }
-async function pub(){
-  btn.disabled=true; msg.innerText='⏳ جاري التجهيز...'; let v='';
-  if(fil.files[0]) v=await new Promise(r=>{let f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(fil.files[0]);});
-  let r=await fetch('/api/publish-sticker',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:url.value,videoBase64:v,duration:dur.value,overlayText:txt.value,category:cat.value,autoPostChannel:post.checked})}).then(x=>x.json()).catch(()=>({error:'خطأ'}));
-  btn.disabled=false; msg.innerHTML=r.success?'✅ تم النشر! <a href="/download/'+r.file+'" style="color:#4ade80">تحميل</a>':'❌ '+r.error; load();
-}
-function fCat(c,b){ cur=c; document.querySelectorAll('.cat').forEach(x=>x.classList.remove('active')); b.classList.add('active'); draw(); }
-function playV(id){
-  let v=document.getElementById('v_'+id), b=document.getElementById('b_'+id), p=v.paused;
-  document.querySelectorAll('video').forEach(x=>{x.pause();x.currentTime=0;});
-  document.querySelectorAll('.lbtn').forEach(x=>{x.classList.remove('on');x.innerText='▶ اسمع';});
-  if(p){ v.muted=false; v.play(); b.classList.add('on'); b.innerText='⏸ إيقاف'; fetch('/api/stickers/'+id+'/view',{method:'POST'}); }
-}
-async function lkS(id,b){ let r=await fetch('/api/stickers/'+id+'/like',{method:'POST'}).then(x=>x.json()); if(r.likes!==undefined)b.innerText='❤️ '+r.likes; }
-async function delS(id){ if(confirm('حذف؟')){ await fetch('/api/stickers/'+id,{method:'DELETE'}); load(); } }
-function draw(){
-  let l=cur==='الكل'?all:all.filter(s=>s.category===cur);
-  gal.innerHTML=l.map(s=>`<div class="card"><div><div class="mbox" onclick="playV('${s.id}')"><video id="v_${s.id}" src="/output/${s.file}" playsinline loop preload="metadata"></video><span class="tag">🔊 بصوت</span>${isA?`<button class="del" onclick="event.stopPropagation();delS('${s.id}')">🗑</button>`:''}</div><div class="ttl">${s.title}</div><div class="sub">${s.category||'منوعات'} • 👁 ${s.views||10}</div></div><div><div class="row"><button id="b_${s.id}" class="lbtn" onclick="playV('${s.id}')">▶ اسمع</button><button class="lk" onclick="lkS('${s.id}',this)">❤️ ${s.likes||1}</button></div><a class="wa" href="/download/${s.file}">خده على واتساب</a></div></div>`).join('')||'<p style="grid-column:1/-1;text-align:center;color:#a89bb5">لا توجد ستيكرات بعد</p>';
-}
-async function load(){ all=await fetch('/api/stickers').then(x=>x.json()).catch(()=>[]); draw(); }
-load();
-</script>
+    <div class="flex gap-2">
+      <button onclick="switchTab('studio')" class="btn-gold px-3.5 py-1.5 rounded-full text-xs shadow">+ اصنع ستيكر</button>
+      <button onclick="switchTab('settings')" class="glass px-3 py-1.5 rounded-full text-xs">⚙️</button>
+    </div>
+  </header>
+
+  <!-- تبويب 1: المعرض -->
+  <main id="tab-gallery" class="p-4 max-w-2xl mx-auto space-y-4">
+    <div class="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+      <button onclick="filterCat('الكل', this)" class="cat-btn active-pill glass px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap">✨ الكل</button>
+      <button onclick="filterCat('ضحك وكوميديا', this)" class="cat-btn glass px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap">😂 ضحك وطقطقة</button>
+      <button onclick="filterCat('رياكشنات', this)" class="cat-btn glass px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap">👀 رياكشنات</button>
+      <button onclick="filterCat('حب ومشاعر', this)" class="cat-btn glass px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap">❤️ مشاعر</button>
+      <button onclick="filterCat('منوعات', this)" class="cat-btn glass px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap">🔥 منوعات</button>
+    </div>
+
+    <div id="galleryGrid" class="grid grid-cols-2 gap-3"></div>
+  </main>
+
+  <!-- تبويب 2: الاستوديو (اصنع ستيكر) -->
+  <section id="tab-studio" class="hidden p-4 max-w-xl mx-auto space-y-4">
+    <div class="glass rounded-2xl p-4 space-y-3">
+      <h2 class="font-extrabold text-base text-amber-400">🎬 1. اختاري الفيديو أو حطي الرابط</h2>
+      <input id="videoUrl" type="text" placeholder="الصقي رابط ريلز انستغرام أو تيك توك هنا..." class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-500" />
+      <div class="flex items-center gap-2">
+        <label class="flex-1 glass hover:bg-slate-800 cursor-pointer rounded-xl py-2.5 px-3 text-center text-xs font-bold border border-dashed border-amber-500/50">
+          📁 أو ارفعي فيديو من جهازك
+          <input id="videoFile" type="file" accept="video/*" class="hidden" onchange="loadLocalVideo(this)" />
+        </label>
+      </div>
+
+      <!-- معاينة حية للفيديو وإطار القص -->
+      <div id="previewBox" class="hidden space-y-3 pt-2">
+        <div class="relative bg-black rounded-2xl overflow-hidden flex items-center justify-center max-h-80">
+          <video id="previewVid" class="max-h-80 w-auto object-contain" playsinline loop></video>
+          <div id="liveTextOverlay" class="hidden absolute px-3 py-1 rounded-lg bg-black/65 font-bold text-sm pointer-events-none"></div>
+          <span class="absolute bottom-2 left-2 text-[10px] bg-black/60 px-2 py-0.5 rounded text-white/80">@Layla_world</span>
+        </div>
+
+        <!-- أزرار المقاس -->
+        <div class="flex gap-2">
+          <button type="button" onclick="setCrop('full', this)" class="crop-btn active-pill flex-1 glass py-2 rounded-xl text-xs">🖼️ الفيديو كامل (بالطول/العرض)</button>
+          <button type="button" onclick="setCrop('square', this)" class="crop-btn flex-1 glass py-2 rounded-xl text-xs">🔲 مربع 1:1</button>
+        </div>
+
+        <!-- قص التوقيت -->
+        <div class="bg-slate-900/80 p-3 rounded-xl space-y-2">
+          <div class="flex justify-between text-xs text-slate-300">
+            <span>✂️ بداية القص: <b id="startLbl" class="text-amber-400">0.0 ث</b></span>
+            <span>نهاية القص: <b id="endLbl" class="text-amber-400">6.0 ث</b></span>
+          </div>
+          <input id="startRange" type="range" min="0" max="30" step="0.5" value="0" class="w-full" oninput="updateTrim()" />
+          <input id="endRange" type="range" min="1" max="30" step="0.5" value="6" class="w-full" oninput="updateTrim()" />
+        </div>
+      </div>
+    </div>
+
+    <!-- التسريع والنص -->
+    <div class="glass rounded-2xl p-4 space-y-3">
+      <h2 class="font-extrabold text-base text-amber-400">⚡ 2. السرعة والكتابة على الستيكر</h2>
+      <div>
+        <p class="text-xs text-slate-300 mb-1.5">سرعة الفيديو (عشان يكتمل الكلام وما ينقص):</p>
+        <div class="grid grid-cols-4 gap-2">
+          <button type="button" onclick="setSpeed(1, this)" class="spd-btn active-pill glass py-2 rounded-xl text-xs">1x عادي</button>
+          <button type="button" onclick="setSpeed(1.25, this)" class="spd-btn glass py-2 rounded-xl text-xs">1.25x</button>
+          <button type="button" onclick="setSpeed(1.5, this)" class="spd-btn glass py-2 rounded-xl text-xs">1.5x</button>
+          <button type="button" onclick="setSpeed(2, this)" class="spd-btn glass py-2 rounded-xl text-xs">2x سريع</button>
+        </div>
+      </div>
+
+      <input id="stickerTitle" type="text" placeholder="عنوان للستيكر بالمعرض (اختياري)..." class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2 text-sm" />
+      <input id="overlayText" type="text" placeholder="اكتبي عبارة تظهر فوق الستيكر (اختياري)..." class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2 text-sm" oninput="updateLiveText()" />
+
+      <div class="flex flex-wrap gap-2 items-center justify-between">
+        <div class="flex gap-1.5">
+          <button type="button" onclick="setColor('white', this)" class="col-btn active-pill glass px-2.5 py-1 rounded-lg text-xs">⚪ أبيض</button>
+          <button type="button" onclick="setColor('yellow', this)" class="col-btn glass px-2.5 py-1 rounded-lg text-xs">🟡 أصفر</button>
+          <button type="button" onclick="setColor('red', this)" class="col-btn glass px-2.5 py-1 rounded-lg text-xs">🔴 أحمر</button>
+          <button type="button" onclick="setColor('green', this)" class="col-btn glass px-2.5 py-1 rounded-lg text-xs">🟢 أخضر</button>
+        </div>
+        <select id="textPos" onchange="updateLiveText()" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs">
+          <option value="bottom">مكان النص: تحت</option>
+          <option value="center">مكان النص: بالوسط</option>
+          <option value="top">مكان النص: فوق</option>
+        </select>
+      </div>
+
+      <select id="category" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm">
+        <option value="ضحك وكوميديا">القسم: 😂 ضحك وطقطقة</option>
+        <option value="رياكشنات">القسم: 👀 رياكشنات</option>
+        <option value="حب ومشاعر">القسم: ❤️ حب ومشاعر</option>
+        <option value="منوعات">القسم: 🔥 منوعات</option>
+      </select>
+    </div>
+
+    <!-- خيارات صوت الستيكر -->
+    <div class="glass rounded-2xl p-4 space-y-2.5">
+      <h2 class="font-extrabold text-base text-amber-400">🔊 3. صوت الستيكر</h2>
+
+      <label class="flex items-center gap-3 bg-slate-900/70 p-3 rounded-xl cursor-pointer">
+        <input type="radio" name="audioMode" value="original" checked onchange="toggleAudioTools()" />
+        <span class="text-sm font-bold">🔊 الصوت الأصلي من المقطع</span>
+      </label>
+
+      <label class="flex items-center gap-3 bg-slate-900/70 p-3 rounded-xl cursor-pointer">
+        <input type="radio" name="audioMode" value="mute" onchange="toggleAudioTools()" />
+        <span class="text-sm font-bold">🔇 بدون صوت (ستيكر متحرك فقط)</span>
+      </label>
+
+      <label class="flex items-center gap-3 bg-slate-900/70 p-3 rounded-xl cursor-pointer">
+        <input type="radio" name="audioMode" value="mic" onchange="toggleAudioTools()" />
+        <span class="text-sm font-bold">🎙️ سجّلي صوتك بالمايك (دبلجة حصرية)</span>
+      </label>
+      <div id="micBox" class="hidden bg-slate-950 p-3 rounded-xl text-center space-y-2">
+        <button type="button" id="recBtn" onclick="toggleRecord()" class="bg-rose-600 px-4 py-2 rounded-full text-xs font-bold">⏺️ ابدئي التسجيل</button>
+        <p id="recStatus" class="text-xs text-slate-400">جاهز للتسجيل بصوتك</p>
+      </div>
+
+      <label class="flex items-center gap-3 bg-slate-900/70 p-3 rounded-xl cursor-pointer">
+        <input type="radio" name="audioMode" value="upload" onchange="toggleAudioTools()" />
+        <span class="text-sm font-bold">📁 ارفعي صوت من جهازك (MP3 أو فيديو)</span>
+      </label>
+      <div id="uploadAudioBox" class="hidden bg-slate-950 p-3 rounded-xl">
+        <input type="file" accept="audio/*,video/*" onchange="loadCustomAudio(this)" class="text-xs w-full" />
+      </div>
+
+      <button type="button" onclick="previewCombined()" class="w-full glass hover:bg-slate-800 py-2.5 rounded-xl text-xs font-bold text-amber-300">▶ اسمعي المقطع وجربيه قبل النشر</button>
+    </div>
+
+    <!-- الاعتماد والنشر -->
+    <div class="glass rounded-2xl p-4 space-y-3">
+      <label class="flex items-center gap-2.5 cursor-pointer">
+        <input id="autoPost" type="checkbox" checked class="w-4 h-4 accent-amber-500" />
+        <span class="text-sm font-bold">نشر الستيكر والصوتية في قناة واتساب فوراً 🚀</span>
+      </label>
+
+      <button id="publishBtn" onclick="publishSticker()" class="w-full btn-gold py-3.5 rounded-2xl text-base shadow-xl">✨ اصنعي الستيكر وانشريه الحين</button>
+      <p id="statusMsg" class="text-center text-xs font-bold text-amber-300"></p>
+    </div>
+  </section>
+
+  <!-- تبويب 3: الإعدادات وربط القناة -->
+  <section id="tab-settings" class="hidden p-4 max-w-xl mx-auto space-y-4">
+    <div class="glass rounded-2xl p-4 space-y-3">
+      <h2 class="font-extrabold text-base text-amber-400">📱 ربط واتساب والقناة</h2>
+      <p id="waDetailStatus" class="text-xs text-slate-300">الحالة: جاري الفحص...</p>
+      <div class="flex gap-2">
+        <input id="phoneInput" type="text" placeholder="رقم الجوال مع المفتاح (مثال: 9733XXXXXXX)" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs" />
+        <button onclick="getPairCode()" class="btn-gold px-4 py-2 rounded-xl text-xs">كود الربط</button>
+      </div>
+      <p id="pairCodeBox" class="text-center font-mono text-lg font-black text-emerald-400 tracking-widest"></p>
+      <button onclick="resetWA()" class="w-full glass py-2 rounded-xl text-xs text-amber-300">🔄 تحديث جلسة واتساب</button>
+    </div>
+
+    <div class="glass rounded-2xl p-4 space-y-3">
+      <h2 class="font-extrabold text-base text-amber-400">📢 رابط قناة واتساب</h2>
+      <input id="channelLinkInput" type="text" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs" />
+      <button onclick="saveChannelLink()" class="w-full btn-gold py-2.5 rounded-xl text-xs">حفظ رابط القناة</button>
+    </div>
+
+    <button onclick="clearAllStickers()" class="w-full bg-rose-600/90 hover:bg-rose-600 py-3 rounded-2xl text-xs font-bold">🗑️ مسح كل الستيكرات السابقة</button>
+  </section>
+
+  <!-- شريط التنقل السفلي -->
+  <nav class="fixed bottom-0 inset-x-0 glass border-t border-slate-800 flex justify-around py-2.5 z-50">
+    <button onclick="switchTab('gallery')" class="flex flex-col items-center text-xs font-bold text-amber-400">
+      <span class="text-lg">🏠</span>المعرض
+    </button>
+    <button onclick="switchTab('studio')" class="flex flex-col items-center text-xs font-bold text-slate-300">
+      <span class="text-lg">✨</span>اصنع ستيكر
+    </button>
+    <button onclick="switchTab('settings')" class="flex flex-col items-center text-xs font-bold text-slate-300">
+      <span class="text-lg">⚙️</span>الإعدادات
+    </button>
+  </nav>
+
+  <script>
+    let allStickers = [], currentCat = 'الكل', videoBase64 = '', customAudioBase64 = '';
+    let cropMode = 'full', speed = 1, textColor = 'white';
+    let mediaRecorder, audioChunks = [], isRecording = false, previewAudioEl = null;
+
+    function switchTab(t) {
+      ['gallery', 'studio', 'settings'].forEach(id => document.getElementById('tab-' + id).classList.add('hidden'));
+      document.getElementById('tab-' + t).classList.remove('hidden');
+      if (t === 'gallery') loadStickers();
+    }
+
+    async function loadStickers() {
+      const res = await fetch('/api/stickers');
+      allStickers = await res.json();
+      renderStickers();
+    }
+
+    function filterCat(cat, btn) {
+      currentCat = cat;
+      document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active-pill'));
+      btn.classList.add('active-pill');
+      renderStickers();
+    }
+
+    function renderStickers() {
+      const grid = document.getElementById('galleryGrid');
+      const list = currentCat === 'الكل' ? allStickers : allStickers.filter(s => s.category === currentCat);
+      if (!list.length) {
+        grid.innerHTML = '<p class="col-span-2 text-center text-slate-400 text-sm py-10">ما فيه ستيكرات بهالقسم للحين ✨</p>';
+        return;
+      }
+      grid.innerHTML = list.map(s => `
+        <div class="glass rounded-2xl overflow-hidden flex flex-col justify-between">
+          <div class="relative bg-black flex items-center justify-center max-h-64">
+            <video id="vid-${s.id}" src="/output/${s.file}" class="max-h-64 w-full object-contain" loop playsinline muted></video>
+            ${s.hasAudio !== false ? '<span class="absolute top-2 right-2 bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full">🔊 بصوت</span>' : ''}
+          </div>
+          <div class="p-3 space-y-2">
+            <h3 class="font-bold text-xs truncate">${s.title}</h3>
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <span>${s.category}</span>
+              <button onclick="likeSticker('${s.id}', this)" class="text-rose-400 font-bold">❤️ ${s.likes || 0}</button>
+            </div>
+            <div class="flex gap-1.5 pt-1">
+              <button onclick="togglePlay('${s.id}', this)" class="flex-1 glass py-1.5 rounded-xl text-[11px] font-bold">▶ اسمع</button>
+              <a href="/download/${s.file}" class="flex-1 bg-emerald-600 text-center py-1.5 rounded-xl text-[11px] font-bold">خده لواتساب</a>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function togglePlay(id, btn) {
+      const v = document.getElementById('vid-' + id);
+      if (v.paused) {
+        document.querySelectorAll('video').forEach(el => { el.pause(); el.muted = true; });
+        v.muted = false;
+        v.play();
+        btn.textContent = '⏸ إيقاف';
+      } else {
+        v.pause();
+        v.muted = true;
+        btn.textContent = '▶ اسمع';
+      }
+    }
+
+    async function likeSticker(id, btn) {
+      const r = await fetch('/api/stickers/' + id + '/like', { method: 'POST' });
+      const d = await r.json();
+      btn.textContent = '❤️ ' + d.likes;
+    }
+
+    function loadLocalVideo(inp) {
+      const f = inp.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        videoBase64 = e.target.result;
+        const v = document.getElementById('previewVid');
+        v.src = videoBase64;
+        document.getElementById('previewBox').classList.remove('hidden');
+        v.onloadedmetadata = () => {
+          const maxD = Math.min(30, Math.floor(v.duration * 10) / 10);
+          document.getElementById('startRange').max = maxD;
+          document.getElementById('endRange').max = maxD;
+          document.getElementById('endRange').value = Math.min(8, maxD);
+          updateTrim();
+          v.play();
+        };
+      };
+      reader.readAsDataURL(f);
+    }
+
+    function updateTrim() {
+      const s = parseFloat(document.getElementById('startRange').value);
+      let e = parseFloat(document.getElementById('endRange').value);
+      if (e <= s) { e = s + 1; document.getElementById('endRange').value = e; }
+      document.getElementById('startLbl').textContent = s.toFixed(1) + ' ث';
+      document.getElementById('endLbl').textContent = e.toFixed(1) + ' ث';
+      const v = document.getElementById('previewVid');
+      if (v.src) v.currentTime = s;
+    }
+
+    function setCrop(m, btn) {
+      cropMode = m;
+      document.querySelectorAll('.crop-btn').forEach(b => b.classList.remove('active-pill'));
+      btn.classList.add('active-pill');
+      const v = document.getElementById('previewVid');
+      v.className = m === 'square' ? 'w-64 h-64 object-cover rounded-xl' : 'max-h-80 w-auto object-contain';
+    }
+
+    function setSpeed(s, btn) {
+      speed = s;
+      document.querySelectorAll('.spd-btn').forEach(b => b.classList.remove('active-pill'));
+      btn.classList.add('active-pill');
+      document.getElementById('previewVid').playbackRate = s;
+    }
+
+    function setColor(c, btn) {
+      textColor = c;
+      document.querySelectorAll('.col-btn').forEach(b => b.classList.remove('active-pill'));
+      btn.classList.add('active-pill');
+      updateLiveText();
+    }
+
+    function updateLiveText() {
+      const txt = document.getElementById('overlayText').value.trim();
+      const el = document.getElementById('liveTextOverlay');
+      if (!txt) { el.classList.add('hidden'); return; }
+      el.classList.remove('hidden');
+      el.textContent = txt;
+      const cols = { white: '#ffffff', yellow: '#facc15', red: '#f87171', green: '#4ade80' };
+      el.style.color = cols[textColor];
+      const pos = document.getElementById('textPos').value;
+      el.style.top = pos === 'top' ? '12px' : (pos === 'center' ? '45%' : 'auto');
+      el.style.bottom = pos === 'bottom' ? '16px' : 'auto';
+    }
+
+    function toggleAudioTools() {
+      const mode = document.querySelector('input[name="audioMode"]:checked').value;
+      document.getElementById('micBox').classList.toggle('hidden', mode !== 'mic');
+      document.getElementById('uploadAudioBox').classList.toggle('hidden', mode !== 'upload');
+    }
+
+    async function toggleRecord() {
+      const btn = document.getElementById('recBtn'), st = document.getElementById('recStatus');
+      if (!isRecording) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          mediaRecorder = new MediaRecorder(stream);
+          audioChunks = [];
+          mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+          mediaRecorder.onstop = () => {
+            const blob = new Blob(audioChunks, { type: 'audio/webm' });
+            const r = new FileReader();
+            r.onload = ev => { customAudioBase64 = ev.target.result; st.textContent = '✅ تم حفظ تسجيلك الصوتي!'; };
+            r.readAsDataURL(blob);
+          };
+          mediaRecorder.start();
+          isRecording = true;
+          btn.textContent = '⏹️ وقّفي التسجيل';
+          st.textContent = '🎙️ جاري التسجيل... تكلمي الحين';
+        } catch { st.textContent = '⚠️ اسمحوا للمتصفح بالوصول للمايك أول'; }
+      } else {
+        mediaRecorder.stop();
+        isRecording = false;
+        btn.textContent = '⏺️ أعيدي التسجيل';
+      }
+    }
+
+    function loadCustomAudio(inp) {
+      const f = inp.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = e => { customAudioBase64 = e.target.result; };
+      r.readAsDataURL(f);
+    }
+
+    function previewCombined() {
+      const v = document.getElementById('previewVid');
+      const mode = document.querySelector('input[name="audioMode"]:checked').value;
+      if (!v.src) return alert('اختاري فيديو أول عشان تجربينه!');
+      v.currentTime = parseFloat(document.getElementById('startRange').value);
+      v.playbackRate = speed;
+      v.muted = (mode !== 'original');
+      v.play();
+      if ((mode === 'mic' || mode === 'upload') && customAudioBase64) {
+        if (previewAudioEl) previewAudioEl.pause();
+        previewAudioEl = new Audio(customAudioBase64);
+        previewAudioEl.play();
+      }
+    }
+
+    async function publishSticker() {
+      const url = document.getElementById('videoUrl').value.trim();
+      if (!url && !videoBase64) return alert('حطي رابط فيديو أو ارفعي مقطع من جهازك أول!');
+      const btn = document.getElementById('publishBtn'), msg = document.getElementById('statusMsg');
+      btn.disabled = true;
+      btn.textContent = '⏳ جاري تجهيز الستيكر والصوتية...';
+      msg.textContent = '';
+
+      try {
+        const res = await fetch('/api/publish-sticker', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url, videoBase64, customAudioBase64,
+            audioMode: document.querySelector('input[name="audioMode"]:checked').value,
+            title: document.getElementById('stickerTitle').value.trim(),
+            overlayText: document.getElementById('overlayText').value.trim(),
+            textColor, textPos: document.getElementById('textPos').value,
+            cropMode,
+            startTime: document.getElementById('startRange').value,
+            endTime: document.getElementById('endRange').value,
+            speed,
+            category: document.getElementById('category').value,
+            autoPostChannel: document.getElementById('autoPost').checked
+          })
+        });
+        const data = await res.json();
+        if (data.success) {
+          msg.textContent = '🎉 تم النشر بنجاح في المعرض والقناة!';
+          setTimeout(() => switchTab('gallery'), 1200);
+        } else {
+          msg.textContent = '❌ ' + (data.error || 'صار خطأ');
+        }
+      } catch {
+        msg.textContent = '❌ تعذر الاتصال بالسيرفر';
+      }
+      btn.disabled = false;
+      btn.textContent = '✨ اصنعي الستيكر وانشريه الحين';
+    }
+
+    async function checkStatus() {
+      try {
+        const r = await fetch('/status');
+        const d = await r.json();
+        document.getElementById('waBadge').textContent = d.status;
+        document.getElementById('waDetailStatus').textContent = 'الحالة: ' + d.status;
+        if (d.link) document.getElementById('channelLinkInput').value = d.link;
+      } catch {}
+    }
+
+    async function getPairCode() {
+      const ph = document.getElementById('phoneInput').value.trim();
+      const r = await fetch('/pair?phone=' + encodeURIComponent(ph));
+      const d = await r.json();
+      document.getElementById('pairCodeBox').textContent = d.code || d.error;
+    }
+
+    async function resetWA() { await fetch('/reset-wa'); alert('تم تحديث الجلسة، انتظري ثواني'); checkStatus(); }
+    async function saveChannelLink() {
+      const link = document.getElementById('channelLinkInput').value.trim();
+      await fetch('/api/update-channel-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link }) });
+      alert('✅ تم حفظ رابط القناة'); checkStatus();
+    }
+    async function clearAllStickers() {
+      if (!confirm('متأكدة تبين تمسحين كل الستيكرات السابقة؟')) return;
+      const r = await fetch('/api/clear-all', { method: 'POST' });
+      const d = await r.json();
+      alert(d.msg); loadStickers();
+    }
+
+    loadStickers();
+    checkStatus();
+    setInterval(checkStatus, 10000);
+  </script>
 </body>
 </html>
