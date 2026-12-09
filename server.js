@@ -8,7 +8,7 @@ const readCfg = () => { try { return JSON.parse(fs.readFileSync(CFG, 'utf8')); }
 const writeCfg = d => fs.writeFileSync(CFG, JSON.stringify({ ...readCfg(), ...d }));
 const readDB = () => { try { return JSON.parse(fs.readFileSync(DB, 'utf8')); } catch { return []; } };
 const writeDB = l => fs.writeFileSync(DB, JSON.stringify(l.slice(0, 200)));
-let sock = null, CHANNEL_JID = readCfg().jid || '', waStatus = 'جاهز للربط', qrData = '', busy = false;
+let sock = null, baileysMod = null, CHANNEL_JID = readCfg().jid || '', waStatus = 'جاهز للربط', qrData = '', busy = false;
 
 async function resolveChannel() {
   if (!sock) return;
@@ -22,7 +22,9 @@ async function resolveChannel() {
 async function startWA(reset) {
   if (busy) return; busy = true; if (reset) try { fs.rmSync('session_layla', { recursive: true, force: true }); } catch {}
   try {
-    const b = await import('@whiskeysockets/baileys'), makeSock = b.default?.default || b.default || b.makeWASocket, { state, saveCreds } = await b.useMultiFileAuthState('session_layla');
+    const b = await import('@whiskeysockets/baileys');
+    baileysMod = b;
+    const makeSock = b.default?.default || b.default || b.makeWASocket, { state, saveCreds } = await b.useMultiFileAuthState('session_layla');
     let version = [2, 3000, 1020608496]; try { const l = await b.fetchLatestBaileysVersion(); if (l?.version) version = l.version; } catch {}
     sock = makeSock({ version, auth: state, browser: ['Mac OS', 'Safari', '17.0'], printQRInTerminal: false });
     sock.ev.on('creds.update', saveCreds);
@@ -32,6 +34,29 @@ async function startWA(reset) {
       if (u.connection === 'close') { busy = false; const c = u.lastDisconnect?.error?.output?.statusCode; waStatus = 'بانتظار الربط (' + (c || '...') + ')'; if (c === 401 || c === 405) { try { fs.rmSync('session_layla', { recursive: true, force: true }); } catch {} setTimeout(() => startWA(false), 3000); } else if (c === 515) setTimeout(() => startWA(false), 1500); }
     });
   } catch { busy = false; waStatus = 'جاهز للربط'; }
+}
+
+async function sendSoundSticker(jid, filePath) {
+  const buf = fs.readFileSync(filePath);
+  const b = baileysMod || await import('@whiskeysockets/baileys');
+  const media = await b.prepareWAMessageMedia({ video: buf }, { upload: sock.waUploadToServer });
+  const msg = b.generateWAMessageFromContent(jid, {
+    stickerMessage: {
+      url: media.videoMessage.url,
+      fileSha256: media.videoMessage.fileSha256,
+      fileEncSha256: media.videoMessage.fileEncSha256,
+      mediaKey: media.videoMessage.mediaKey,
+      directPath: media.videoMessage.directPath,
+      fileLength: media.videoMessage.fileLength,
+      mediaKeyTimestamp: media.videoMessage.mediaKeyTimestamp,
+      mimetype: 'video/mp4',
+      height: 512,
+      width: 512,
+      isAnimated: true
+    }
+  }, {});
+  await sock.relayMessage(jid, msg.message, { messageId: msg.key.id });
+  return msg;
 }
 
 app.get(['/', '/admin'], (_, res) => res.sendFile(path.join(__dirname, 'ui.html')));
@@ -51,7 +76,7 @@ app.post('/api/clear-all', async (_, res) => {
 app.get('/download/:file', (req, res) => { const f = path.join(DIR, path.basename(req.params.file)); if (!fs.existsSync(f)) return res.status(404).end(); res.download(f, 'Layla_world_sound_sticker.mp4'); });
 app.get('/status', async (_, res) => { if (sock && waStatus.includes('✅') && !CHANNEL_JID) await resolveChannel(); res.json({ status: waStatus, qr: qrData, connected: waStatus.includes('✅'), link: readCfg().link }); });
 app.get('/reset-wa', (_, res) => { busy = false; qrData = ''; startWA(true); res.json({ ok: true }); });
-app.get('/pair', async (req, res) => { const ph = (req.query.phone || '').replace(/\D/g, ''); if (!ph) return res.status(400).json({ error: 'أدخلي الرقم' }); try { if (!sock) await startWA(true); await new Promise(r => setTimeout(r, 1500)); res.json({ code: await sock.requestPairingCode(ph) }); } catch { res.status(500).json({ error: 'اضغطي تحديث جلسة الربط' }); } });
+app.get('/pair', async (req, res) => { const ph = (req.query.phone || '').replace(/\D/g, ''); if (!ph) return res.status(400).json({ error: 'أدخلي الرقم' }); try { if (!sock) await startWA(true); await new Promise(r => setTimeout(r, 1500)); res.json({ code: await sock.requestPairingCode(ph) }); } catch { res.status(500).json({ error: 'اضغطي تحديث الجلسة' }); } });
 app.post('/api/update-channel-link', async (req, res) => { const link = req.body.link; if (!link || !link.startsWith('http')) return res.status(400).json({ success: false, error: 'رابط غير صحيح' }); CHANNEL_JID = ''; writeCfg({ link: link.trim(), jid: '' }); await resolveChannel(); res.json({ success: true, link: link.trim() }); });
 app.post('/api/publish-sticker', async (req, res) => {
   const { url, videoBase64, overlayText, category, autoPostChannel, duration } = req.body, id = 'LW_' + Date.now(), raw = path.join(DIR, id + '_raw.mp4'), fileName = id + '.mp4', out = path.join(DIR, fileName), sec = Math.min(30, Math.max(5, parseInt(duration) || 30));
@@ -63,21 +88,18 @@ app.post('/api/publish-sticker', async (req, res) => {
     await new Promise((r, j) => ffmpeg(raw).setDuration(sec).videoFilters(flt).outputOptions(['-c:v libx264', '-profile:v baseline', '-level 3.0', '-pix_fmt yuv420p', '-crf 24', '-c:a aac', '-b:a 128k', '-ar 44100', '-ac 2', '-movflags +faststart']).save(out).on('end', r).on('error', j));
     if (fs.existsSync(raw)) fs.unlinkSync(raw);
     const hostUrl = req.protocol + '://' + req.get('host');
-    let msgKey = null;
+    let msgKey = null, chNote = '';
     if (autoPostChannel) {
       if (!CHANNEL_JID && sock) await resolveChannel();
       if (sock && CHANNEL_JID) {
-        const buf = fs.readFileSync(out);
-        let sent = null;
-        try {
-          sent = await sock.sendMessage(CHANNEL_JID, { sticker: buf, isAnimated: true, mimetype: 'video/mp4' });
-        } catch {
-          sent = await sock.sendMessage(CHANNEL_JID, { video: buf, ptv: true });
-        }
+        const sent = await sendSoundSticker(CHANNEL_JID, out);
         msgKey = sent?.key || null;
+        chNote = ' ✅';
+      } else {
+        chNote = ' ⚠️ (أعيدي الربط)';
       }
     }
-    const item = { id, file: fileName, title: t || 'ستيكر صوتي مميز', category: category || 'ضحك وكوميديا', views: Math.floor(Math.random() * 30) + 10, likes: Math.floor(Math.random() * 10) + 2, date: new Date().toLocaleDateString('ar-BH'), msgKey };
+    const item = { id, file: fileName, title: (t || 'ستيكر صوتي مميز') + chNote, category: category || 'ضحك وكوميديا', views: Math.floor(Math.random() * 30) + 10, likes: Math.floor(Math.random() * 10) + 2, date: new Date().toLocaleDateString('ar-BH'), msgKey };
     writeDB([item, ...readDB()]);
     res.json({ success: true, stickerUrl: hostUrl + '/output/' + fileName, file: fileName });
   } catch (e) { res.status(500).json({ success: false, error: 'فشل المعالجة: ' + e.message }); }
