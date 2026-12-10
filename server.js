@@ -2,6 +2,7 @@ const express = require('express');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 const { execFile } = require('child_process');
 const { promisify } = require('util');
 const WebP = require('node-webpmux');
@@ -91,6 +92,31 @@ function writeConfig(data) {
   fs.writeFileSync(CONFIG_FILE, JSON.stringify(data, null, 2));
 }
 
+function computeSidecar(encryptedFileBuffer, mediaKeyBuffer, mediaTypeLabel) {
+  const info = Buffer.from(`WhatsApp ${mediaTypeLabel} Keys`);
+  const prk = crypto.createHmac('sha256', Buffer.alloc(32, 0)).update(mediaKeyBuffer).digest();
+  let t = Buffer.alloc(0);
+  let okm = Buffer.alloc(0);
+  for (let i = 1; okm.length < 112; i++) {
+    t = crypto.createHmac('sha256', prk).update(Buffer.concat([t, info, Buffer.from([i])])).digest();
+    okm = Buffer.concat([okm, t]);
+  }
+  const iv = okm.subarray(0, 16);
+  const macKey = okm.subarray(48, 80);
+
+  const chunks = [];
+  const chunkSize = 64 * 1024;
+  for (let offset = 0; offset < encryptedFileBuffer.length; offset += chunkSize) {
+    const end = Math.min(offset + chunkSize + 16, encryptedFileBuffer.length);
+    const slice = encryptedFileBuffer.subarray(offset, end);
+    const chunkIv = offset === 0 ? iv : encryptedFileBuffer.subarray(offset - 16, offset);
+    const mac = crypto.createHmac('sha256', macKey).update(Buffer.concat([chunkIv, slice])).digest();
+    chunks.push(mac.subarray(0, 10));
+    if (end >= encryptedFileBuffer.length) break;
+  }
+  return Buffer.concat(chunks);
+}
+
 async function addStickerExif(webpPath, packName = 'LAYLA WORLD', author = '@Layla_world') {
   const img = new WebP.Image();
   await img.load(webpPath);
@@ -128,30 +154,55 @@ async function sendNativeAudioSticker(sockInstance, targetJid, webpPath, oggPath
 
   const [stickerMedia, audioMedia] = await Promise.all([
     prepareWAMessageMedia(
-      { sticker: fs.readFileSync(webpPath), isAnimated: true },
+      { sticker: { url: webpPath }, isAnimated: true },
       { upload: sockInstance.waUploadToServer }
     ),
     prepareWAMessageMedia(
-      { audio: fs.readFileSync(oggPath), mimetype: 'audio/ogg; codecs=opus', ptt: false },
+      { audio: { url: oggPath }, mimetype: 'audio/ogg; codecs=opus', ptt: false },
       { upload: sockInstance.waUploadToServer }
     )
   ]);
 
   const stickerMsg = stickerMedia.stickerMessage;
   const audioMsg = audioMedia.audioMessage;
+  const nowSec = Math.floor(Date.now() / 1000);
 
-  audioMsg.seconds = Math.max(1, Math.round(durationSec));
-  audioMsg.mimetype = 'audio/ogg; codecs=opus';
-  audioMsg.contextInfo = {
-    mediaDomainInfo: {
-      mediaKeyDomain: 'MEDIA_KEY_DOMAIN_E2EE',
-      e2EeMediaKey: audioMsg.mediaKey
+  let sidecarBuf = audioMsg.streamingSidecar;
+  if (!sidecarBuf || sidecarBuf.length === 0) {
+    try {
+      const encAudioRes = await fetch(audioMsg.url);
+      if (encAudioRes.ok) {
+        const encAudioBuf = Buffer.from(await encAudioRes.arrayBuffer());
+        sidecarBuf = computeSidecar(encAudioBuf, Buffer.from(audioMsg.mediaKey), 'Audio');
+      }
+    } catch {}
+  }
+
+  const cleanAudioMsg = {
+    url: audioMsg.url,
+    mimetype: 'audio/ogg; codecs=opus',
+    fileSha256: audioMsg.fileSha256,
+    fileLength: audioMsg.fileLength,
+    seconds: Math.max(1, Math.round(durationSec)),
+    mediaKey: audioMsg.mediaKey,
+    fileEncSha256: audioMsg.fileEncSha256,
+    directPath: audioMsg.directPath,
+    mediaKeyTimestamp: stickerMsg.mediaKeyTimestamp || nowSec,
+    contextInfo: {
+      mediaDomainInfo: {
+        mediaKeyDomain: 'MEDIA_KEY_DOMAIN_E2EE',
+        e2EeMediaKey: audioMsg.mediaKey
+      }
     }
   };
 
+  if (sidecarBuf && sidecarBuf.length > 0) {
+    cleanAudioMsg.streamingSidecar = sidecarBuf;
+  }
+
   stickerMsg.isAnimated = true;
   stickerMsg.stickerSentTs = Date.now().toString();
-  stickerMsg.audioMessage = audioMsg;
+  stickerMsg.audioMessage = cleanAudioMsg;
 
   const nativePayload = {
     audioStickerMessage: {
@@ -446,7 +497,7 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     await execFileAsync('ffmpeg', [
       '-y', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath,
       '-t', String(finalDuration), '-vn', '-af', `atempo=${spd}`, '-c:a', 'libopus',
-      '-b:a', '48k', '-ar', '48000', oggPath
+      '-ac', '1', '-b:a', '32k', '-ar', '48000', oggPath
     ]);
 
     await execFileAsync('ffmpeg', [
