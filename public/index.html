@@ -366,7 +366,7 @@
       <div id="publishTab">
         <div class="form-group">
           <label>كلمة مرور الإدارة</label>
-          <input type="password" id="adminPass" placeholder="أدخلي كلمة مرور الإدارة" autocomplete="current-password" required />
+          <input type="password" id="adminPass" autocomplete="current-password" placeholder="أدخلي كلمة مرور الإدارة" required />
         </div>
 
         <div id="sourcePickerSection">
@@ -926,12 +926,7 @@
         const res = await fetch('/api/publish', { method: 'POST', body: formData });
         const result = await res.json();
         if (result.success) {
-          const channelMessage = result.channelMode === 'native'
-            ? 'تم إرسال الملصق الصوتي الأصلي للقناة بنجاح!'
-            : result.channelMode === 'video_fallback'
-              ? 'تم إرسال فيديو متحرك مع الصوت للقناة كبديل.'
-              : 'تم النشر في الموقع!';
-          alert(channelMessage + (result.channelNote || ''));
+          alert((result.channelSent ? 'تم الإرسال للقناة والموقع بنجاح!' : 'تم النشر في الموقع!') + (result.channelNote || ''));
           resetVideoSelection();
           closeAdmin();
           loadStickers();
