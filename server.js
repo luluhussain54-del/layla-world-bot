@@ -196,16 +196,23 @@ async function connectToWhatsApp() {
     sock.ev.on('messages.upsert', async ({ messages, type }) => {
       if (type !== 'notify') return;
       for (const msg of messages) {
-        if (!msg.message || msg.key.fromMe) continue;
+        if (!msg.message) continue;
         const from = msg.key.remoteJid;
         if (!from || from.endsWith('@g.us') || from.endsWith('@newsletter') || from === 'status@broadcast') continue;
 
-        const incomingSticker =
-          msg.message.stickerMessage ||
-          msg.message.ephemeralMessage?.message?.stickerMessage ||
-          msg.message.viewOnceMessage?.message?.stickerMessage;
+        // فك التغليف عن جميع أنواع الرسائل في واتساب
+        const innerMsg =
+          msg.message.deviceSentMessage?.message ||
+          msg.message.ephemeralMessage?.message ||
+          msg.message.viewOnceMessage?.message ||
+          msg.message.viewOnceMessageV2?.message ||
+          msg.message.viewOnceMessageV2Extension?.message ||
+          msg.message;
+
+        const incomingSticker = innerMsg?.stickerMessage;
 
         if (incomingSticker) {
+          if (msg.key.fromMe && fs.existsSync(TEMPLATE_FILE)) continue;
           try {
             const encodedMsg = proto.Message.encode({ stickerMessage: incomingSticker }).finish();
             fs.writeFileSync(TEMPLATE_FILE, Buffer.from(encodedMsg));
@@ -219,13 +226,24 @@ async function connectToWhatsApp() {
           continue;
         }
 
+        if (msg.key.fromMe) continue;
+
         const text = (
-          msg.message.conversation ||
-          msg.message.extendedTextMessage?.text ||
+          innerMsg?.conversation ||
+          innerMsg?.extendedTextMessage?.text ||
           ''
         ).trim();
 
-        if (!text) continue;
+        // كشف نوع أي وسائط غير الستيكر وإبلاغكِ به فوراً
+        if (!text) {
+          const msgTypes = Object.keys(innerMsg || {}).filter((k) => k !== 'messageContextInfo');
+          if (msgTypes.length > 0) {
+            await sock.sendMessage(from, {
+              text: `ℹ️ وصلت رسالة من نوع: (${msgTypes.join(', ')})\nملاحظة: هذا العنصر ليس ملصق واتساب (stickerMessage)، أرسلي ملصقاً من قائمة الملصقات بالأسفل.`
+            });
+          }
+          continue;
+        }
 
         if (text === 'اخر' || text === 'آخر' || text.toLowerCase() === 'last') {
           const db = readDB();
