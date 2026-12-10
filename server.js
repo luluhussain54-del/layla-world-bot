@@ -51,6 +51,7 @@ const upload = multer({ dest: path.join(__dirname, 'uploads') });
 let sock = null;
 let waStatus = 'disconnected';
 let latestQR = null;
+let pairingPhoneNumber = null;
 
 async function resolveChannelByInvite() {
   if (!sock || waStatus !== 'connected') return;
@@ -81,15 +82,18 @@ async function connectWhatsApp() {
       logger: pino({ level: 'silent' }),
       auth: state,
       printQRInTerminal: false,
-      browser: Browsers.macOS('Desktop'),
-      syncFullHistory: false
+      browser: Browsers.ubuntu('Chrome'),
+      syncFullHistory: false,
+      connectTimeoutMs: 60000,
+      defaultQueryTimeoutMs: 0,
+      keepAliveIntervalMs: 10000
     });
 
     sock.ev.on('creds.update', saveCreds);
 
     sock.ev.on('connection.update', async (update) => {
       const { connection, lastDisconnect, qr } = update;
-      if (qr) {
+      if (qr && !pairingPhoneNumber) {
         latestQR = qr;
         waStatus = 'qr_ready';
       }
@@ -97,10 +101,13 @@ async function connectWhatsApp() {
         const statusCode = lastDisconnect?.error?.output?.statusCode;
         const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
         waStatus = 'disconnected';
-        if (shouldReconnect) setTimeout(connectWhatsApp, 4000);
+        if (shouldReconnect && !pairingPhoneNumber) {
+          setTimeout(connectWhatsApp, 4000);
+        }
       } else if (connection === 'open') {
         waStatus = 'connected';
         latestQR = null;
+        pairingPhoneNumber = null;
         console.log('WhatsApp Connected!');
         await resolveChannelByInvite();
       }
@@ -115,21 +122,64 @@ connectWhatsApp();
 process.on('uncaughtException', (err) => console.error('Uncaught:', err));
 process.on('unhandledRejection', (err) => console.error('Unhandled:', err));
 
-// طلب كود الربط برقم الهاتف (بديل QR الأنجح)
+// طلب كود الربط برقم الهاتف عبر جلسة جديدة نظيفة تماماً
 app.post('/api/pair-phone', async (req, res) => {
   const { password, phone } = req.body;
   if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
   if (!phone) return res.status(400).json({ error: 'يرجى إدخال رقم الهاتف مع رمز الدولة' });
 
   const cleanPhone = phone.replace(/[^0-9]/g, '');
+  pairingPhoneNumber = cleanPhone;
+
   try {
-    if (!sock) await connectWhatsApp();
-    await new Promise(r => setTimeout(r, 1500));
+    // إنهاء أي جلسة سابقة وتنظيف مجلد المصادقة لضمان نجاح طلب الكود
+    if (sock) {
+      try { sock.end(); } catch (e) {}
+      sock = null;
+    }
+    fs.rmSync(path.join(__dirname, 'auth_info'), { recursive: true, force: true });
+    fs.mkdirSync(path.join(__dirname, 'auth_info'), { recursive: true });
+    latestQR = null;
+    waStatus = 'pairing';
+
+    const { state, saveCreds } = await useMultiFileAuthState(path.join(__dirname, 'auth_info'));
+    const { version } = await fetchLatestBaileysVersion();
+
+    sock = makeWASocket({
+      version,
+      logger: pino({ level: 'silent' }),
+      auth: state,
+      printQRInTerminal: false,
+      browser: Browsers.ubuntu('Chrome'),
+      syncFullHistory: false
+    });
+
+    sock.ev.on('creds.update', saveCreds);
+
+    sock.ev.on('connection.update', async (update) => {
+      const { connection, lastDisconnect } = update;
+      if (connection === 'close') {
+        const statusCode = lastDisconnect?.error?.output?.statusCode;
+        if (statusCode !== DisconnectReason.loggedOut) {
+          setTimeout(connectWhatsApp, 3000);
+        }
+      } else if (connection === 'open') {
+        waStatus = 'connected';
+        pairingPhoneNumber = null;
+        await resolveChannelByInvite();
+      }
+    });
+
+    // انتظار استقرار السوكيت 3 ثوانٍ ثم طلب الكود
+    await new Promise(resolve => setTimeout(resolve, 3000));
     const code = await sock.requestPairingCode(cleanPhone);
-    res.json({ success: true, code });
+    const formattedCode = code?.match(/.{1,4}/g)?.join('-') || code;
+
+    res.json({ success: true, code: formattedCode });
   } catch (err) {
+    pairingPhoneNumber = null;
     console.error('Pairing error:', err);
-    res.status(500).json({ error: 'تعذر توليد الكود، اضغطي إعادة تهيئة وجربي مرة أخرى' });
+    res.status(500).json({ error: 'خطأ من خادم واتساب: ' + (err.message || 'حاولي مرة أخرى') });
   }
 });
 
@@ -178,7 +228,8 @@ app.get('/api/wa-info', async (req, res) => {
 app.post('/api/wa-reset', async (req, res) => {
   const { password } = req.body;
   if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
-  try { if (sock) await sock.logout(); } catch (e) {}
+  pairingPhoneNumber = null;
+  try { if (sock) sock.end(); } catch (e) {}
   fs.rmSync(path.join(__dirname, 'auth_info'), { recursive: true, force: true });
   fs.mkdirSync(path.join(__dirname, 'auth_info'), { recursive: true });
   waStatus = 'disconnected';
