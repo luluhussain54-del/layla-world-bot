@@ -8,43 +8,43 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #FAF8F5;
+      --bg: #FAF7FC;
       --surface: #FFFFFF;
-      --surface-soft: #F3EFE8;
-      --emerald: #0F4C3A;
-      --emerald-dark: #093528;
-      --emerald-light: #E6F0EC;
-      --gold: #C8A96E;
-      --gold-soft: #F7F1E3;
-      --text: #1B2622;
-      --muted: #64746E;
-      --border: #E5DFD3;
-      --checker-1: #F2EFE9;
+      --surface-soft: #F4EEF8;
+      --primary: #5B2C6F;
+      --primary-dark: #431D54;
+      --primary-light: #EFE6F5;
+      --accent: #B886C8;
+      --accent-soft: #F7EFFB;
+      --text: #23182B;
+      --muted: #766682;
+      --border: #E8DDF0;
+      --checker-1: #F3ECF8;
       --checker-2: #FFFFFF;
-      --danger-bg: #FDF2F2;
-      --danger-text: #DC2626;
-      --danger-border: #FECACA;
-      --shadow: 0 8px 24px rgba(15, 76, 58, 0.06);
+      --danger-bg: #FDF2F5;
+      --danger-text: #D6336C;
+      --danger-border: #FBCFE8;
+      --shadow: 0 8px 24px rgba(91, 44, 111, 0.07);
     }
 
     body.dark {
-      --bg: #0B1613;
-      --surface: #13241F;
-      --surface-soft: #192E28;
-      --emerald: #176B52;
-      --emerald-dark: #10503D;
-      --emerald-light: #18362D;
-      --gold: #D8B878;
-      --gold-soft: #262218;
-      --text: #F2EFE9;
-      --muted: #9CB0A8;
-      --border: #233B34;
-      --checker-1: #182B25;
-      --checker-2: #12211C;
-      --danger-bg: #2D1618;
-      --danger-text: #FCA5A5;
-      --danger-border: #5C2327;
-      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --bg: #110B17;
+      --surface: #1B1224;
+      --surface-soft: #241830;
+      --primary: #7B4397;
+      --primary-dark: #5E2F76;
+      --primary-light: #2A1B38;
+      --accent: #D7A9EB;
+      --accent-soft: #2B1D38;
+      --text: #F6F0FA;
+      --muted: #B09EC0;
+      --border: #332244;
+      --checker-1: #21162C;
+      --checker-2: #181020;
+      --danger-bg: #321622;
+      --danger-text: #FDA4AF;
+      --danger-border: #63243C;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
     }
 
     * { box-sizing: border-box; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
@@ -53,15 +53,15 @@
       padding-bottom: 50px; transition: background 0.25s ease, color 0.25s ease;
     }
 
-    /* Royal Emerald Header */
+    /* Velvet Plum & Lavender Header */
     .hero {
-      background: linear-gradient(145deg, #093326 0%, #0F4C3A 55%, #155E49 100%);
+      background: linear-gradient(145deg, #2D133B 0%, #4A2060 55%, #683182 100%);
       color: #FFFFFF;
       padding: 18px 16px 24px;
       border-bottom-left-radius: 30px;
       border-bottom-right-radius: 30px;
-      box-shadow: 0 10px 28px rgba(9, 51, 38, 0.22);
-      border-bottom: 2px solid rgba(200, 169, 110, 0.35);
+      box-shadow: 0 10px 28px rgba(45, 19, 59, 0.28);
+      border-bottom: 1.5px solid rgba(215, 169, 235, 0.35);
     }
     .top-bar {
       max-width: 960px; margin: 0 auto 14px;
@@ -70,17 +70,17 @@
     .brand-info { display: flex; align-items: center; gap: 10px; }
     .brand-logo {
       width: 46px; height: 46px; border-radius: 50%;
-      background: linear-gradient(135deg, #DFC287, #B48F4C);
-      color: #093326; display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #EBD1F7, #C591DC);
+      color: #2D133B; display: flex; align-items: center; justify-content: center;
       font-size: 22px; box-shadow: 0 4px 12px rgba(0,0,0,0.25);
-      border: 2px solid rgba(255,255,255,0.4);
+      border: 2px solid rgba(255,255,255,0.45);
     }
     .brand-name { font-weight: 900; font-size: 16px; line-height: 1.2; color: #FFFFFF; letter-spacing: 0.4px; }
-    .brand-handle { font-size: 12px; color: #E2C68D; direction: ltr; text-align: right; font-weight: 700; }
+    .brand-handle { font-size: 12px; color: #E5C2F5; direction: ltr; text-align: right; font-weight: 700; }
 
     .theme-pill {
       background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(200, 169, 110, 0.45);
+      border: 1px solid rgba(229, 194, 245, 0.45);
       color: #FFFFFF; padding: 7px 13px; border-radius: 999px;
       font-size: 12.5px; font-weight: 800; cursor: pointer;
       display: inline-flex; align-items: center; gap: 6px;
@@ -90,10 +90,10 @@
     .hero-center { text-align: center; max-width: 640px; margin: 0 auto 16px; }
     .hero-center h1 {
       margin: 2px 0; font-size: 25px; font-weight: 900; letter-spacing: 0.6px;
-      background: linear-gradient(90deg, #FFFFFF 0%, #F0D9A7 50%, #FFFFFF 100%);
+      background: linear-gradient(90deg, #FFFFFF 0%, #ECCDFB 50%, #FFFFFF 100%);
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
-    .hero-center p { margin: 0; color: rgba(255,255,255,0.8); font-size: 12.5px; font-weight: 700; }
+    .hero-center p { margin: 0; color: rgba(255,255,255,0.82); font-size: 12.5px; font-weight: 700; }
 
     /* 5 Independent Navigation Icons */
     .nav-icons-row {
@@ -107,19 +107,19 @@
     }
     .nav-circle {
       width: 48px; height: 48px; border-radius: 50%;
-      background: rgba(255, 255, 255, 0.12);
-      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.13);
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
       display: flex; align-items: center; justify-content: center;
       font-size: 20px; transition: all 0.2s ease;
     }
     .nav-icon-item.active .nav-circle {
-      background: linear-gradient(135deg, #DFC287, #B7924F);
-      color: #093326; border-color: #FFF4DC;
+      background: linear-gradient(135deg, #EDD3F9, #C894DF);
+      color: #2D133B; border-color: #FFFFFF;
       transform: translateY(-2px);
-      box-shadow: 0 6px 16px rgba(200, 169, 110, 0.4);
+      box-shadow: 0 6px 16px rgba(215, 169, 235, 0.45);
     }
     .nav-label { font-size: 11.5px; font-weight: 800; color: rgba(255,255,255,0.92); }
-    .nav-icon-item.active .nav-label { color: #F2D79E; }
+    .nav-icon-item.active .nav-label { color: #F1D8FC; }
 
     /* Containers */
     .page-section { max-width: 960px; margin: 18px auto 0; padding: 0 16px; }
@@ -150,7 +150,7 @@
       white-space: nowrap; cursor: pointer; transition: 0.15s;
     }
     .cat-btn.active {
-      background: var(--emerald); color: #FFFFFF; border-color: var(--emerald);
+      background: var(--primary); color: #FFFFFF; border-color: var(--primary);
     }
     .sort-select {
       background: var(--surface); color: var(--text); border: 1px solid var(--border);
@@ -180,8 +180,8 @@
     .play-fab {
       position: absolute; bottom: 8px; left: 8px; width: 35px; height: 35px;
       border-radius: 50%; border: none;
-      background: linear-gradient(135deg, var(--gold), #A88443);
-      color: #093326; font-weight: 900; cursor: pointer;
+      background: linear-gradient(135deg, #E8C7F7, #B77FD1);
+      color: #2D133B; font-weight: 900; cursor: pointer;
       display: flex; align-items: center; justify-content: center;
       box-shadow: 0 3px 10px rgba(0,0,0,0.25);
     }
@@ -192,12 +192,12 @@
     }
     .btn-get-channel {
       display: flex; align-items: center; justify-content: center; gap: 6px;
-      width: 100%; background: var(--emerald); color: #FFFFFF;
+      width: 100%; background: var(--primary); color: #FFFFFF;
       font-weight: 800; font-size: 13px; padding: 10px;
       border-radius: 12px; text-decoration: none; border: none; cursor: pointer;
       margin-bottom: 8px;
     }
-    .btn-get-channel:hover { background: var(--emerald-dark); }
+    .btn-get-channel:hover { background: var(--primary-dark); }
     .card-bottom-actions { display: flex; gap: 6px; }
     .btn-card-view {
       flex: 1; background: var(--surface-soft); color: var(--text);
@@ -205,8 +205,8 @@
       padding: 8px; border-radius: 11px; cursor: pointer;
     }
     .btn-card-resend {
-      background: var(--gold-soft); color: var(--text);
-      border: 1px solid var(--gold); font-weight: 800; font-size: 13px;
+      background: var(--accent-soft); color: var(--text);
+      border: 1px solid var(--accent); font-weight: 800; font-size: 13px;
       padding: 8px 10px; border-radius: 11px; cursor: pointer;
     }
     .btn-card-delete {
@@ -225,7 +225,7 @@
     }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .btn-primary {
-      width: 100%; background: var(--emerald); color: #FFFFFF; border: none;
+      width: 100%; background: var(--primary); color: #FFFFFF; border: none;
       padding: 13px; border-radius: 14px; font-size: 15px; font-weight: 900;
       cursor: pointer; margin-top: 8px;
     }
@@ -234,15 +234,15 @@
       background: var(--surface-soft); color: var(--text); border: 1px solid var(--border);
       padding: 9px 14px; border-radius: 12px; font-weight: 800; font-size: 13px; cursor: pointer;
     }
-    .btn-gold {
-      background: linear-gradient(135deg, #DFC287, #B7924F); color: #093326;
+    .btn-accent {
+      background: linear-gradient(135deg, #E8C7F7, #B77FD1); color: #2D133B;
       border: none; padding: 9px 14px; border-radius: 12px; font-weight: 900;
       font-size: 13px; cursor: pointer;
     }
 
     /* Interactive Crop Editor */
     .crop-container {
-      position: relative; background: #0B1210; border-radius: 16px;
+      position: relative; background: #140C1C; border-radius: 16px;
       overflow: hidden; margin: 12px auto; display: none;
       max-width: 100%; touch-action: none; user-select: none;
     }
@@ -250,8 +250,8 @@
       width: 100%; max-height: 360px; display: block; object-fit: contain;
     }
     .crop-box {
-      position: absolute; border: 2px solid #FACC15;
-      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+      position: absolute; border: 2px solid #E5C2F5;
+      box-shadow: 0 0 0 9999px rgba(17, 11, 23, 0.58);
       cursor: move; touch-action: none;
     }
     .crop-grid-line-h {
@@ -265,8 +265,8 @@
       pointer-events: none;
     }
     .crop-handle {
-      position: absolute; width: 20px; height: 20px; background: #FACC15;
-      border: 2px solid #093326; border-radius: 50%;
+      position: absolute; width: 20px; height: 20px; background: #E5C2F5;
+      border: 2px solid #2D133B; border-radius: 50%;
     }
     .handle-nw { top: -10px; right: -10px; cursor: nwse-resize; }
     .handle-ne { top: -10px; left: -10px; cursor: nesw-resize; }
@@ -280,7 +280,7 @@
       color: var(--text); font-weight: 800; font-size: 12.5px; cursor: pointer;
     }
     .aspect-btn.active {
-      background: var(--gold-soft); border-color: var(--gold); color: var(--text);
+      background: var(--accent-soft); border-color: var(--accent); color: var(--text);
     }
 
     .speed-btns { display: flex; gap: 6px; }
@@ -288,7 +288,7 @@
       flex: 1; padding: 8px; border-radius: 10px; border: 1px solid var(--border);
       background: var(--surface-soft); color: var(--text); font-weight: 800; cursor: pointer;
     }
-    .spd-btn.active { background: var(--gold-soft); border-color: var(--gold); }
+    .spd-btn.active { background: var(--accent-soft); border-color: var(--accent); }
 
     /* Stats Cards */
     .stats-grid {
@@ -298,18 +298,18 @@
       background: var(--surface-soft); border: 1px solid var(--border);
       border-radius: 18px; padding: 16px; text-align: center;
     }
-    .stat-num { font-size: 26px; font-weight: 900; color: var(--gold); }
+    .stat-num { font-size: 26px; font-weight: 900; color: var(--accent); }
     .stat-title { font-size: 13px; font-weight: 800; color: var(--muted); }
 
     /* Modal */
     .preview-modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+      position: fixed; inset: 0; background: rgba(17, 11, 23, 0.76);
       display: none; align-items: center; justify-content: center; z-index: 9999; padding: 16px;
     }
     .preview-modal-card {
       background: var(--surface); color: var(--text); border: 1px solid var(--border);
       border-radius: 24px; padding: 20px; max-width: 350px; width: 100%; text-align: center;
-      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.4);
     }
   </style>
 </head>
@@ -362,7 +362,7 @@
 
   <!-- Admin Status Bar (Appears when logged in) -->
   <div id="adminSessionBar" style="display:none; max-width:960px; margin:12px auto 0; padding:0 16px;">
-    <div style="background:var(--gold-soft); border:1px solid var(--gold); border-radius:14px; padding:8px 14px; display:flex; align-items:center; justify-content:space-between; font-size:12.5px; font-weight:800;">
+    <div style="background:var(--accent-soft); border:1px solid var(--accent); border-radius:14px; padding:8px 14px; display:flex; align-items:center; justify-content:space-between; font-size:12.5px; font-weight:800;">
       <span>👑 وضع الإدارة مفعّل (تظهر لكِ أزرار الحذف وإعادة الإرسال)</span>
       <button type="button" class="btn-secondary" style="padding:4px 10px; font-size:11.5px;" onclick="logoutAdmin()">تسجيل خروج</button>
     </div>
@@ -398,7 +398,7 @@
         <label class="field-label">كلمة مرور الإدارة (تُحفظ تلقائياً)</label>
         <div style="display:flex; gap:8px;">
           <input type="password" id="studioPassInput" class="input" placeholder="أدخلي كلمة المرور..." />
-          <button type="button" class="btn-gold" onclick="saveAdminPassword('studioPassInput')">تفعيل</button>
+          <button type="button" class="btn-accent" onclick="saveAdminPassword('studioPassInput')">تفعيل</button>
         </div>
       </div>
 
@@ -435,7 +435,7 @@
 
       <!-- Trim & Speed -->
       <div id="trimControls" style="display:none; background:var(--surface-soft); padding:12px; border-radius:16px; border:1px solid var(--border); margin-bottom:12px;">
-        <div style="font-size:13px; font-weight:800; margin-bottom:8px; color:var(--gold);" id="durationInfo">
+        <div style="font-size:13px; font-weight:800; margin-bottom:8px; color:var(--accent);" id="durationInfo">
           المدة النهائية للستيكر: 0ث (الحد الأقصى 40ث)
         </div>
 
@@ -505,7 +505,7 @@
         <label class="field-label">كلمة مرور الإدارة</label>
         <div style="display:flex; gap:8px;">
           <input type="password" id="connectPassInput" class="input" placeholder="أدخلي كلمة المرور..." />
-          <button type="button" class="btn-gold" onclick="saveAdminPassword('connectPassInput')">تفعيل</button>
+          <button type="button" class="btn-accent" onclick="saveAdminPassword('connectPassInput')">تفعيل</button>
         </div>
       </div>
 
@@ -523,9 +523,9 @@
         <label class="field-label">رقم الواتساب للربط (مع رمز الدولة بدون +)</label>
         <div style="display:flex; gap:8px;">
           <input type="text" id="pairPhoneInput" class="input" value="97339822029" placeholder="97339822029" />
-          <button type="button" class="btn-gold" onclick="requestPairCode()">توليد كود</button>
+          <button type="button" class="btn-accent" onclick="requestPairCode()">توليد كود</button>
         </div>
-        <div id="pairCodeResult" style="margin-top:12px; font-weight:900; color:var(--gold); font-size:18px; text-align:center;"></div>
+        <div id="pairCodeResult" style="margin-top:12px; font-weight:900; color:var(--accent); font-size:18px; text-align:center;"></div>
       </div>
     </div>
   </section>
@@ -578,10 +578,8 @@
     let isAdmin = false;
     let currentShareTitle = '';
 
-    // Normalized crop coordinates [0..1]
     let cropRect = { x: 0, y: 0, w: 1, h: 1 };
 
-    // 1. Theme Initialization (Auto by device time + manual toggle)
     function applyTheme(mode) {
       const isDark = mode === 'dark';
       document.body.classList.toggle('dark', isDark);
@@ -606,7 +604,6 @@
       applyTheme(next);
     }
 
-    // 2. Persistent Admin Auth
     function getSavedPassword() {
       return localStorage.getItem(PASS_STORAGE_KEY) || '';
     }
@@ -653,7 +650,6 @@
       renderGallery();
     }
 
-    // 3. Independent Tabs Navigation
     function switchTab(tabName) {
       ['gallery', 'studio', 'connect', 'stats'].forEach((t) => {
         document.getElementById(`view-${t}`).style.display = t === tabName ? 'block' : 'none';
@@ -663,7 +659,6 @@
       if (tabName === 'stats') updateStatsView();
     }
 
-    // 4. WhatsApp Status & Pairing
     async function refreshWaStatus() {
       try {
         const res = await fetch('/api/wa-info');
@@ -704,7 +699,6 @@
       setTimeout(refreshWaStatus, 1500);
     }
 
-    // 5. Interactive Crop Editor
     function syncCropBoxVisual() {
       const box = document.getElementById('cropBox');
       box.style.left = `${cropRect.x * 100}%`;
@@ -733,7 +727,7 @@
           cropRect = { x: 0, y: (1 - h) / 2, w: 1, h };
         }
       } else if (mode === 'smart') {
-        const targetRatio = 0.8; // 4:5
+        const targetRatio = 0.8;
         if (videoRatio > targetRatio) {
           const w = targetRatio / videoRatio;
           cropRect = { x: (1 - w) / 2, y: 0, w, h: 1 };
@@ -813,7 +807,6 @@
       window.addEventListener('touchend', onUp);
     })();
 
-    // 6. Video Input & Trim
     function setupVideoSource(srcUrl) {
       const video = document.getElementById('editorVideo');
       document.getElementById('cropEditorWrap').style.display = 'block';
@@ -940,7 +933,6 @@
       }
     }
 
-    // 7. Gallery Rendering & Actions
     function selectCategory(btn) {
       document.querySelectorAll('.cat-btn').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
@@ -1035,7 +1027,7 @@
         return `
           <div style="display:flex; justify-content:space-between; background:var(--surface-soft); padding:10px 14px; border-radius:12px; border:1px solid var(--border); font-weight:800; font-size:13.5px;">
             <span>${c}</span>
-            <span style="color:var(--gold);">${count} ستيكر</span>
+            <span style="color:var(--accent);">${count} ستيكر</span>
           </div>
         `;
       }).join('');
@@ -1129,7 +1121,6 @@
       }
     }
 
-    // Init App
     initTheme();
     (async () => {
       const savedPass = getSavedPassword();
