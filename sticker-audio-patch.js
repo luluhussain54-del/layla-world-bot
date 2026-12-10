@@ -1,5 +1,10 @@
 const fs = require('fs');
-const { proto, prepareWAMessageMedia, generateWAMessageFromContent } = require('@whiskeysockets/baileys');
+const {
+  proto,
+  prepareWAMessageMedia,
+  generateWAMessageFromContent,
+  jidNormalizedUser
+} = require('@whiskeysockets/baileys');
 
 function encodeVarint(value) {
   const bytes = [];
@@ -13,6 +18,9 @@ function encodeVarint(value) {
 }
 
 async function sendNativeSoundSticker(sock, jid, webpPath, oggPath, isAnimated = true) {
+  const cleanJid = jidNormalizedUser(jid);
+  const myCleanJid = jidNormalizedUser(sock.user.id);
+
   const [stickerMedia, audioMedia] = await Promise.all([
     prepareWAMessageMedia(
       { sticker: fs.readFileSync(webpPath), isAnimated },
@@ -34,12 +42,16 @@ async function sendNativeSoundSticker(sock, jid, webpPath, oggPath, isAnimated =
   const patchedStickerMsg = proto.Message.StickerMessage.decode(mergedStickerBytes);
 
   const waMessage = generateWAMessageFromContent(
-    jid,
+    cleanJid,
     { stickerMessage: patchedStickerMsg },
-    { userJid: sock.user.id }
+    { userJid: myCleanJid }
   );
 
-  await sock.relayMessage(jid, waMessage.message, { messageId: waMessage.key.id });
+  await sock.relayMessage(cleanJid, waMessage.message, {
+    messageId: waMessage.key.id,
+    additionalAttributes: { mediatype: 'sticker' }
+  });
+
   return waMessage;
 }
 
