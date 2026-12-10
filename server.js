@@ -141,10 +141,11 @@ async function addStickerExif(webpPath, packName = 'LAYLA WORLD', author = '@Lay
 async function sendNativeAudioSticker(sockInstance, targetJid, webpPath, oggPath, durationSec = 5) {
   const cleanTarget = jidNormalizedUser(targetJid);
   const myCleanJid = jidNormalizedUser(sockInstance.user.id);
+  const isNewsletter = cleanTarget.endsWith('@newsletter');
 
   let verifiedJid = cleanTarget;
   try {
-    if (!cleanTarget.endsWith('@lid')) {
+    if (!cleanTarget.endsWith('@lid') && !isNewsletter) {
       const [result] = await sockInstance.onWhatsApp(cleanTarget.split('@')[0]);
       if (result?.exists && result?.jid) {
         verifiedJid = result.jid;
@@ -299,6 +300,41 @@ async function connectToWhatsApp() {
             } catch (e) {
               await sock.sendMessage(replyJid, { text: '⚠️ ' + e.message }, { quoted: msg });
             }
+          }
+        }
+
+        if (text === 'قناة' || text === 'قناه') {
+          const db = readDB();
+          if (!db.length) {
+            await sock.sendMessage(replyJid, { text: 'لا توجد ستيكرات محفوظة للتجربة.' }, { quoted: msg });
+            continue;
+          }
+          const cfg = readConfig();
+          let newsletterJid = cfg.channelJid;
+
+          if (!newsletterJid) {
+            try {
+              const inviteCode = (cfg.channelLink || '').split('/').pop().trim();
+              const meta = await sock.newsletterMetadata('invite', inviteCode);
+              if (meta?.id) {
+                newsletterJid = meta.id;
+                cfg.channelJid = meta.id;
+                writeConfig(cfg);
+              }
+            } catch (err) {
+              await sock.sendMessage(replyJid, { text: '⚠️ تعذر جلب معرّف القناة: ' + err.message }, { quoted: msg });
+              continue;
+            }
+          }
+
+          const targetItem = db[db.length - 1];
+          const sPath = path.join(STICKERS_DIR, `${targetItem.id}.webp`);
+          const oPath = path.join(AUDIO_DIR, `${targetItem.id}.ogg`);
+          try {
+            await sendNativeAudioSticker(sock, newsletterJid, sPath, oPath, targetItem.duration || 5);
+            await sock.sendMessage(replyJid, { text: `✅ تم الإرسال التجريبي للقناة (${newsletterJid})، افتحي القناة وتحققي من الصوت!` }, { quoted: msg });
+          } catch (e) {
+            await sock.sendMessage(replyJid, { text: '⚠️ فشل الإرسال للقناة: ' + e.message }, { quoted: msg });
           }
         }
       }
@@ -478,7 +514,6 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     const oggPath = path.join(AUDIO_DIR, oggFilename);
     const m4aPath = path.join(AUDIO_DIR, m4aFilename);
 
-    // ضبط معدل الإطارات والجودة تلقائياً حسب الطول حتى 30 ثانية لضمان قبول واتساب للملف كاملاً
     let targetFps = 15;
     let targetQuality = 62;
     let targetSize = 512;
@@ -498,7 +533,6 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
 
     let vf = `crop=iw*${cw}:ih*${ch}:iw*${cx}:ih*${cy},setpts=${(1 / spd).toFixed(4)}*PTS,scale=${targetSize}:${targetSize}:force_original_aspect_ratio=decrease,pad=${targetSize}:${targetSize}:(ow-iw)/2:(oh-ih)/2:color=0x00000000,fps=${targetFps}`;
 
-    // إضافة علامة مائية باسم القناة في أسفل يمين الستيكر مثل الصورة
     const wmEnabled = showWatermark !== 'false';
     if (wmEnabled) {
       const wmLabel = (watermarkText || '@Layla_world').trim().replace(/[:'\\]/g, '');
