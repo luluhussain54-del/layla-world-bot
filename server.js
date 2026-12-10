@@ -9,7 +9,8 @@ const {
   default: makeWASocket,
   useMultiFileAuthState,
   DisconnectReason,
-  fetchLatestBaileysVersion
+  fetchLatestBaileysVersion,
+  Browsers
 } = require('@whiskeysockets/baileys');
 
 const execPromise = util.promisify(exec);
@@ -40,12 +41,6 @@ if (!fs.existsSync(CONFIG_FILE)) {
     channelJid: process.env.CHANNEL_JID || '',
     channelLink: DEFAULT_CHANNEL_LINK
   }, null, 2));
-} else {
-  const existing = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
-  if (!existing.channelLink || existing.channelLink.includes('0029Va...')) {
-    existing.channelLink = DEFAULT_CHANNEL_LINK;
-    fs.writeFileSync(CONFIG_FILE, JSON.stringify(existing, null, 2));
-  }
 }
 
 app.use(express.json());
@@ -86,7 +81,8 @@ async function connectWhatsApp() {
       logger: pino({ level: 'silent' }),
       auth: state,
       printQRInTerminal: false,
-      browser: ['LAYLA WORLD', 'Chrome', '1.0.0']
+      browser: Browsers.macOS('Desktop'),
+      syncFullHistory: false
     });
 
     sock.ev.on('creds.update', saveCreds);
@@ -98,9 +94,10 @@ async function connectWhatsApp() {
         waStatus = 'qr_ready';
       }
       if (connection === 'close') {
-        const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
+        const statusCode = lastDisconnect?.error?.output?.statusCode;
+        const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
         waStatus = 'disconnected';
-        if (shouldReconnect) setTimeout(connectWhatsApp, 5000);
+        if (shouldReconnect) setTimeout(connectWhatsApp, 4000);
       } else if (connection === 'open') {
         waStatus = 'connected';
         latestQR = null;
@@ -117,6 +114,24 @@ connectWhatsApp();
 
 process.on('uncaughtException', (err) => console.error('Uncaught:', err));
 process.on('unhandledRejection', (err) => console.error('Unhandled:', err));
+
+// طلب كود الربط برقم الهاتف (بديل QR الأنجح)
+app.post('/api/pair-phone', async (req, res) => {
+  const { password, phone } = req.body;
+  if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
+  if (!phone) return res.status(400).json({ error: 'يرجى إدخال رقم الهاتف مع رمز الدولة' });
+
+  const cleanPhone = phone.replace(/[^0-9]/g, '');
+  try {
+    if (!sock) await connectWhatsApp();
+    await new Promise(r => setTimeout(r, 1500));
+    const code = await sock.requestPairingCode(cleanPhone);
+    res.json({ success: true, code });
+  } catch (err) {
+    console.error('Pairing error:', err);
+    res.status(500).json({ error: 'تعذر توليد الكود، اضغطي إعادة تهيئة وجربي مرة أخرى' });
+  }
+});
 
 app.get('/api/config', (req, res) => {
   const cfg = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
@@ -227,11 +242,8 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     const webAudioPath = path.join(__dirname, 'public', 'audio', `${outputId}.mp3`);
     const startSec = Math.max(0, parseFloat(startTime) || 0);
 
-    // ستيكر متحرك كامل الأبعاد مع خلفية شفافة (أسلوب Anubis)
     const vfTransparent = `scale=512:512:force_original_aspect_ratio=decrease,format=rgba,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,fps=15`;
     const stickerCmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t 7 -vf "${vfTransparent}" -vcodec libwebp -lossless 0 -compression_level 6 -q:v 50 -loop 0 -preset default -an -vsync 0 "${stickerPath}"`;
-
-    // استخراج الصوت للقناة والموقع
     const voiceCmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t 20 -vn -c:a libopus -b:a 64k "${voiceNotePath}"`;
     const mp3Cmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t 20 -vn -c:a libmp3lame -q:a 2 "${webAudioPath}"`;
 
@@ -264,7 +276,7 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
         });
         channelSent = true;
       } else {
-        channelNote = ' (تم الحفظ في الموقع، افتحي تبويب ربط القناة وامسحي رمز QR لإرساله للواتساب)';
+        channelNote = ' (تم الحفظ في الموقع، اربطي الواتساب من تبويب ربط القناة للإرسال للقناة)';
       }
     }
 
@@ -289,7 +301,7 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
   } catch (error) {
     console.error('Publish Error:', error);
     if (inputVideoPath && fs.existsSync(inputVideoPath)) fs.unlinkSync(inputVideoPath);
-    res.status(500).json({ error: 'فشل التحويل: تأكدي من وجود ملف nixpacks.toml في GitHub وأن الفيديو يحتوي على صوت.' });
+    res.status(500).json({ error: 'فشل التحويل: تأكدي من وجود صوت في الفيديو.' });
   }
 });
 
