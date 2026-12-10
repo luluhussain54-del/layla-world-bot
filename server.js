@@ -18,11 +18,6 @@ const {
 } = require('@whiskeysockets/baileys');
 const pino = require('pino');
 
-let QRCode = null;
-try {
-  QRCode = require('qrcode');
-} catch {}
-
 const execFileAsync = promisify(execFile);
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -67,9 +62,7 @@ const upload = multer({
 let sock = null;
 let waStatus = 'disconnected';
 let currentQR = null;
-let currentQRDataUrl = null;
 let connectedPhone = null;
-let isConnecting = false;
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'layla2026';
 
@@ -178,42 +171,24 @@ async function sendCapturedSoundSticker(sockInstance, targetJid, webpPath, oggPa
   return waMessage;
 }
 
-async function connectToWhatsApp(forceClean = false) {
-  if (isConnecting) return;
-  isConnecting = true;
-
+async function connectToWhatsApp() {
   try {
     if (sock) {
       try {
         sock.ev.removeAllListeners();
-        sock.ws?.close();
       } catch {}
-      sock = null;
-    }
-
-    if (forceClean) {
-      fs.rmSync(AUTH_DIR, { recursive: true, force: true });
-      fs.mkdirSync(AUTH_DIR, { recursive: true });
     }
 
     const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
-    let version;
-    try {
-      const latest = await fetchLatestBaileysVersion();
-      version = latest.version;
-    } catch {
-      version = [2, 3000, 1015901307];
-    }
+    const { version } = await fetchLatestBaileysVersion();
 
     sock = makeWASocket({
       version,
       logger: pino({ level: 'silent' }),
       printQRInTerminal: false,
       auth: state,
-      browser: Browsers.macOS('Chrome'),
-      syncFullHistory: false,
-      connectTimeoutMs: 60000,
-      defaultQueryTimeoutMs: 60000
+      browser: Browsers.ubuntu('Chrome'),
+      syncFullHistory: false
     });
 
     sock.ev.on('creds.update', saveCreds);
@@ -272,30 +247,23 @@ async function connectToWhatsApp(forceClean = false) {
       }
     });
 
-    sock.ev.on('connection.update', async (update) => {
+    sock.ev.on('connection.update', (update) => {
       const { connection, lastDisconnect, qr } = update;
       if (qr) {
         currentQR = qr;
         waStatus = 'qr';
-        if (QRCode) {
-          try {
-            currentQRDataUrl = await QRCode.toDataURL(qr);
-          } catch {}
-        }
       }
       if (connection === 'close') {
         const statusCode = lastDisconnect?.error?.output?.statusCode;
         const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
         waStatus = 'disconnected';
         currentQR = null;
-        currentQRDataUrl = null;
         if (shouldReconnect) {
-          setTimeout(() => connectToWhatsApp(false), 3000);
+          setTimeout(() => connectToWhatsApp(), 4000);
         }
       } else if (connection === 'open') {
         waStatus = 'connected';
         currentQR = null;
-        currentQRDataUrl = null;
         connectedPhone = sock.user?.id?.split(':')[0] || null;
         console.log('WhatsApp Connected:', connectedPhone);
       }
@@ -303,12 +271,10 @@ async function connectToWhatsApp(forceClean = false) {
   } catch (err) {
     console.error('WA Init Error:', err);
     waStatus = 'disconnected';
-  } finally {
-    isConnecting = false;
   }
 }
 
-connectToWhatsApp(false);
+connectToWhatsApp();
 
 app.get('/api/config', (req, res) => {
   res.json(readConfig());
@@ -329,7 +295,6 @@ app.get('/api/wa-info', async (req, res) => {
   res.json({
     status: waStatus,
     qr: currentQR,
-    qrDataUrl: currentQRDataUrl,
     phone: connectedPhone,
     savedChannelJid: cfg.channelJid || '',
     savedChannelLink: cfg.channelLink || 'https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C',
@@ -343,29 +308,10 @@ app.post('/api/pair-phone', async (req, res) => {
     if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
     if (!phone) return res.status(400).json({ error: 'أدخلي رقم الهاتف' });
 
+    if (!sock) await connectToWhatsApp();
+    await new Promise((r) => setTimeout(r, 2000));
+
     const cleanPhone = phone.replace(/[^0-9]/g, '');
-    if (cleanPhone.length < 8) {
-      return res.status(400).json({ error: 'أدخلي رقم الهاتف كاملاً مع رمز الدولة (مثال: 97333661922)' });
-    }
-
-    if (waStatus === 'connected') {
-      return res.status(400).json({ error: 'الواتساب مربوط بالفعل! اضغطي إعادة ضبط أولاً إذا أردتِ ربط رقم جديد.' });
-    }
-
-    // إعادة تهيئة نظيفة للجلسة لضمان نجاح طلب كود الربط
-    await connectToWhatsApp(true);
-
-    // الانتظار حتى يجهز اتصال الـ WebSocket مع واتساب (مرحلة QR)
-    let waited = 0;
-    while (waStatus !== 'qr' && waited < 12000) {
-      await new Promise((r) => setTimeout(r, 500));
-      waited += 500;
-    }
-
-    if (!sock || waStatus !== 'qr') {
-      return res.status(500).json({ error: 'تعذر فتح اتصال مع خوادم واتساب حالياً، حاولي مرة أخرى بعد ثوانٍ.' });
-    }
-
     const rawCode = await sock.requestPairingCode(cleanPhone);
     const formattedCode = rawCode?.match(/.{1,4}/g)?.join('-') || rawCode;
 
@@ -382,11 +328,12 @@ app.post('/api/wa-reset', async (req, res) => {
   try {
     if (sock) await sock.logout();
   } catch {}
+  fs.rmSync(AUTH_DIR, { recursive: true, force: true });
+  fs.mkdirSync(AUTH_DIR, { recursive: true });
   waStatus = 'disconnected';
   currentQR = null;
-  currentQRDataUrl = null;
   connectedPhone = null;
-  await connectToWhatsApp(true);
+  connectToWhatsApp();
   res.json({ success: true });
 });
 
