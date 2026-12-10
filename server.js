@@ -5,14 +5,12 @@ const fs = require('fs');
 const { execFile } = require('child_process');
 const { promisify } = require('util');
 const WebP = require('node-webpmux');
-const protobuf = require('protobufjs');
 const {
   default: makeWASocket,
   useMultiFileAuthState,
   DisconnectReason,
   fetchLatestBaileysVersion,
   Browsers,
-  proto,
   prepareWAMessageMedia,
   generateWAMessageFromContent,
   jidNormalizedUser
@@ -31,7 +29,6 @@ const AUDIO_DIR = path.join(DATA_DIR, 'audio');
 const AUTH_DIR = path.join(DATA_DIR, 'wa_auth');
 const DB_FILE = path.join(DATA_DIR, 'stickers.json');
 const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
-const TEMPLATE_FILE = path.join(DATA_DIR, 'sound_sticker_template.bin');
 
 [DATA_DIR, UPLOADS_DIR, STICKERS_DIR, AUDIO_DIR, AUTH_DIR].forEach((dir) => {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
@@ -94,23 +91,6 @@ function writeConfig(data) {
   fs.writeFileSync(CONFIG_FILE, JSON.stringify(data, null, 2));
 }
 
-function inspectRawProtobuf(buffer) {
-  const fields = [];
-  try {
-    const reader = protobuf.Reader.create(buffer);
-    while (reader.pos < reader.len) {
-      const tag = reader.uint32();
-      const fieldNo = tag >>> 3;
-      const wireType = tag & 7;
-      fields.push(`Field #${fieldNo} (wire=${wireType})`);
-      reader.skipType(wireType);
-    }
-  } catch (e) {
-    fields.push(`err: ${e.message}`);
-  }
-  return fields;
-}
-
 async function addStickerExif(webpPath, packName = 'LAYLA WORLD', author = '@Layla_world') {
   const img = new WebP.Image();
   await img.load(webpPath);
@@ -132,7 +112,7 @@ async function addStickerExif(webpPath, packName = 'LAYLA WORLD', author = '@Lay
   await img.save(webpPath);
 }
 
-async function sendCapturedSoundSticker(sockInstance, targetJid, webpPath, oggPath) {
+async function sendNativeAudioSticker(sockInstance, targetJid, webpPath, oggPath, durationSec = 4) {
   const cleanTarget = jidNormalizedUser(targetJid);
   const myCleanJid = jidNormalizedUser(sockInstance.user.id);
 
@@ -146,10 +126,6 @@ async function sendCapturedSoundSticker(sockInstance, targetJid, webpPath, oggPa
     }
   } catch {}
 
-  if (!fs.existsSync(TEMPLATE_FILE)) {
-    throw new Error('لم يتم التقاط قالب ملصق صوتي بعد! أرسلي أي ملصق صوتي جاهز للبوت أولاً.');
-  }
-
   const [stickerMedia, audioMedia] = await Promise.all([
     prepareWAMessageMedia(
       { sticker: fs.readFileSync(webpPath), isAnimated: true },
@@ -161,26 +137,33 @@ async function sendCapturedSoundSticker(sockInstance, targetJid, webpPath, oggPa
     )
   ]);
 
-  const rawTemplateBytes = fs.readFileSync(TEMPLATE_FILE);
-  const templateMsg = proto.Message.decode(rawTemplateBytes);
-  const stickerObj = templateMsg.stickerMessage;
+  const stickerMsg = stickerMedia.stickerMessage;
+  const audioMsg = audioMedia.audioMessage;
 
-  if (!stickerObj) {
-    throw new Error('القالب المحفوظ غير صالح، أرسلي ملصقاً صوتياً آخر.');
-  }
+  audioMsg.seconds = Math.max(1, Math.round(durationSec));
+  audioMsg.mimetype = 'audio/ogg; codecs=opus';
+  audioMsg.contextInfo = {
+    mediaDomainInfo: {
+      mediaKeyDomain: 'MEDIA_KEY_DOMAIN_E2EE',
+      e2EeMediaKey: audioMsg.mediaKey
+    }
+  };
 
-  stickerObj.url = stickerMedia.stickerMessage.url;
-  stickerObj.directPath = stickerMedia.stickerMessage.directPath;
-  stickerObj.mediaKey = stickerMedia.stickerMessage.mediaKey;
-  stickerObj.fileSha256 = stickerMedia.stickerMessage.fileSha256;
-  stickerObj.fileEncSha256 = stickerMedia.stickerMessage.fileEncSha256;
-  stickerObj.fileLength = stickerMedia.stickerMessage.fileLength;
-  stickerObj.mediaKeyTimestamp = stickerMedia.stickerMessage.mediaKeyTimestamp;
-  stickerObj.isAnimated = true;
+  stickerMsg.isAnimated = true;
+  stickerMsg.stickerSentTs = Date.now().toString();
+  stickerMsg.audioMessage = audioMsg;
+
+  const nativePayload = {
+    audioStickerMessage: {
+      message: {
+        stickerMessage: stickerMsg
+      }
+    }
+  };
 
   const waMessage = generateWAMessageFromContent(
     verifiedJid,
-    { stickerMessage: stickerObj },
+    nativePayload,
     { userJid: myCleanJid }
   );
 
@@ -242,45 +225,7 @@ async function connectToWhatsApp() {
           ''
         ).trim();
 
-        if (
-          text.startsWith('📋') ||
-          text.startsWith('✅') ||
-          text.startsWith('⚠️') ||
-          text.startsWith('لا توجد')
-        ) {
-          continue;
-        }
-
-        if (!text) {
-          try {
-            const rawBytes = proto.Message.encode(innerMsg).finish();
-            fs.writeFileSync(TEMPLATE_FILE, Buffer.from(rawBytes));
-            const protoFields = inspectRawProtobuf(rawBytes);
-
-            const cleanData = JSON.parse(
-              JSON.stringify(innerMsg, (k, v) => {
-                if (v && (v.type === 'Buffer' || ArrayBuffer.isView(v))) return '[Binary]';
-                return v;
-              })
-            );
-
-            const details = JSON.stringify(cleanData, null, 2).slice(0, 3000);
-            await sock.sendMessage(
-              replyJid,
-              {
-                text: `📋 *حقول Protobuf الخام:*\n${protoFields.join(' | ')}\n\n*البيانات:*\n\`\`\`\n${details}\n\`\`\``
-              },
-              { quoted: msg }
-            );
-          } catch (err) {
-            await sock.sendMessage(
-              replyJid,
-              { text: '⚠️ ' + err.message },
-              { quoted: msg }
-            );
-          }
-          continue;
-        }
+        if (!text) continue;
 
         if (text === 'اخر' || text === 'آخر' || text.toLowerCase() === 'last') {
           const db = readDB();
@@ -297,7 +242,7 @@ async function connectToWhatsApp() {
           const oPath = path.join(AUDIO_DIR, `${targetItem.id}.ogg`);
           if (fs.existsSync(sPath) && fs.existsSync(oPath)) {
             try {
-              await sendCapturedSoundSticker(sock, replyJid, sPath, oPath);
+              await sendNativeAudioSticker(sock, replyJid, sPath, oPath, targetItem.duration || 4);
             } catch (e) {
               await sock.sendMessage(replyJid, { text: '⚠️ ' + e.message }, { quoted: msg });
             }
@@ -518,6 +463,7 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
       category: (category || 'منوعات').trim(),
       stickerUrl: `/stickers/${stickerFilename}`,
       audioUrl: `/audio/${m4aFilename}`,
+      duration: Math.max(1, Math.round(finalDuration)),
       likes: 0,
       createdAt: new Date().toISOString()
     };
@@ -534,9 +480,9 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
         const targetPhone = (process.env.TARGET_PHONE || DEFAULT_TARGET_PHONE).replace(/[^0-9]/g, '');
         const receiverJid = `${targetPhone}@s.whatsapp.net`;
         try {
-          await sendCapturedSoundSticker(sock, receiverJid, stickerPath, oggPath);
+          await sendNativeAudioSticker(sock, receiverJid, stickerPath, oggPath, item.duration);
           channelSent = true;
-          channelNote = `\nتم إرسال الملصق الصوتي مباشرة إلى ${targetPhone}!`;
+          channelNote = `\nتم إرسال الستيكر الصوتي الأصلي مباشرة إلى ${targetPhone}!`;
         } catch (sendErr) {
           channelNote = `\n${sendErr.message}`;
         }
