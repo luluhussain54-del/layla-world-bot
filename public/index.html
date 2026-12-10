@@ -180,14 +180,15 @@
     }
     .source-switch button.active { background: var(--dusty-rose); color: #fff; border-color: var(--dusty-rose); }
 
+    /* Anubis Style Transparent Preview & Editor */
     .anubis-preview {
       display: none; flex-direction: column; align-items: center;
-      margin-bottom: 12px; padding: 10px; border-radius: 16px;
-      border: 1px dashed var(--dusty-rose);
+      margin-bottom: 14px; padding: 12px; border-radius: 16px;
+      background: var(--bg-color); border: 1px dashed var(--dusty-rose);
     }
     .anubis-preview.show { display: flex; }
     .checkerboard {
-      width: 180px; height: 180px; border-radius: 16px; overflow: hidden;
+      width: 190px; height: 190px; border-radius: 16px; overflow: hidden;
       background-color: #ffffff;
       background-image: linear-gradient(45deg, #e5e7eb 25%, transparent 25%),
                         linear-gradient(-45deg, #e5e7eb 25%, transparent 25%),
@@ -196,9 +197,14 @@
       background-size: 20px 20px;
       background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
       display: flex; align-items: center; justify-content: center;
-      border: 1px solid var(--border-color);
+      border: 1px solid var(--border-color); position: relative;
     }
     .checkerboard video { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .trim-controls {
+      width: 100%; margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    }
+    .trim-controls label { font-size: 11px; font-weight: 700; display: block; margin-bottom: 2px; }
+    .trim-controls input[type="range"] { width: 100%; accent-color: var(--emerald); }
 
     .submit-btn {
       width: 100%; padding: 12px; border-radius: 14px; border: none;
@@ -289,14 +295,31 @@
         </div>
 
         <div id="urlInputBox" class="form-group" style="display:none;">
-          <input type="url" id="socialUrlInput" placeholder="الصقي رابط تيك توك، إنستغرام، يوتيوب..." />
+          <div style="display:flex; gap:6px;">
+            <input type="url" id="socialUrlInput" placeholder="الصقي رابط تيك توك، إنستغرام، يوتيوب..." style="flex:1;" />
+            <button type="button" onclick="fetchSocialVideo()" id="fetchBtn" style="padding:0 14px; border-radius:12px; border:none; background:var(--dusty-rose); color:#fff; font-weight:700; cursor:pointer; white-space:nowrap;">جلب للمعاينة</button>
+          </div>
         </div>
 
+        <!-- معاينة وتعديل الفيديو بخلفية شفافة قبل النشر -->
         <div class="anubis-preview" id="anubisPreview">
           <div class="checkerboard">
-            <video id="previewVideo" loop muted playsinline autoplay></video>
+            <video id="previewVideo" playsinline autoplay loop></video>
           </div>
-          <span style="font-size:11px; color:var(--text-muted); margin-top:6px;">سيُحفظ الفيديو بأبعاده الكاملة مع خلفية شفافة حوله</span>
+          <div style="display:flex; gap:8px; margin-top:8px;">
+            <button type="button" onclick="togglePreviewSound()" id="soundToggleBtn" style="padding:4px 12px; border-radius:10px; border:1px solid var(--border-color); background:var(--card-bg); color:var(--text-main); font-size:11px; cursor:pointer;">🔊 سماع الصوت</button>
+          </div>
+          <div class="trim-controls">
+            <div>
+              <label>⏱️ بداية المقطع: <span id="startVal">0</span> ثانية</label>
+              <input type="range" id="startRange" min="0" max="60" step="0.5" value="0" oninput="onTrimChange()" />
+            </div>
+            <div>
+              <label>⏳ مدة الستيكر: <span id="durVal">7</span> ثوانٍ</label>
+              <input type="range" id="durRange" min="1" max="7" step="0.5" value="7" oninput="onTrimChange()" />
+            </div>
+          </div>
+          <span style="font-size:11px; color:var(--text-muted); margin-top:6px;">يُحفظ الفيديو بأبعاده الكاملة مع خلفية شفافة حوله</span>
         </div>
 
         <div class="form-group">
@@ -324,22 +347,18 @@
         <button type="button" class="submit-btn" id="submitBtn" onclick="publishNow()">معالجة ونشر الآن 🚀</button>
       </div>
 
-      <!-- تبويب 2: الربط برقم الهاتف أو QR -->
       <div id="channelTab" style="display:none;">
         <div id="waStatusText" style="text-align:center; font-weight:700; margin-bottom:10px; color:var(--emerald);">جاري فحص الاتصال...</div>
 
         <div class="pairing-box" id="phonePairBox">
           <label style="font-size:12px; font-weight:800; color:var(--emerald); display:block; margin-bottom:6px;">
-            الطريقة الأسهل (من نفس الهاتف): الربط برقم الواتساب
+            الربط برقم الواتساب (من نفس الهاتف)
           </label>
           <div style="display:flex; gap:6px;">
-            <input type="tel" id="phoneInput" placeholder="9733xxxxxxx (مع رمز الدولة بدون +)" style="flex:1; padding:9px; border-radius:10px; border:1px solid var(--border-color); direction:ltr;" />
+            <input type="tel" id="phoneInput" placeholder="9733xxxxxxx" style="flex:1; padding:9px; border-radius:10px; border:1px solid var(--border-color); direction:ltr;" />
             <button type="button" onclick="requestPhoneCode()" id="pairBtn" style="padding:0 14px; border-radius:10px; border:none; background:var(--emerald); color:#fff; font-weight:700; cursor:pointer;">طلب كود</button>
           </div>
           <div class="code-display" id="pairingCodeDisplay"></div>
-          <p style="font-size:11px; color:var(--text-muted); margin-top:6px;">
-            في واتساب اضغطي <b>Link with phone number instead</b> (أسفل شاشة الكاميرا) وأدخلي الكود الظاهر هنا.
-          </p>
         </div>
 
         <div id="qrContainer"></div>
@@ -370,7 +389,39 @@
     let currentCategory = 'الكل';
     let currentPlayingId = null;
     let sourceMode = 'file';
+    let fetchedTempFile = null;
     const audioEl = document.getElementById('globalAudio');
+    const previewVid = document.getElementById('previewVideo');
+
+    // إبقاء المعاينة تدور ضمن نطاق البداية والمدة المحددة
+    previewVid.addEventListener('timeupdate', () => {
+      const start = parseFloat(document.getElementById('startRange').value) || 0;
+      const dur = parseFloat(document.getElementById('durRange').value) || 7;
+      if (previewVid.currentTime >= start + dur || previewVid.currentTime < start) {
+        previewVid.currentTime = start;
+      }
+    });
+
+    previewVid.addEventListener('loadedmetadata', () => {
+      const maxStart = Math.max(0, Math.floor(previewVid.duration - 1));
+      document.getElementById('startRange').max = maxStart;
+      document.getElementById('startRange').value = 0;
+      document.getElementById('startVal').textContent = '0';
+    });
+
+    function onTrimChange() {
+      const start = parseFloat(document.getElementById('startRange').value) || 0;
+      const dur = parseFloat(document.getElementById('durRange').value) || 7;
+      document.getElementById('startVal').textContent = start;
+      document.getElementById('durVal').textContent = dur;
+      previewVid.currentTime = start;
+      previewVid.play();
+    }
+
+    function togglePreviewSound() {
+      previewVid.muted = !previewVid.muted;
+      document.getElementById('soundToggleBtn').textContent = previewVid.muted ? '🔇 تشغيل الصوت' : '🔊 كتم الصوت';
+    }
 
     async function init() {
       const cfgRes = await fetch('/api/config');
@@ -460,7 +511,7 @@
 
     function toggleDark() { document.body.classList.toggle('dark'); }
     function openAdmin() { document.getElementById('adminModal').classList.add('open'); }
-    function closeAdmin() { document.getElementById('adminModal').classList.remove('open'); }
+    function closeAdmin() { previewVid.pause(); document.getElementById('adminModal').classList.remove('open'); }
 
     function switchTab(tabId, btn) {
       document.getElementById('publishTab').style.display = tabId === 'publishTab' ? 'block' : 'none';
@@ -476,21 +527,52 @@
       document.getElementById('btnSrcUrl').classList.toggle('active', mode === 'url');
       document.getElementById('fileInputBox').style.display = mode === 'file' ? 'block' : 'none';
       document.getElementById('urlInputBox').style.display = mode === 'url' ? 'block' : 'none';
-      if (mode === 'url') document.getElementById('anubisPreview').classList.remove('show');
     }
 
     function previewLocalVideo(input) {
       if (input.files && input.files[0]) {
-        const vid = document.getElementById('previewVideo');
-        vid.src = URL.createObjectURL(input.files[0]);
+        fetchedTempFile = null;
+        previewVid.muted = false;
+        document.getElementById('soundToggleBtn').textContent = '🔊 كتم الصوت';
+        previewVid.src = URL.createObjectURL(input.files[0]);
         document.getElementById('anubisPreview').classList.add('show');
+      }
+    }
+
+    async function fetchSocialVideo() {
+      const url = document.getElementById('socialUrlInput').value.trim();
+      const password = document.getElementById('adminPass').value;
+      if (!url || !password) return alert('يرجى إدخال كلمة المرور والرابط أولاً');
+
+      const btn = document.getElementById('fetchBtn');
+      btn.disabled = true; btn.textContent = 'جاري الجلب... ⏳';
+      try {
+        const res = await fetch('/api/fetch-url', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url, password })
+        });
+        const data = await res.json();
+        if (data.success) {
+          fetchedTempFile = data.tempFileName;
+          previewVid.muted = false;
+          document.getElementById('soundToggleBtn').textContent = '🔊 كتم الصوت';
+          previewVid.src = data.previewUrl;
+          document.getElementById('anubisPreview').classList.add('show');
+        } else {
+          alert(data.error || 'تعذر جلب الفيديو');
+        }
+      } catch (e) {
+        alert('خطأ في الاتصال بالسيرفر');
+      } finally {
+        btn.disabled = false; btn.textContent = 'جلب للمعاينة';
       }
     }
 
     async function requestPhoneCode() {
       const password = document.getElementById('adminPass').value;
       const phone = document.getElementById('phoneInput').value.trim();
-      if (!phone) return alert('اكتبي رقم الهاتف مع رمز الدولة بدون علامة + (مثال: 9733xxxxxxx)');
+      if (!phone) return alert('اكتبي رقم الهاتف مع رمز الدولة بدون علامة +');
 
       const btn = document.getElementById('pairBtn');
       btn.disabled = true; btn.textContent = '⏳';
@@ -525,7 +607,7 @@
 
       if (!password) return alert('يرجى إدخال كلمة المرور');
       if (sourceMode === 'file' && !fileInput.files[0]) return alert('يرجى اختيار فيديو من الهاتف');
-      if (sourceMode === 'url' && !socialUrl) return alert('يرجى لصق رابط الفيديو');
+      if (sourceMode === 'url' && !fetchedTempFile && !socialUrl) return alert('يرجى لصق رابط الفيديو');
 
       const btn = document.getElementById('submitBtn');
       btn.disabled = true; btn.textContent = 'جاري التحويل والنشر... ⏳';
@@ -535,8 +617,11 @@
       formData.append('title', title || 'ستيكر صوتي');
       formData.append('category', category);
       formData.append('publishToChannel', publishToChannel ? 'true' : 'false');
+      formData.append('startTime', document.getElementById('startRange').value);
+      formData.append('duration', document.getElementById('durRange').value);
 
       if (sourceMode === 'file') formData.append('video', fileInput.files[0]);
+      else if (fetchedTempFile) formData.append('tempFileName', fetchedTempFile);
       else formData.append('socialUrl', socialUrl);
 
       try {
@@ -545,6 +630,8 @@
         if (result.success) {
           alert((result.channelSent ? 'تم الإرسال للقناة والموقع بنجاح!' : 'تم النشر في الموقع!') + (result.channelNote || ''));
           document.getElementById('anubisPreview').classList.remove('show');
+          fetchedTempFile = null;
+          previewVid.pause();
           closeAdmin();
           loadStickers();
         } else {
