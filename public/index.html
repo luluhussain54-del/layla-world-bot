@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LAYLA WORLD • Audio Stickers</title>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
       --bg-color: #FAF8F6;
@@ -36,7 +37,6 @@
     body { background: var(--bg-color); color: var(--text-main); padding-bottom: 90px; transition: 0.3s; }
     .en-font { font-family: 'Plus Jakarta Sans', sans-serif; }
 
-    /* Header & Hero */
     .hero-wrapper {
       background: var(--hero-bg);
       padding: 16px 20px 28px;
@@ -45,19 +45,15 @@
       box-shadow: 0 4px 20px rgba(0,0,0,0.03);
     }
     .navbar {
-      max-width: 900px;
-      margin: 0 auto 20px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      max-width: 900px; margin: 0 auto 20px;
+      display: flex; justify-content: space-between; align-items: center;
     }
     .brand { display: flex; align-items: center; gap: 10px; }
     .brand-icon {
       width: 42px; height: 42px; border-radius: 50%;
       background: var(--card-bg); color: var(--dusty-rose);
       display: flex; align-items: center; justify-content: center;
-      font-size: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-      cursor: pointer;
+      font-size: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); cursor: pointer;
     }
     .brand-info h1 { font-size: 16px; font-weight: 800; letter-spacing: 0.5px; }
     .brand-info span { font-size: 12px; color: var(--text-muted); display: block; direction: ltr; text-align: right; }
@@ -80,36 +76,28 @@
     .hero-center h2 { font-size: 24px; font-weight: 800; letter-spacing: 1px; margin-bottom: 4px; }
     .hero-center p { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; }
 
-    .search-box {
-      position: relative; max-width: 480px; margin: 0 auto;
-    }
+    .search-box { position: relative; max-width: 480px; margin: 0 auto; }
     .search-box input {
       width: 100%; padding: 12px 42px 12px 16px; border-radius: 25px;
       border: 1px solid var(--border-color); background: var(--card-bg);
       color: var(--text-main); font-size: 14px; outline: none;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.04);
     }
     .search-box span { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
 
-    /* Sticky Categories */
     .categories-bar {
       position: sticky; top: 0; z-index: 10;
       background: var(--bg-color); padding: 14px 16px;
       display: flex; gap: 8px; overflow-x: auto;
-      max-width: 900px; margin: 0 auto;
-      scrollbar-width: none;
+      max-width: 900px; margin: 0 auto; scrollbar-width: none;
     }
     .categories-bar::-webkit-scrollbar { display: none; }
     .cat-btn {
       padding: 8px 16px; border-radius: 20px; border: 1px solid var(--border-color);
       background: var(--card-bg); color: var(--text-main);
-      font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; transition: 0.2s;
+      font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer;
     }
-    .cat-btn.active {
-      background: var(--emerald); color: #fff; border-color: var(--emerald);
-    }
+    .cat-btn.active { background: var(--emerald); color: #fff; border-color: var(--emerald); }
 
-    /* Gallery Grid */
     .gallery {
       max-width: 900px; margin: 8px auto; padding: 0 16px;
       display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 14px;
@@ -118,39 +106,26 @@
       background: var(--card-bg); border: 1px solid var(--border-color);
       border-radius: 20px; padding: 12px; position: relative;
       display: flex; flex-direction: column; align-items: center; text-align: center;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.02); transition: transform 0.2s;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.02);
     }
-    .card:hover { transform: translateY(-3px); }
     .badge {
       position: absolute; top: 10px; right: 10px;
       background: var(--dusty-rose-light); color: var(--dusty-rose);
       font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 12px;
     }
-    .sticker-img {
-      width: 110px; height: 110px; object-fit: contain; margin: 20px 0 10px;
-    }
-    .audio-row {
-      width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px;
-    }
+    .sticker-img { width: 110px; height: 110px; object-fit: contain; margin: 20px 0 10px; }
+    .audio-row { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px; }
     .play-btn {
       width: 34px; height: 34px; border-radius: 50%; border: none;
       background: var(--dusty-rose); color: #fff; cursor: pointer;
       display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0;
     }
-    .waveform {
-      display: flex; align-items: center; gap: 2px; height: 20px; flex: 1; justify-content: center;
-    }
-    .waveform span {
-      width: 3px; height: 8px; background: var(--border-color); border-radius: 2px; transition: 0.2s;
-    }
-    .card.playing .waveform span {
-      background: var(--emerald); animation: wave 0.8s infinite ease-in-out alternate;
-    }
-    .card.playing .waveform span:nth-child(2n) { animation-delay: 0.2s; }
-    .card.playing .waveform span:nth-child(3n) { animation-delay: 0.4s; }
+    .waveform { display: flex; align-items: center; gap: 2px; height: 20px; flex: 1; justify-content: center; }
+    .waveform span { width: 3px; height: 8px; background: var(--border-color); border-radius: 2px; }
+    .card.playing .waveform span { background: var(--emerald); animation: wave 0.8s infinite ease-in-out alternate; }
     @keyframes wave { from { height: 5px; } to { height: 18px; } }
 
-    .card-title { font-size: 13px; font-weight: 700; margin-bottom: 10px; color: var(--text-main); }
+    .card-title { font-size: 13px; font-weight: 700; margin-bottom: 10px; }
     .card-actions {
       width: 100%; display: flex; justify-content: space-between; align-items: center;
       border-top: 1px solid var(--border-color); padding-top: 8px; font-size: 12px; color: var(--text-muted);
@@ -159,9 +134,7 @@
       background: none; border: none; color: var(--text-muted); cursor: pointer;
       display: flex; align-items: center; gap: 4px; font-size: 12px; text-decoration: none;
     }
-    .action-icon:hover { color: var(--dusty-rose); }
 
-    /* Floating Mini Player */
     .mini-player {
       position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
       width: calc(100% - 32px); max-width: 600px;
@@ -171,34 +144,70 @@
       box-shadow: 0 8px 25px rgba(0,0,0,0.18); z-index: 50;
     }
     .mini-player.active { display: flex; }
-    .mini-info { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .mini-ctrl {
       width: 36px; height: 36px; border-radius: 50%; border: none;
-      background: var(--emerald); color: #fff; font-weight: bold; cursor: pointer; flex-shrink: 0;
+      background: var(--emerald); color: #fff; font-weight: bold; cursor: pointer;
     }
 
     /* Admin Modal */
     .modal-overlay {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
-      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+      position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+      display: none; align-items: center; justify-content: center; padding: 12px; z-index: 100;
+      overflow-y: auto;
     }
     .modal-overlay.open { display: flex; }
     .modal-box {
-      background: var(--card-bg); padding: 22px; border-radius: 24px;
-      width: 100%; max-width: 420px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      background: var(--card-bg); padding: 20px; border-radius: 24px;
+      width: 100%; max-width: 450px; max-height: 92vh; overflow-y: auto;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
     }
-    .modal-box h3 { margin-bottom: 14px; font-size: 18px; color: var(--emerald); }
+    .modal-tabs {
+      display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;
+    }
+    .tab-btn {
+      flex: 1; padding: 8px; border-radius: 12px; border: none; font-weight: 700; font-size: 13px;
+      background: var(--bg-color); color: var(--text-muted); cursor: pointer;
+    }
+    .tab-btn.active { background: var(--emerald); color: #fff; }
+
     .form-group { margin-bottom: 12px; }
     .form-group label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
     .form-group input, .form-group select {
       width: 100%; padding: 10px; border-radius: 12px; border: 1px solid var(--border-color);
       background: var(--bg-color); color: var(--text-main); font-size: 13px;
     }
+
+    .source-switch { display: flex; gap: 8px; margin-bottom: 10px; }
+    .source-switch button {
+      flex: 1; padding: 8px; border-radius: 10px; border: 1px solid var(--border-color);
+      background: var(--bg-color); color: var(--text-main); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .source-switch button.active { background: var(--dusty-rose); color: #fff; border-color: var(--dusty-rose); }
+
+    /* Video Crop & Zoom Preview */
+    .crop-container {
+      display: none; flex-direction: column; align-items: center;
+      background: var(--bg-color); padding: 12px; border-radius: 16px; margin-bottom: 12px;
+      border: 1px dashed var(--dusty-rose);
+    }
+    .crop-container.show { display: flex; }
+    .crop-box {
+      width: 200px; height: 200px; border-radius: 20px; overflow: hidden;
+      background: #000; position: relative; border: 2px solid var(--emerald);
+      margin-bottom: 10px;
+    }
+    .crop-box video {
+      width: 100%; height: 100%; object-fit: cover; transform-origin: center center;
+    }
+    .sliders-grid { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 11px; }
+    .sliders-grid input[type="range"] { width: 100%; accent-color: var(--emerald); }
+
     .submit-btn {
       width: 100%; padding: 12px; border-radius: 14px; border: none;
-      background: var(--emerald); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; margin-top: 8px;
+      background: var(--emerald); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer;
     }
-    .close-modal { background: none; border: none; color: var(--text-muted); float: left; font-size: 18px; cursor: pointer; }
+    .close-modal { background: none; border: none; color: var(--text-muted); font-size: 18px; cursor: pointer; }
+    #qrContainer { display: flex; justify-content: center; margin: 14px 0; padding: 12px; background: #fff; border-radius: 16px; }
   </style>
 </head>
 <body>
@@ -206,7 +215,7 @@
   <div class="hero-wrapper">
     <nav class="navbar">
       <div class="brand">
-        <div class="brand-icon" onclick="openAdmin()" title="لوحة النشر">🎧</div>
+        <div class="brand-icon" onclick="openAdmin()" title="لوحة التحكم والنشر">🎧</div>
         <div class="brand-info">
           <h1 class="en-font">LAYLA WORLD</h1>
           <span class="en-font">@Layla_world</span>
@@ -214,7 +223,7 @@
       </div>
       <div class="nav-actions">
         <button class="icon-btn" onclick="toggleDark()" title="الوضع الليلي">🌙</button>
-        <a href="https://whatsapp.com/channel/0029Va..." target="_blank" class="join-btn en-font">Join Channel 💬</a>
+        <a href="#" id="headerChannelLink" target="_blank" class="join-btn en-font">Join Channel 💬</a>
       </div>
     </nav>
 
@@ -228,8 +237,7 @@
     </div>
   </div>
 
-  <!-- التصنيفات السبعة -->
-  <div class="categories-bar" id="categoriesBar">
+  <div class="categories-bar">
     <button class="cat-btn active" onclick="selectCategory('الكل', this)">الكل</button>
     <button class="cat-btn" onclick="selectCategory('صباحيّات', this)">صباحيّات ☀️</button>
     <button class="cat-btn" onclick="selectCategory('ديني', this)">ديني 🌙</button>
@@ -239,28 +247,82 @@
     <button class="cat-btn" onclick="selectCategory('منوعات', this)">منوعات ✨</button>
   </div>
 
-  <!-- معرض الستيكرات -->
   <div class="gallery" id="gallery"></div>
 
-  <!-- المشغل العائم بالأسفل -->
   <div class="mini-player" id="miniPlayer">
-    <div class="mini-info" id="miniTitle">جاري التشغيل...</div>
+    <div id="miniTitle" style="font-size:13px; font-weight:700;">جاري التشغيل...</div>
     <button class="mini-ctrl" id="miniPlayBtn" onclick="toggleCurrentAudio()">⏸</button>
   </div>
 
-  <!-- لوحة النشر الخاصة بكِ (تفتح بالضغط على أيقونة السماعة في الأعلى) -->
+  <!-- لوحة التحكم: النشر + ربط القناة -->
   <div class="modal-overlay" id="adminModal">
     <div class="modal-box">
-      <button class="close-modal" onclick="closeAdmin()">✕</button>
-      <h3>نشر ستيكر + صوت جديد</h3>
-      <form id="publishForm">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="color:var(--emerald); font-size:16px;">إدارة LAYLA WORLD</h3>
+        <button class="close-modal" onclick="closeAdmin()">✕</button>
+      </div>
+
+      <div class="modal-tabs">
+        <button class="tab-btn active" onclick="switchTab('publishTab', this)">نشر ستيكر جديد</button>
+        <button class="tab-btn" onclick="switchTab('channelTab', this)">ربط القناة (QR)</button>
+      </div>
+
+      <!-- تبويب 1: النشر مع التكبير والتصغير -->
+      <div id="publishTab">
+        <div class="form-group">
+          <label>كلمة مرور الإدارة</label>
+          <input type="password" id="adminPass" placeholder="أدخلي كلمة المرور (layla2026)" required />
+        </div>
+
+        <div class="source-switch">
+          <button type="button" class="active" id="btnSrcFile" onclick="setSourceMode('file')">📱 فيديو من الهاتف</button>
+          <button type="button" id="btnSrcUrl" onclick="setSourceMode('url')">🔗 رابط سوشيال ميديا</button>
+        </div>
+
+        <div id="fileInputBox" class="form-group">
+          <input type="file" id="videoFileInput" accept="video/*" onchange="previewLocalVideo(this)" />
+        </div>
+
+        <div id="urlInputBox" class="form-group" style="display:none;">
+          <div style="display:flex; gap:6px;">
+            <input type="url" id="socialUrlInput" placeholder="الصقي رابط تيك توك، ريلز، يوتيوب..." />
+            <button type="button" onclick="fetchSocialVideo()" id="fetchBtn" style="padding:0 14px; border-radius:12px; border:none; background:var(--dusty-rose); color:#fff; font-weight:700; cursor:pointer;">جلب</button>
+          </div>
+        </div>
+
+        <!-- معاينة وتكبير/تصغير الفيديو -->
+        <div class="crop-container" id="cropContainer">
+          <div class="crop-box">
+            <video id="previewVideo" loop muted playsinline autoplay></video>
+          </div>
+          <div class="sliders-grid">
+            <div>
+              <label>🔍 تكبير/تصغير: <span id="zoomVal">1.0x</span></label>
+              <input type="range" id="zoomRange" min="1" max="2.5" step="0.1" value="1" oninput="updateTransform()" />
+            </div>
+            <div>
+              <label>⏱️ بداية الثواني: <span id="startVal">0s</span></label>
+              <input type="range" id="startRange" min="0" max="30" step="1" value="0" oninput="updateStartTime()" />
+            </div>
+            <div>
+              <label>↔️ تحريك أفقي</label>
+              <input type="range" id="offsetXRange" min="-1" max="1" step="0.1" value="0" oninput="updateTransform()" />
+            </div>
+            <div>
+              <label>↕️ تحريك عمودي</label>
+              <input type="range" id="offsetYRange" min="-1" max="1" step="0.1" value="0" oninput="updateTransform()" />
+            </div>
+          </div>
+        </div>
+
         <div class="form-group">
           <label>عنوان الستيكر</label>
-          <input type="text" name="title" placeholder="مثال: صباح الورد والياسمين" required />
+          <input type="text" id="stickerTitle" placeholder="مثال: صباح الخير والسعادة" required />
         </div>
+
         <div class="form-group">
           <label>التصنيف</label>
-          <select name="category">
+          <select id="stickerCategory">
             <option value="صباحيّات">صباحيّات</option>
             <option value="ديني">ديني</option>
             <option value="شعر">شعر</option>
@@ -269,20 +331,36 @@
             <option value="منوعات">منوعات</option>
           </select>
         </div>
-        <div class="form-group">
-          <label>ملف الفيديو (سيُحوّل إلى ستيكر متحرك + صوت مستخرج)</label>
-          <input type="file" name="video" accept="video/*" required />
-        </div>
-        <div class="form-group">
-          <label>كلمة مرور الإدارة</label>
-          <input type="password" name="password" placeholder="أدخلي كلمة المرور" required />
-        </div>
+
         <div class="form-group" style="display:flex; align-items:center; gap:8px;">
-          <input type="checkbox" name="publishToChannel" value="true" checked style="width:auto;" />
+          <input type="checkbox" id="publishToChannel" checked style="width:auto;" />
           <label style="margin:0;">إرسال الستيكر المتحرك + الصوت للقناة فوراً</label>
         </div>
-        <button type="submit" class="submit-btn" id="submitBtn">معالجة ونشر الآن 🚀</button>
-      </form>
+
+        <button type="button" class="submit-btn" id="submitBtn" onclick="publishNow()">معالجة ونشر الآن 🚀</button>
+      </div>
+
+      <!-- تبويب 2: ربط القناة -->
+      <div id="channelTab" style="display:none;">
+        <div id="waStatusText" style="text-align:center; font-weight:700; margin-bottom:8px; color:var(--emerald);">جاري فحص الاتصال...</div>
+        <div id="qrContainer"></div>
+
+        <div class="form-group">
+          <label>اختيار القناة المتصلة (أو كتابة JID القناة)</label>
+          <select id="channelsSelect" onchange="document.getElementById('channelJidInput').value = this.value" style="margin-bottom:6px;">
+            <option value="">-- اختر قناة من القائمة --</option>
+          </select>
+          <input type="text" id="channelJidInput" placeholder="120363xxxxxxxxxx@newsletter" />
+        </div>
+
+        <div class="form-group">
+          <label>رابط القناة العام (لزر Join Channel)</label>
+          <input type="url" id="channelLinkInput" placeholder="https://whatsapp.com/channel/..." />
+        </div>
+
+        <button type="button" class="submit-btn" onclick="saveChannelConfig()">حفظ إعدادات القناة ✅</button>
+        <button type="button" onclick="resetWhatsApp()" style="width:100%; margin-top:8px; padding:8px; border-radius:12px; border:1px solid var(--dusty-rose); background:none; color:var(--dusty-rose); font-size:12px; cursor:pointer;">إعادة توليد رمز QR جديد</button>
+      </div>
     </div>
   </div>
 
@@ -292,7 +370,16 @@
     let allStickers = [];
     let currentCategory = 'الكل';
     let currentPlayingId = null;
+    let sourceMode = 'file';
+    let fetchedTempFile = null;
     const audioEl = document.getElementById('globalAudio');
+
+    async function init() {
+      const cfgRes = await fetch('/api/config');
+      const cfg = await cfgRes.json();
+      if (cfg.channelLink) document.getElementById('headerChannelLink').href = cfg.channelLink;
+      loadStickers();
+    }
 
     async function loadStickers() {
       const res = await fetch('/api/stickers');
@@ -331,18 +418,14 @@
           <span class="badge">${item.category}</span>
           <img src="${item.stickerUrl}" class="sticker-img" alt="${item.title}" loading="lazy" />
           <div class="audio-row">
-            <button class="play-btn" onclick="playSticker('${item.id}', '${item.audioUrl}', '${item.title}')">
-              ${isPlaying ? '⏸' : '▶'}
-            </button>
-            <div class="waveform">
-              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-            </div>
+            <button class="play-btn" onclick="playSticker('${item.id}', '${item.audioUrl}', '${item.title}')">${isPlaying ? '⏸' : '▶'}</button>
+            <div class="waveform"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
           </div>
           <div class="card-title">${item.title}</div>
           <div class="card-actions">
             <button class="action-icon" onclick="likeSticker('${item.id}')">🤍 <span>${item.likes || 0}</span></button>
-            <a href="${item.audioUrl}" download="${item.title}.mp3" class="action-icon" title="تحميل الصوت">⬇️ صوت</a>
-            <a href="${item.stickerUrl}" download="${item.title}.webp" class="action-icon" title="تحميل الستيكر">🖼️ ستيكر</a>
+            <a href="${item.audioUrl}" download="${item.title}.mp3" class="action-icon">⬇️ صوت</a>
+            <a href="${item.stickerUrl}" download="${item.title}.webp" class="action-icon">🖼️ ستيكر</a>
           </div>
         `;
         gallery.appendChild(card);
@@ -350,10 +433,7 @@
     }
 
     function playSticker(id, url, title) {
-      if (currentPlayingId === id) {
-        toggleCurrentAudio();
-        return;
-      }
+      if (currentPlayingId === id) return toggleCurrentAudio();
       currentPlayingId = id;
       audioEl.src = url;
       audioEl.play();
@@ -364,13 +444,8 @@
     }
 
     function toggleCurrentAudio() {
-      if (audioEl.paused) {
-        audioEl.play();
-        document.getElementById('miniPlayBtn').textContent = '⏸';
-      } else {
-        audioEl.pause();
-        document.getElementById('miniPlayBtn').textContent = '▶';
-      }
+      if (audioEl.paused) { audioEl.play(); document.getElementById('miniPlayBtn').textContent = '⏸'; }
+      else { audioEl.pause(); document.getElementById('miniPlayBtn').textContent = '▶'; }
       renderGallery();
     }
 
@@ -385,42 +460,186 @@
       if (res.ok) loadStickers();
     }
 
-    function toggleDark() {
-      document.body.classList.toggle('dark');
-    }
-
+    function toggleDark() { document.body.classList.toggle('dark'); }
     function openAdmin() { document.getElementById('adminModal').classList.add('open'); }
     function closeAdmin() { document.getElementById('adminModal').classList.remove('open'); }
 
-    document.getElementById('publishForm').onsubmit = async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById('submitBtn');
-      btn.disabled = true;
-      btn.textContent = 'جاري التحويل والنشر... ⏳';
+    function switchTab(tabId, btn) {
+      document.getElementById('publishTab').style.display = tabId === 'publishTab' ? 'block' : 'none';
+      document.getElementById('channelTab').style.display = tabId === 'channelTab' ? 'block' : 'none';
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (tabId === 'channelTab') loadWaInfo();
+    }
 
-      const formData = new FormData(e.target);
-      if (!formData.has('publishToChannel')) formData.append('publishToChannel', 'false');
+    function setSourceMode(mode) {
+      sourceMode = mode;
+      document.getElementById('btnSrcFile').classList.toggle('active', mode === 'file');
+      document.getElementById('btnSrcUrl').classList.toggle('active', mode === 'url');
+      document.getElementById('fileInputBox').style.display = mode === 'file' ? 'block' : 'none';
+      document.getElementById('urlInputBox').style.display = mode === 'url' ? 'block' : 'none';
+    }
+
+    function previewLocalVideo(input) {
+      if (input.files && input.files[0]) {
+        fetchedTempFile = null;
+        const vid = document.getElementById('previewVideo');
+        vid.src = URL.createObjectURL(input.files[0]);
+        document.getElementById('cropContainer').classList.add('show');
+      }
+    }
+
+    async function fetchSocialVideo() {
+      const url = document.getElementById('socialUrlInput').value.trim();
+      const password = document.getElementById('adminPass').value;
+      if (!url || !password) return alert('يرجى إدخال كلمة المرور والرابط أولاً');
+
+      const btn = document.getElementById('fetchBtn');
+      btn.disabled = true; btn.textContent = '⏳';
+      try {
+        const res = await fetch('/api/fetch-url', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url, password })
+        });
+        const data = await res.json();
+        if (data.success) {
+          fetchedTempFile = data.tempFileName;
+          const vid = document.getElementById('previewVideo');
+          vid.src = data.previewUrl;
+          document.getElementById('cropContainer').classList.add('show');
+        } else {
+          alert(data.error || 'تعذر جلب الفيديو');
+        }
+      } catch (e) {
+        alert('خطأ في الاتصال بالسيرفر');
+      } finally {
+        btn.disabled = false; btn.textContent = 'جلب';
+      }
+    }
+
+    function updateTransform() {
+      const z = document.getElementById('zoomRange').value;
+      const x = document.getElementById('offsetXRange').value * 25;
+      const y = document.getElementById('offsetYRange').value * 25;
+      document.getElementById('zoomVal').textContent = z + 'x';
+      document.getElementById('previewVideo').style.transform = `scale(${z}) translate(${x}%, ${y}%)`;
+    }
+
+    function updateStartTime() {
+      const s = document.getElementById('startRange').value;
+      document.getElementById('startVal').textContent = s + 's';
+      document.getElementById('previewVideo').currentTime = parseFloat(s);
+    }
+
+    async function publishNow() {
+      const password = document.getElementById('adminPass').value;
+      const title = document.getElementById('stickerTitle').value.trim();
+      const category = document.getElementById('stickerCategory').value;
+      const publishToChannel = document.getElementById('publishToChannel').checked;
+      const fileInput = document.getElementById('videoFileInput');
+
+      if (!password) return alert('يرجى إدخال كلمة المرور');
+      if (sourceMode === 'file' && !fileInput.files[0]) return alert('يرجى اختيار فيديو من الهاتف');
+      if (sourceMode === 'url' && !fetchedTempFile) return alert('يرجى الضغط على زر جلب الرابط أولاً');
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true; btn.textContent = 'جاري القص والتحويل والنشر... ⏳';
+
+      const formData = new FormData();
+      formData.append('password', password);
+      formData.append('title', title || 'ستيكر صوتي');
+      formData.append('category', category);
+      formData.append('publishToChannel', publishToChannel ? 'true' : 'false');
+      formData.append('zoom', document.getElementById('zoomRange').value);
+      formData.append('offsetX', document.getElementById('offsetXRange').value);
+      formData.append('offsetY', document.getElementById('offsetYRange').value);
+      formData.append('startTime', document.getElementById('startRange').value);
+
+      if (sourceMode === 'file') formData.append('video', fileInput.files[0]);
+      else formData.append('tempFileName', fetchedTempFile);
 
       try {
         const res = await fetch('/api/publish', { method: 'POST', body: formData });
         const result = await res.json();
         if (result.success) {
-          alert(result.channelSent ? 'تم النشر في القناة والموقع بنجاح!' : 'تم الحفظ في الموقع بنجاح!');
-          e.target.reset();
+          alert(result.channelSent ? 'تم إرسال الستيكر المتحرك + الصوت للقناة والموقع!' : 'تم الحفظ في الموقع بنجاح!');
+          document.getElementById('cropContainer').classList.remove('show');
+          fetchedTempFile = null;
           closeAdmin();
           loadStickers();
         } else {
           alert(result.error || 'حدث خطأ');
         }
-      } catch (err) {
+      } catch (e) {
         alert('تعذر الاتصال بالسيرفر');
       } finally {
-        btn.disabled = false;
-        btn.textContent = 'معالجة ونشر الآن 🚀';
+        btn.disabled = false; btn.textContent = 'معالجة ونشر الآن 🚀';
       }
-    };
+    }
 
-    loadStickers();
+    async function loadWaInfo() {
+      const res = await fetch('/api/wa-info');
+      const info = await res.json();
+      const statusEl = document.getElementById('waStatusText');
+      const qrBox = document.getElementById('qrContainer');
+      qrBox.innerHTML = '';
+
+      if (info.status === 'connected') {
+        statusEl.textContent = '🟢 واتساب متصل وجاهز للنشر في القناة';
+        qrBox.style.display = 'none';
+      } else if (info.qr) {
+        statusEl.textContent = '📷 امسحي الرمز من واتساب (الأجهزة المرتبطة)';
+        qrBox.style.display = 'flex';
+        new QRCode(qrBox, { text: info.qr, width: 180, height: 180 });
+      } else {
+        statusEl.textContent = '⏳ جاري تجهيز اتصال واتساب...';
+        qrBox.style.display = 'none';
+      }
+
+      document.getElementById('channelJidInput').value = info.savedChannelJid || '';
+      document.getElementById('channelLinkInput').value = info.savedChannelLink || '';
+
+      const sel = document.getElementById('channelsSelect');
+      sel.innerHTML = '<option value="">-- اختر قناة من القائمة --</option>';
+      (info.channels || []).forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.id; opt.textContent = c.name;
+        sel.appendChild(opt);
+      });
+    }
+
+    async function saveChannelConfig() {
+      const password = document.getElementById('adminPass').value;
+      if (!password) return alert('أدخلي كلمة مرور الإدارة في التبويب الأول أولاً');
+      const res = await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          password,
+          channelJid: document.getElementById('channelJidInput').value.trim(),
+          channelLink: document.getElementById('channelLinkInput').value.trim()
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        alert('تم حفظ إعدادات القناة بنجاح!');
+        init();
+      } else alert(data.error);
+    }
+
+    async function resetWhatsApp() {
+      const password = document.getElementById('adminPass').value;
+      if (!password) return alert('أدخلي كلمة المرور أولاً');
+      await fetch('/api/wa-reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password })
+      });
+      setTimeout(loadWaInfo, 2000);
+    }
+
+    init();
   </script>
 </body>
 </html>
