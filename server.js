@@ -22,6 +22,7 @@ const execFileAsync = promisify(execFile);
 const app = express();
 const PORT = process.env.PORT || 3000;
 const DEFAULT_TARGET_PHONE = '97339822029';
+const CHANNEL_URL = 'https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C';
 
 const DATA_DIR = process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, 'data');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
@@ -45,7 +46,7 @@ app.use('/temp', express.static(UPLOADS_DIR));
 
 const upload = multer({
   dest: UPLOADS_DIR,
-  limits: { fileSize: 80 * 1024 * 1024 }
+  limits: { fileSize: 100 * 1024 * 1024 }
 });
 
 let sock = null;
@@ -311,7 +312,8 @@ app.get('/api/wa-info', async (req, res) => {
   res.json({
     status: waStatus,
     qr: currentQR,
-    phone: connectedPhone
+    phone: connectedPhone,
+    channelUrl: CHANNEL_URL
   });
 });
 
@@ -381,6 +383,40 @@ app.post('/api/like/:id', (req, res) => {
   res.json({ success: true, likes: item.likes });
 });
 
+app.post('/api/view/:id', (req, res) => {
+  const db = readDB();
+  const item = db.find((s) => s.id === req.params.id);
+  if (!item) return res.status(404).json({ error: 'غير موجود' });
+  item.views = (item.views || 0) + 1;
+  writeDB(db);
+  res.json({ success: true, views: item.views });
+});
+
+app.post('/api/delete/:id', (req, res) => {
+  const { password } = req.body;
+  if (password !== ADMIN_PASSWORD) {
+    return res.status(401).json({ error: 'كلمة مرور الإدارة غير صحيحة' });
+  }
+  const db = readDB();
+  const index = db.findIndex((s) => s.id === req.params.id);
+  if (index === -1) return res.status(404).json({ error: 'الستيكر غير موجود' });
+
+  const [removed] = db.splice(index, 1);
+  writeDB(db);
+
+  [
+    path.join(STICKERS_DIR, `${removed.id}.webp`),
+    path.join(AUDIO_DIR, `${removed.id}.ogg`),
+    path.join(AUDIO_DIR, `${removed.id}.m4a`)
+  ].forEach((filePath) => {
+    try {
+      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+    } catch {}
+  });
+
+  res.json({ success: true });
+});
+
 app.post('/api/publish', upload.single('video'), async (req, res) => {
   try {
     const {
@@ -419,7 +455,7 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     const end = Math.max(start + 0.5, parseFloat(endTime) || 10);
     const spd = Math.min(Math.max(parseFloat(speed) || 1, 0.5), 2.5);
     const rawDuration = end - start;
-    const finalDuration = Math.min(rawDuration / spd, 30);
+    const finalDuration = Math.min(rawDuration / spd, 40);
 
     const cx = Math.max(0, Math.min(0.95, parseFloat(cropX) || 0));
     const cy = Math.max(0, Math.min(0.95, parseFloat(cropY) || 0));
@@ -437,7 +473,11 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     let targetFps = 15;
     let targetQuality = 62;
     let targetSize = 512;
-    if (finalDuration > 20) {
+    if (finalDuration > 30) {
+      targetFps = 6;
+      targetQuality = 34;
+      targetSize = 320;
+    } else if (finalDuration > 20) {
       targetFps = 8;
       targetQuality = 40;
       targetSize = 384;
@@ -517,6 +557,7 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
       audioUrl: `/audio/${m4aFilename}`,
       duration: Math.max(1, Math.ceil(finalDuration)),
       likes: 0,
+      views: 0,
       createdAt: new Date().toISOString()
     };
 
