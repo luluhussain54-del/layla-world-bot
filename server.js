@@ -55,7 +55,7 @@ app.use('/temp', express.static(UPLOADS_DIR));
 
 const upload = multer({
   dest: UPLOADS_DIR,
-  limits: { fileSize: 60 * 1024 * 1024 }
+  limits: { fileSize: 80 * 1024 * 1024 }
 });
 
 let sock = null;
@@ -138,7 +138,7 @@ async function addStickerExif(webpPath, packName = 'LAYLA WORLD', author = '@Lay
   await img.save(webpPath);
 }
 
-async function sendNativeAudioSticker(sockInstance, targetJid, webpPath, oggPath, durationSec = 4) {
+async function sendNativeAudioSticker(sockInstance, targetJid, webpPath, oggPath, durationSec = 5) {
   const cleanTarget = jidNormalizedUser(targetJid);
   const myCleanJid = jidNormalizedUser(sockInstance.user.id);
 
@@ -178,12 +178,14 @@ async function sendNativeAudioSticker(sockInstance, targetJid, webpPath, oggPath
     } catch {}
   }
 
+  const finalSeconds = Math.max(1, Math.ceil(durationSec));
+
   const cleanAudioMsg = {
     url: audioMsg.url,
     mimetype: 'audio/ogg; codecs=opus',
     fileSha256: audioMsg.fileSha256,
     fileLength: audioMsg.fileLength,
-    seconds: Math.max(1, Math.round(durationSec)),
+    seconds: finalSeconds,
     mediaKey: audioMsg.mediaKey,
     fileEncSha256: audioMsg.fileEncSha256,
     directPath: audioMsg.directPath,
@@ -293,7 +295,7 @@ async function connectToWhatsApp() {
           const oPath = path.join(AUDIO_DIR, `${targetItem.id}.ogg`);
           if (fs.existsSync(sPath) && fs.existsSync(oPath)) {
             try {
-              await sendNativeAudioSticker(sock, replyJid, sPath, oPath, targetItem.duration || 4);
+              await sendNativeAudioSticker(sock, replyJid, sPath, oPath, targetItem.duration || 5);
             } catch (e) {
               await sock.sendMessage(replyJid, { text: '⚠️ ' + e.message }, { quoted: msg });
             }
@@ -430,6 +432,7 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
       startTime, endTime, speed,
       cropX, cropY, cropW, cropH,
       overlayText, textColor, textX, textY,
+      showWatermark, watermarkText,
       tempFileName, socialUrl
     } = req.body;
 
@@ -457,10 +460,10 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     }
 
     const start = Math.max(0, parseFloat(startTime) || 0);
-    const end = Math.max(start + 0.5, parseFloat(endTime) || 7);
+    const end = Math.max(start + 0.5, parseFloat(endTime) || 10);
     const spd = Math.min(Math.max(parseFloat(speed) || 1, 0.5), 2.5);
     const rawDuration = end - start;
-    const finalDuration = Math.min(rawDuration / spd, 8);
+    const finalDuration = Math.min(rawDuration / spd, 30);
 
     const cx = Math.max(0, Math.min(0.95, parseFloat(cropX) || 0));
     const cy = Math.max(0, Math.min(0.95, parseFloat(cropY) || 0));
@@ -475,7 +478,33 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     const oggPath = path.join(AUDIO_DIR, oggFilename);
     const m4aPath = path.join(AUDIO_DIR, m4aFilename);
 
-    let vf = `crop=iw*${cw}:ih*${ch}:iw*${cx}:ih*${cy},setpts=${(1 / spd).toFixed(4)}*PTS,scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,fps=15`;
+    // ضبط معدل الإطارات والجودة تلقائياً حسب الطول حتى 30 ثانية لضمان قبول واتساب للملف كاملاً
+    let targetFps = 15;
+    let targetQuality = 62;
+    let targetSize = 512;
+    if (finalDuration > 20) {
+      targetFps = 8;
+      targetQuality = 40;
+      targetSize = 384;
+    } else if (finalDuration > 12) {
+      targetFps = 10;
+      targetQuality = 48;
+      targetSize = 448;
+    } else if (finalDuration > 7) {
+      targetFps = 12;
+      targetQuality = 55;
+      targetSize = 512;
+    }
+
+    let vf = `crop=iw*${cw}:ih*${ch}:iw*${cx}:ih*${cy},setpts=${(1 / spd).toFixed(4)}*PTS,scale=${targetSize}:${targetSize}:force_original_aspect_ratio=decrease,pad=${targetSize}:${targetSize}:(ow-iw)/2:(oh-ih)/2:color=0x00000000,fps=${targetFps}`;
+
+    // إضافة علامة مائية باسم القناة في أسفل يمين الستيكر مثل الصورة
+    const wmEnabled = showWatermark !== 'false';
+    if (wmEnabled) {
+      const wmLabel = (watermarkText || '@Layla_world').trim().replace(/[:'\\]/g, '');
+      const wmFontSize = Math.max(16, Math.round(targetSize * 0.042));
+      vf += `,drawtext=text='${wmLabel}':fontcolor=white@0.92:fontsize=${wmFontSize}:box=1:boxcolor=black@0.45:boxborderw=6:x=w-text_w-14:y=h-text_h-14`;
+    }
 
     if (overlayText && overlayText.trim()) {
       const colorMap = { white: 'white', yellow: '#FACC15', red: '#EF4444', green: '#10B981' };
@@ -483,26 +512,28 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
       const tx = Math.max(0.05, Math.min(0.95, parseFloat(textX) || 0.5));
       const ty = Math.max(0.05, Math.min(0.95, parseFloat(textY) || 0.82));
       const safeText = overlayText.trim().replace(/[:'\\]/g, ' ');
-      vf += `,drawtext=text='${safeText}':fontcolor=${fontColor}:fontsize=32:borderw=2:bordercolor=black:x=(w*${tx})-(text_w/2):y=(h*${ty})-(text_h/2)`;
+      const textFontSize = Math.max(22, Math.round(targetSize * 0.062));
+      vf += `,drawtext=text='${safeText}':fontcolor=${fontColor}:fontsize=${textFontSize}:borderw=2:bordercolor=black:x=(w*${tx})-(text_w/2):y=(h*${ty})-(text_h/2)`;
     }
 
     await execFileAsync('ffmpeg', [
       '-y', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath,
       '-t', String(finalDuration), '-vf', vf, '-vcodec', 'libwebp', '-lossless', '0',
-      '-compression_level', '4', '-q:v', '65', '-loop', '0', '-preset', 'default', '-an', stickerPath
+      '-compression_level', '4', '-q:v', String(targetQuality), '-loop', '0', '-preset', 'default', '-an', stickerPath
     ]);
 
     await addStickerExif(stickerPath);
 
     await execFileAsync('ffmpeg', [
       '-y', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath,
-      '-t', String(finalDuration), '-vn', '-af', `atempo=${spd}`, '-c:a', 'libopus',
+      '-vn', '-af', `atempo=${spd},apad=pad_dur=0.25`,
+      '-t', String(finalDuration + 0.25), '-c:a', 'libopus',
       '-ac', '1', '-b:a', '32k', '-ar', '48000', oggPath
     ]);
 
     await execFileAsync('ffmpeg', [
       '-y', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath,
-      '-t', String(finalDuration), '-vn', '-af', `atempo=${spd}`, '-c:a', 'aac',
+      '-vn', '-af', `atempo=${spd}`, '-t', String(finalDuration), '-c:a', 'aac',
       '-b:a', '96k', m4aPath
     ]);
 
@@ -514,7 +545,7 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
       category: (category || 'منوعات').trim(),
       stickerUrl: `/stickers/${stickerFilename}`,
       audioUrl: `/audio/${m4aFilename}`,
-      duration: Math.max(1, Math.round(finalDuration)),
+      duration: Math.max(1, Math.ceil(finalDuration)),
       likes: 0,
       createdAt: new Date().toISOString()
     };
@@ -533,7 +564,7 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
         try {
           await sendNativeAudioSticker(sock, receiverJid, stickerPath, oggPath, item.duration);
           channelSent = true;
-          channelNote = `\nتم إرسال الستيكر الصوتي الأصلي مباشرة إلى ${targetPhone}!`;
+          channelNote = `\nتم إرسال الستيكر الصوتي الأصلي (${item.duration}ث) مباشرة إلى ${targetPhone}!`;
         } catch (sendErr) {
           channelNote = `\n${sendErr.message}`;
         }
