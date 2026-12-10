@@ -1,14 +1,426 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Layla world</title>
-<style>*{box-sizing:border-box;font-family:system-ui}body{margin:0;background:#0d1017;color:#fff;padding:14px}.wrap{max-width:700px;margin:auto}h1{text-align:center;color:#ff5f9e}.card{background:#161b26;border:1px solid #252c3d;border-radius:16px;padding:14px;margin-bottom:14px}input,select,button{width:100%;padding:11px;margin-top:8px;border-radius:10px;border:1px solid #2e344e;background:#0f131c;color:#fff}button{background:linear-gradient(90deg,#ec4899,#8b5cf6);border:none;font-weight:bold;cursor:pointer}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.item{background:#161b26;border-radius:14px;padding:8px;text-align:center}video{width:100%;border-radius:10px;aspect-ratio:1/1;background:#000}.wa{display:block;background:#16a34a;color:#fff;text-decoration:none;padding:9px;border-radius:9px;margin-top:6px;font-weight:bold;font-size:13px}</style></head>
-<body><div class="wrap"><h1>✨ Layla world ✨</h1>
-<div id="adm" class="card" style="display:none"><div id="st" style="color:#4ade80;text-align:center;font-weight:bold">جاري الاتصال...</div><div id="pb"><input id="ph" placeholder="9733xxxxxxx"><button onclick="pair()">ربط برقم الهاتف</button><p id="pc"></p></div><input id="ch" placeholder="رابط قناة واتساب"><button onclick="saveCh()">حفظ القناة</button><hr style="border-color:#252c3d"><input id="url" placeholder="رابط فيديو..."><input type="file" id="fil" accept="video/*"><select id="cat"><option>ضحك وكوميديا</option><option>رياكشنات</option><option>حب ومشاعر</option><option>ترند</option></select><input id="txt" placeholder="نص اختياري"><label style="display:flex;gap:8px;margin-top:8px"><input type="checkbox" id="post" style="width:auto"> نشر في القناة</label><button id="btn" onclick="pub()">تجهيز الستيكر 🚀</button><p id="msg"></p></div>
-<div id="gal" class="grid"></div></div>
-<script>
-const isAdm=location.pathname.includes('/admin');
-if(isAdm){document.getElementById('adm').style.display='block';setInterval(async()=>{const r=await fetch('/status').then(x=>x.json()).catch(()=>({}));document.getElementById('st').innerText=r.status||'';document.getElementById('pb').style.display=r.connected?'none':'block';},3000);}
-async function pair(){const r=await fetch('/pair?phone='+document.getElementById('ph').value).then(x=>x.json());document.getElementById('pc').innerText=r.code||r.error;}
-async function saveCh(){const r=await fetch('/api/update-channel-link',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({link:document.getElementById('ch').value})}).then(x=>x.json());alert(r.success?'تم الحفظ':r.error);}
-async function pub(){const b=document.getElementById('btn'),m=document.getElementById('msg'),u=document.getElementById('url').value,f=document.getElementById('fil').files[0];b.disabled=true;m.innerText='⏳ جاري التجهيز...';let v='';if(f)v=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f);});const res=await fetch('/api/publish-sticker',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u,videoBase64:v,overlayText:document.getElementById('txt').value,category:document.getElementById('cat').value,autoPostChannel:document.getElementById('post').checked})}).then(x=>x.json());b.disabled=false;m.innerHTML=res.success?`✅ جاهز! <a href="/download/${res.file}" style="color:#4ade80">تحميل</a>`:'❌ '+res.error;load();}
-async function load(){const l=await fetch('/api/stickers').then(x=>x.json()).catch(()=>[]);document.getElementById('gal').innerHTML=l.map(s=>`<div class="item"><video src="/output/${s.file}" controls playsinline></video><div style="font-size:13px;margin:5px 0">${s.title}</div><a class="wa" href="/download/${s.file}">خده على واتساب</a></div>`).join('')||'<p style="grid-column:1/-1;text-align:center;color:#94a3b8">لا توجد ستيكرات بعد</p>';}
-load();
-</script></body></html>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LAYLA WORLD • Audio Stickers</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: #FAF8F6;
+      --card-bg: #FFFFFF;
+      --text-main: #1F2937;
+      --text-muted: #6B7280;
+      --emerald: #065F46;
+      --emerald-hover: #047857;
+      --dusty-rose: #C88A8E;
+      --dusty-rose-light: rgba(200, 138, 142, 0.14);
+      --border-color: #EFEAE6;
+      --hero-bg: linear-gradient(135deg, #EAD3D5 0%, #F5E8E9 100%);
+    }
+
+    body.dark {
+      --bg-color: #121414;
+      --card-bg: #1C2020;
+      --text-main: #F3F4F6;
+      --text-muted: #9CA3AF;
+      --emerald: #10B981;
+      --emerald-hover: #059669;
+      --dusty-rose: #D49A9E;
+      --dusty-rose-light: rgba(212, 154, 158, 0.15);
+      --border-color: #2A3030;
+      --hero-bg: linear-gradient(135deg, #2B2122 0%, #1F191A 100%);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+    body { background: var(--bg-color); color: var(--text-main); padding-bottom: 90px; transition: 0.3s; }
+    .en-font { font-family: 'Plus Jakarta Sans', sans-serif; }
+
+    /* Header & Hero */
+    .hero-wrapper {
+      background: var(--hero-bg);
+      padding: 16px 20px 28px;
+      border-bottom-left-radius: 28px;
+      border-bottom-right-radius: 28px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+    }
+    .navbar {
+      max-width: 900px;
+      margin: 0 auto 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: var(--card-bg); color: var(--dusty-rose);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      cursor: pointer;
+    }
+    .brand-info h1 { font-size: 16px; font-weight: 800; letter-spacing: 0.5px; }
+    .brand-info span { font-size: 12px; color: var(--text-muted); display: block; direction: ltr; text-align: right; }
+
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 50%; border: none;
+      background: var(--card-bg); color: var(--text-main);
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      font-size: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .join-btn {
+      background: var(--emerald); color: #fff; text-decoration: none;
+      padding: 9px 16px; border-radius: 20px; font-size: 13px; font-weight: 700;
+      display: flex; align-items: center; gap: 6px; transition: 0.2s;
+    }
+    .join-btn:hover { background: var(--emerald-hover); }
+
+    .hero-center { text-align: center; max-width: 600px; margin: 0 auto; }
+    .hero-center h2 { font-size: 24px; font-weight: 800; letter-spacing: 1px; margin-bottom: 4px; }
+    .hero-center p { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; }
+
+    .search-box {
+      position: relative; max-width: 480px; margin: 0 auto;
+    }
+    .search-box input {
+      width: 100%; padding: 12px 42px 12px 16px; border-radius: 25px;
+      border: 1px solid var(--border-color); background: var(--card-bg);
+      color: var(--text-main); font-size: 14px; outline: none;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+    }
+    .search-box span { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+
+    /* Sticky Categories */
+    .categories-bar {
+      position: sticky; top: 0; z-index: 10;
+      background: var(--bg-color); padding: 14px 16px;
+      display: flex; gap: 8px; overflow-x: auto;
+      max-width: 900px; margin: 0 auto;
+      scrollbar-width: none;
+    }
+    .categories-bar::-webkit-scrollbar { display: none; }
+    .cat-btn {
+      padding: 8px 16px; border-radius: 20px; border: 1px solid var(--border-color);
+      background: var(--card-bg); color: var(--text-main);
+      font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; transition: 0.2s;
+    }
+    .cat-btn.active {
+      background: var(--emerald); color: #fff; border-color: var(--emerald);
+    }
+
+    /* Gallery Grid */
+    .gallery {
+      max-width: 900px; margin: 8px auto; padding: 0 16px;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 14px;
+    }
+    .card {
+      background: var(--card-bg); border: 1px solid var(--border-color);
+      border-radius: 20px; padding: 12px; position: relative;
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.02); transition: transform 0.2s;
+    }
+    .card:hover { transform: translateY(-3px); }
+    .badge {
+      position: absolute; top: 10px; right: 10px;
+      background: var(--dusty-rose-light); color: var(--dusty-rose);
+      font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 12px;
+    }
+    .sticker-img {
+      width: 110px; height: 110px; object-fit: contain; margin: 20px 0 10px;
+    }
+    .audio-row {
+      width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px;
+    }
+    .play-btn {
+      width: 34px; height: 34px; border-radius: 50%; border: none;
+      background: var(--dusty-rose); color: #fff; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0;
+    }
+    .waveform {
+      display: flex; align-items: center; gap: 2px; height: 20px; flex: 1; justify-content: center;
+    }
+    .waveform span {
+      width: 3px; height: 8px; background: var(--border-color); border-radius: 2px; transition: 0.2s;
+    }
+    .card.playing .waveform span {
+      background: var(--emerald); animation: wave 0.8s infinite ease-in-out alternate;
+    }
+    .card.playing .waveform span:nth-child(2n) { animation-delay: 0.2s; }
+    .card.playing .waveform span:nth-child(3n) { animation-delay: 0.4s; }
+    @keyframes wave { from { height: 5px; } to { height: 18px; } }
+
+    .card-title { font-size: 13px; font-weight: 700; margin-bottom: 10px; color: var(--text-main); }
+    .card-actions {
+      width: 100%; display: flex; justify-content: space-between; align-items: center;
+      border-top: 1px solid var(--border-color); padding-top: 8px; font-size: 12px; color: var(--text-muted);
+    }
+    .action-icon {
+      background: none; border: none; color: var(--text-muted); cursor: pointer;
+      display: flex; align-items: center; gap: 4px; font-size: 12px; text-decoration: none;
+    }
+    .action-icon:hover { color: var(--dusty-rose); }
+
+    /* Floating Mini Player */
+    .mini-player {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      width: calc(100% - 32px); max-width: 600px;
+      background: var(--dusty-rose); color: #fff;
+      padding: 10px 16px; border-radius: 24px;
+      display: none; align-items: center; justify-content: space-between; gap: 12px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.18); z-index: 50;
+    }
+    .mini-player.active { display: flex; }
+    .mini-info { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mini-ctrl {
+      width: 36px; height: 36px; border-radius: 50%; border: none;
+      background: var(--emerald); color: #fff; font-weight: bold; cursor: pointer; flex-shrink: 0;
+    }
+
+    /* Admin Modal */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      background: var(--card-bg); padding: 22px; border-radius: 24px;
+      width: 100%; max-width: 420px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+    .modal-box h3 { margin-bottom: 14px; font-size: 18px; color: var(--emerald); }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+    .form-group input, .form-group select {
+      width: 100%; padding: 10px; border-radius: 12px; border: 1px solid var(--border-color);
+      background: var(--bg-color); color: var(--text-main); font-size: 13px;
+    }
+    .submit-btn {
+      width: 100%; padding: 12px; border-radius: 14px; border: none;
+      background: var(--emerald); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; margin-top: 8px;
+    }
+    .close-modal { background: none; border: none; color: var(--text-muted); float: left; font-size: 18px; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <div class="hero-wrapper">
+    <nav class="navbar">
+      <div class="brand">
+        <div class="brand-icon" onclick="openAdmin()" title="لوحة النشر">🎧</div>
+        <div class="brand-info">
+          <h1 class="en-font">LAYLA WORLD</h1>
+          <span class="en-font">@Layla_world</span>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <button class="icon-btn" onclick="toggleDark()" title="الوضع الليلي">🌙</button>
+        <a href="https://whatsapp.com/channel/0029Va..." target="_blank" class="join-btn en-font">Join Channel 💬</a>
+      </div>
+    </nav>
+
+    <div class="hero-center">
+      <h2 class="en-font">LAYLA WORLD</h2>
+      <p class="en-font">Audio Stickers • WhatsApp</p>
+      <div class="search-box">
+        <span>🔍</span>
+        <input type="text" id="searchInput" placeholder="ابحث عن ستيكر صوتي..." oninput="renderGallery()" />
+      </div>
+    </div>
+  </div>
+
+  <!-- التصنيفات السبعة -->
+  <div class="categories-bar" id="categoriesBar">
+    <button class="cat-btn active" onclick="selectCategory('الكل', this)">الكل</button>
+    <button class="cat-btn" onclick="selectCategory('صباحيّات', this)">صباحيّات ☀️</button>
+    <button class="cat-btn" onclick="selectCategory('ديني', this)">ديني 🌙</button>
+    <button class="cat-btn" onclick="selectCategory('شعر', this)">شعر 📜</button>
+    <button class="cat-btn" onclick="selectCategory('مسلسلات', this)">مسلسلات 🎬</button>
+    <button class="cat-btn" onclick="selectCategory('مضحك', this)">مضحك 😂</button>
+    <button class="cat-btn" onclick="selectCategory('منوعات', this)">منوعات ✨</button>
+  </div>
+
+  <!-- معرض الستيكرات -->
+  <div class="gallery" id="gallery"></div>
+
+  <!-- المشغل العائم بالأسفل -->
+  <div class="mini-player" id="miniPlayer">
+    <div class="mini-info" id="miniTitle">جاري التشغيل...</div>
+    <button class="mini-ctrl" id="miniPlayBtn" onclick="toggleCurrentAudio()">⏸</button>
+  </div>
+
+  <!-- لوحة النشر الخاصة بكِ (تفتح بالضغط على أيقونة السماعة في الأعلى) -->
+  <div class="modal-overlay" id="adminModal">
+    <div class="modal-box">
+      <button class="close-modal" onclick="closeAdmin()">✕</button>
+      <h3>نشر ستيكر + صوت جديد</h3>
+      <form id="publishForm">
+        <div class="form-group">
+          <label>عنوان الستيكر</label>
+          <input type="text" name="title" placeholder="مثال: صباح الورد والياسمين" required />
+        </div>
+        <div class="form-group">
+          <label>التصنيف</label>
+          <select name="category">
+            <option value="صباحيّات">صباحيّات</option>
+            <option value="ديني">ديني</option>
+            <option value="شعر">شعر</option>
+            <option value="مسلسلات">مسلسلات</option>
+            <option value="مضحك">مضحك</option>
+            <option value="منوعات">منوعات</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>ملف الفيديو (سيُحوّل إلى ستيكر متحرك + صوت مستخرج)</label>
+          <input type="file" name="video" accept="video/*" required />
+        </div>
+        <div class="form-group">
+          <label>كلمة مرور الإدارة</label>
+          <input type="password" name="password" placeholder="أدخلي كلمة المرور" required />
+        </div>
+        <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+          <input type="checkbox" name="publishToChannel" value="true" checked style="width:auto;" />
+          <label style="margin:0;">إرسال الستيكر المتحرك + الصوت للقناة فوراً</label>
+        </div>
+        <button type="submit" class="submit-btn" id="submitBtn">معالجة ونشر الآن 🚀</button>
+      </form>
+    </div>
+  </div>
+
+  <audio id="globalAudio"></audio>
+
+  <script>
+    let allStickers = [];
+    let currentCategory = 'الكل';
+    let currentPlayingId = null;
+    const audioEl = document.getElementById('globalAudio');
+
+    async function loadStickers() {
+      const res = await fetch('/api/stickers');
+      allStickers = await res.json();
+      renderGallery();
+    }
+
+    function selectCategory(cat, btn) {
+      currentCategory = cat;
+      document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderGallery();
+    }
+
+    function renderGallery() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const gallery = document.getElementById('gallery');
+      gallery.innerHTML = '';
+
+      const filtered = allStickers.filter(item => {
+        const matchCat = currentCategory === 'الكل' || item.category === currentCategory;
+        const matchText = item.title.toLowerCase().includes(q);
+        return matchCat && matchText;
+      });
+
+      if (filtered.length === 0) {
+        gallery.innerHTML = '<p style="grid-column:1/-1; text-align:center; color:var(--text-muted); padding:30px;">لا توجد ستيكرات في هذا القسم حالياً.</p>';
+        return;
+      }
+
+      filtered.forEach(item => {
+        const isPlaying = currentPlayingId === item.id && !audioEl.paused;
+        const card = document.createElement('div');
+        card.className = `card ${isPlaying ? 'playing' : ''}`;
+        card.innerHTML = `
+          <span class="badge">${item.category}</span>
+          <img src="${item.stickerUrl}" class="sticker-img" alt="${item.title}" loading="lazy" />
+          <div class="audio-row">
+            <button class="play-btn" onclick="playSticker('${item.id}', '${item.audioUrl}', '${item.title}')">
+              ${isPlaying ? '⏸' : '▶'}
+            </button>
+            <div class="waveform">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+          <div class="card-title">${item.title}</div>
+          <div class="card-actions">
+            <button class="action-icon" onclick="likeSticker('${item.id}')">🤍 <span>${item.likes || 0}</span></button>
+            <a href="${item.audioUrl}" download="${item.title}.mp3" class="action-icon" title="تحميل الصوت">⬇️ صوت</a>
+            <a href="${item.stickerUrl}" download="${item.title}.webp" class="action-icon" title="تحميل الستيكر">🖼️ ستيكر</a>
+          </div>
+        `;
+        gallery.appendChild(card);
+      });
+    }
+
+    function playSticker(id, url, title) {
+      if (currentPlayingId === id) {
+        toggleCurrentAudio();
+        return;
+      }
+      currentPlayingId = id;
+      audioEl.src = url;
+      audioEl.play();
+      document.getElementById('miniTitle').textContent = 'جاري التشغيل: ' + title;
+      document.getElementById('miniPlayBtn').textContent = '⏸';
+      document.getElementById('miniPlayer').classList.add('active');
+      renderGallery();
+    }
+
+    function toggleCurrentAudio() {
+      if (audioEl.paused) {
+        audioEl.play();
+        document.getElementById('miniPlayBtn').textContent = '⏸';
+      } else {
+        audioEl.pause();
+        document.getElementById('miniPlayBtn').textContent = '▶';
+      }
+      renderGallery();
+    }
+
+    audioEl.onended = () => {
+      currentPlayingId = null;
+      document.getElementById('miniPlayer').classList.remove('active');
+      renderGallery();
+    };
+
+    async function likeSticker(id) {
+      const res = await fetch(`/api/like/${id}`, { method: 'POST' });
+      if (res.ok) loadStickers();
+    }
+
+    function toggleDark() {
+      document.body.classList.toggle('dark');
+    }
+
+    function openAdmin() { document.getElementById('adminModal').classList.add('open'); }
+    function closeAdmin() { document.getElementById('adminModal').classList.remove('open'); }
+
+    document.getElementById('publishForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'جاري التحويل والنشر... ⏳';
+
+      const formData = new FormData(e.target);
+      if (!formData.has('publishToChannel')) formData.append('publishToChannel', 'false');
+
+      try {
+        const res = await fetch('/api/publish', { method: 'POST', body: formData });
+        const result = await res.json();
+        if (result.success) {
+          alert(result.channelSent ? 'تم النشر في القناة والموقع بنجاح!' : 'تم الحفظ في الموقع بنجاح!');
+          e.target.reset();
+          closeAdmin();
+          loadStickers();
+        } else {
+          alert(result.error || 'حدث خطأ');
+        }
+      } catch (err) {
+        alert('تعذر الاتصال بالسيرفر');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'معالجة ونشر الآن 🚀';
+      }
+    };
+
+    loadStickers();
+  </script>
+</body>
+</html>
