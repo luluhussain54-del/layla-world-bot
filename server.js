@@ -29,22 +29,12 @@ const STICKERS_DIR = path.join(DATA_DIR, 'stickers');
 const AUDIO_DIR = path.join(DATA_DIR, 'audio');
 const AUTH_DIR = path.join(DATA_DIR, 'wa_auth');
 const DB_FILE = path.join(DATA_DIR, 'stickers.json');
-const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
 
 [DATA_DIR, UPLOADS_DIR, STICKERS_DIR, AUDIO_DIR, AUTH_DIR].forEach((dir) => {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 });
 
 if (!fs.existsSync(DB_FILE)) fs.writeFileSync(DB_FILE, JSON.stringify([], null, 2));
-if (!fs.existsSync(CONFIG_FILE)) {
-  fs.writeFileSync(
-    CONFIG_FILE,
-    JSON.stringify({
-      channelLink: 'https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C',
-      channelJid: ''
-    }, null, 2)
-  );
-}
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -75,21 +65,6 @@ function readDB() {
 
 function writeDB(data) {
   fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2));
-}
-
-function readConfig() {
-  try {
-    return JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
-  } catch {
-    return {
-      channelLink: 'https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C',
-      channelJid: ''
-    };
-  }
-}
-
-function writeConfig(data) {
-  fs.writeFileSync(CONFIG_FILE, JSON.stringify(data, null, 2));
 }
 
 function computeSidecar(encryptedFileBuffer, mediaKeyBuffer, mediaTypeLabel) {
@@ -141,11 +116,10 @@ async function addStickerExif(webpPath, packName = 'LAYLA WORLD', author = '@Lay
 async function sendNativeAudioSticker(sockInstance, targetJid, webpPath, oggPath, durationSec = 5) {
   const cleanTarget = jidNormalizedUser(targetJid);
   const myCleanJid = jidNormalizedUser(sockInstance.user.id);
-  const isNewsletter = cleanTarget.endsWith('@newsletter');
 
   let verifiedJid = cleanTarget;
   try {
-    if (!cleanTarget.endsWith('@lid') && !isNewsletter) {
+    if (!cleanTarget.endsWith('@lid')) {
       const [result] = await sockInstance.onWhatsApp(cleanTarget.split('@')[0]);
       if (result?.exists && result?.jid) {
         verifiedJid = result.jid;
@@ -167,6 +141,7 @@ async function sendNativeAudioSticker(sockInstance, targetJid, webpPath, oggPath
   const stickerMsg = stickerMedia.stickerMessage;
   const audioMsg = audioMedia.audioMessage;
   const nowSec = Math.floor(Date.now() / 1000);
+  const finalSeconds = Math.max(1, Math.ceil(durationSec));
 
   let sidecarBuf = audioMsg.streamingSidecar;
   if (!sidecarBuf || sidecarBuf.length === 0) {
@@ -178,8 +153,6 @@ async function sendNativeAudioSticker(sockInstance, targetJid, webpPath, oggPath
       }
     } catch {}
   }
-
-  const finalSeconds = Math.max(1, Math.ceil(durationSec));
 
   const cleanAudioMsg = {
     url: audioMsg.url,
@@ -302,41 +275,6 @@ async function connectToWhatsApp() {
             }
           }
         }
-
-        if (text === 'قناة' || text === 'قناه') {
-          const db = readDB();
-          if (!db.length) {
-            await sock.sendMessage(replyJid, { text: 'لا توجد ستيكرات محفوظة للتجربة.' }, { quoted: msg });
-            continue;
-          }
-          const cfg = readConfig();
-          let newsletterJid = cfg.channelJid;
-
-          if (!newsletterJid) {
-            try {
-              const inviteCode = (cfg.channelLink || '').split('/').pop().trim();
-              const meta = await sock.newsletterMetadata('invite', inviteCode);
-              if (meta?.id) {
-                newsletterJid = meta.id;
-                cfg.channelJid = meta.id;
-                writeConfig(cfg);
-              }
-            } catch (err) {
-              await sock.sendMessage(replyJid, { text: '⚠️ تعذر جلب معرّف القناة: ' + err.message }, { quoted: msg });
-              continue;
-            }
-          }
-
-          const targetItem = db[db.length - 1];
-          const sPath = path.join(STICKERS_DIR, `${targetItem.id}.webp`);
-          const oPath = path.join(AUDIO_DIR, `${targetItem.id}.ogg`);
-          try {
-            await sendNativeAudioSticker(sock, newsletterJid, sPath, oPath, targetItem.duration || 5);
-            await sock.sendMessage(replyJid, { text: `✅ تم الإرسال التجريبي للقناة (${newsletterJid})، افتحي القناة وتحققي من الصوت!` }, { quoted: msg });
-          } catch (e) {
-            await sock.sendMessage(replyJid, { text: '⚠️ فشل الإرسال للقناة: ' + e.message }, { quoted: msg });
-          }
-        }
       }
     });
 
@@ -369,29 +307,11 @@ async function connectToWhatsApp() {
 
 connectToWhatsApp();
 
-app.get('/api/config', (req, res) => {
-  res.json(readConfig());
-});
-
-app.post('/api/config', (req, res) => {
-  const { password, channelJid, channelLink } = req.body;
-  if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
-  const cfg = readConfig();
-  if (channelJid !== undefined) cfg.channelJid = channelJid;
-  if (channelLink !== undefined) cfg.channelLink = channelLink;
-  writeConfig(cfg);
-  res.json({ success: true });
-});
-
 app.get('/api/wa-info', async (req, res) => {
-  const cfg = readConfig();
   res.json({
     status: waStatus,
     qr: currentQR,
-    phone: connectedPhone,
-    savedChannelJid: cfg.channelJid || '',
-    savedChannelLink: cfg.channelLink || 'https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C',
-    channels: []
+    phone: connectedPhone
   });
 });
 
@@ -531,13 +451,19 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
       targetSize = 512;
     }
 
-    let vf = `crop=iw*${cw}:ih*${ch}:iw*${cx}:ih*${cy},setpts=${(1 / spd).toFixed(4)}*PTS,scale=${targetSize}:${targetSize}:force_original_aspect_ratio=decrease,pad=${targetSize}:${targetSize}:(ow-iw)/2:(oh-ih)/2:color=0x00000000,fps=${targetFps}`;
+    const filterSteps = [
+      `crop=iw*${cw}:ih*${ch}:iw*${cx}:ih*${cy}`,
+      `setpts=${(1 / spd).toFixed(4)}*PTS`,
+      `scale=${targetSize}:${targetSize}:force_original_aspect_ratio=decrease`
+    ];
 
     const wmEnabled = showWatermark !== 'false';
     if (wmEnabled) {
       const wmLabel = (watermarkText || '@Layla_world').trim().replace(/[:'\\]/g, '');
-      const wmFontSize = Math.max(16, Math.round(targetSize * 0.042));
-      vf += `,drawtext=text='${wmLabel}':fontcolor=white@0.92:fontsize=${wmFontSize}:box=1:boxcolor=black@0.45:boxborderw=6:x=w-text_w-14:y=h-text_h-14`;
+      const wmFontSize = Math.max(14, Math.round(targetSize * 0.038));
+      filterSteps.push(
+        `drawtext=text='${wmLabel}':fontcolor=white@0.92:fontsize=${wmFontSize}:box=1:boxcolor=black@0.45:boxborderw=5:x=w-text_w-10:y=h-text_h-10`
+      );
     }
 
     if (overlayText && overlayText.trim()) {
@@ -546,9 +472,19 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
       const tx = Math.max(0.05, Math.min(0.95, parseFloat(textX) || 0.5));
       const ty = Math.max(0.05, Math.min(0.95, parseFloat(textY) || 0.82));
       const safeText = overlayText.trim().replace(/[:'\\]/g, ' ');
-      const textFontSize = Math.max(22, Math.round(targetSize * 0.062));
-      vf += `,drawtext=text='${safeText}':fontcolor=${fontColor}:fontsize=${textFontSize}:borderw=2:bordercolor=black:x=(w*${tx})-(text_w/2):y=(h*${ty})-(text_h/2)`;
+      const textFontSize = Math.max(20, Math.round(targetSize * 0.058));
+      filterSteps.push(
+        `drawtext=text='${safeText}':fontcolor=${fontColor}:fontsize=${textFontSize}:borderw=2:bordercolor=black:x=(w*${tx})-(text_w/2):y=(h*${ty})-(text_h/2)`
+      );
     }
+
+    filterSteps.push(
+      `format=rgba`,
+      `pad=${targetSize}:${targetSize}:(ow-iw)/2:(oh-ih)/2:color=0x00000000`,
+      `fps=${targetFps}`
+    );
+
+    const vf = filterSteps.join(',');
 
     await execFileAsync('ffmpeg', [
       '-y', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath,
@@ -598,7 +534,7 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
         try {
           await sendNativeAudioSticker(sock, receiverJid, stickerPath, oggPath, item.duration);
           channelSent = true;
-          channelNote = `\nتم إرسال الستيكر الصوتي الأصلي (${item.duration}ث) مباشرة إلى ${targetPhone}!`;
+          channelNote = `\nتم إرسال الستيكر الصوتي (${item.duration}ث) مباشرة إلى رقمكِ!`;
         } catch (sendErr) {
           channelNote = `\n${sendErr.message}`;
         }
