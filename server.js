@@ -118,6 +118,44 @@ async function connectToWhatsApp() {
 
     sock.ev.on('creds.update', saveCreds);
 
+    sock.ev.on('messages.upsert', async ({ messages, type }) => {
+      if (type !== 'notify') return;
+      for (const msg of messages) {
+        if (!msg.message || msg.key.fromMe) continue;
+        const from = msg.key.remoteJid;
+        if (!from || !from.endsWith('@s.whatsapp.net')) continue;
+
+        const text = (
+          msg.message.conversation ||
+          msg.message.extendedTextMessage?.text ||
+          ''
+        ).trim();
+
+        const db = readDB();
+        if (!db.length) continue;
+
+        let targetItem = null;
+        if (text === 'اخر' || text === 'آخر' || text.toLowerCase() === 'last') {
+          targetItem = db[db.length - 1];
+        } else {
+          const idMatch = text.match(/(\d{10,})/);
+          if (idMatch) targetItem = db.find((s) => s.id === idMatch[1]);
+        }
+
+        if (targetItem) {
+          const sPath = path.join(STICKERS_DIR, `${targetItem.id}.webp`);
+          const oPath = path.join(AUDIO_DIR, `${targetItem.id}.ogg`);
+          if (fs.existsSync(sPath) && fs.existsSync(oPath)) {
+            try {
+              await sendNativeSoundSticker(sock, from, sPath, oPath, true);
+            } catch (e) {
+              console.error('Reply sticker error:', e.message);
+            }
+          }
+        }
+      }
+    });
+
     sock.ev.on('connection.update', (update) => {
       const { connection, lastDisconnect, qr } = update;
       if (qr) {
@@ -311,7 +349,6 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     const oggPath = path.join(AUDIO_DIR, oggFilename);
     const m4aPath = path.join(AUDIO_DIR, m4aFilename);
 
-    // بناء فلتر الفيديو (القص المكاني + السرعة + الأبعاد 512x512 + النص الاختياري)
     let vf = `crop=iw*${cw}:ih*${ch}:iw*${cx}:ih*${cy},setpts=${(1 / spd).toFixed(4)}*PTS,scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,fps=15`;
 
     if (overlayText && overlayText.trim()) {
@@ -323,7 +360,6 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
       vf += `,drawtext=text='${safeText}':fontcolor=${fontColor}:fontsize=32:borderw=2:bordercolor=black:x=(w*${tx})-(text_w/2):y=(h*${ty})-(text_h/2)`;
     }
 
-    // 1. إنشاء الملصق المتحرك WebP
     await execFileAsync('ffmpeg', [
       '-y',
       '-ss', String(start),
@@ -343,7 +379,6 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
 
     await addStickerExif(stickerPath);
 
-    // 2. استخراج الصوت OGG للحقن في واتساب (مع مطابقة السرعة)
     await execFileAsync('ffmpeg', [
       '-y',
       '-ss', String(start),
@@ -358,7 +393,6 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
       oggPath
     ]);
 
-    // 3. استخراج الصوت M4A للتشغيل والتنزيل من الموقع
     await execFileAsync('ffmpeg', [
       '-y',
       '-ss', String(start),
@@ -391,13 +425,20 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     let channelSent = false;
     let channelNote = '';
 
-    // إرسال الملصق الصوتي المدمج إلى رقمك الخاص لتعملي له Forward للقناة
     if (publishToChannel === 'true') {
       if (sock && waStatus === 'connected' && sock.user?.id) {
         const myPersonalJid = sock.user.id.split(':')[0] + '@s.whatsapp.net';
-        await sendNativeSoundSticker(sock, myPersonalJid, stickerPath, oggPath, true);
-        channelSent = true;
-        channelNote = '\nوصل الملصق الصوتي لحسابك الخاص على واتساب، اعملي له Forward لقناتك!';
+        const receiverJid = process.env.TARGET_PHONE
+          ? process.env.TARGET_PHONE.replace(/[^0-9]/g, '') + '@s.whatsapp.net'
+          : myPersonalJid;
+        try {
+          await sendNativeSoundSticker(sock, receiverJid, stickerPath, oggPath, true);
+          channelSent = true;
+          channelNote = '\nوصل الملصق الصوتي على واتساب، اعملي له Forward لقناتك!';
+        } catch (sendErr) {
+          console.error('WA Send Error:', sendErr.message);
+          channelNote = '\nتم النشر في الموقع! (لإرساله لواتساب أرسلي كلمة "آخر" للبوت من هاتفك الثاني)';
+        }
       } else {
         channelNote = '\n(تم الحفظ في المعرض — اربطي الواتساب أولاً للإرسال التلقائي)';
       }
