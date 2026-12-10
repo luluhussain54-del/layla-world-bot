@@ -21,7 +21,6 @@ async function sendNativeSoundSticker(sock, targetJid, webpPath, oggPath, isAnim
   const cleanTarget = jidNormalizedUser(targetJid);
   const myCleanJid = jidNormalizedUser(sock.user.id);
 
-  // 1. رفع ملف الملصق وملف الصوت إلى خوادم واتساب
   const [stickerMedia, audioMedia] = await Promise.all([
     prepareWAMessageMedia(
       { sticker: fs.readFileSync(webpPath), isAnimated },
@@ -33,7 +32,6 @@ async function sendNativeSoundSticker(sock, targetJid, webpPath, oggPath, isAnim
     )
   ]);
 
-  // 2. ترميز AudioMessage وحقنه في الحقل 26 (Field 26 = Tag 0xD2 0x01)
   const audioBytes = proto.Message.AudioMessage.encode(audioMedia.audioMessage).finish();
   const field26Tag = Buffer.from([0xd2, 0x01]);
   const field26Length = encodeVarint(audioBytes.length);
@@ -43,7 +41,6 @@ async function sendNativeSoundSticker(sock, targetJid, webpPath, oggPath, isAnim
   const mergedStickerBytes = Buffer.concat([Buffer.from(stickerBytes), field26Payload]);
   const patchedStickerMsg = proto.Message.StickerMessage.decode(mergedStickerBytes);
 
-  // 3. بناء الرسالة وتمريرها عبر relayMessage بدون additionalAttributes مخالفة
   const waMessage = generateWAMessageFromContent(
     cleanTarget,
     { stickerMessage: patchedStickerMsg },
