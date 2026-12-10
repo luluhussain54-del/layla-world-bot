@@ -405,7 +405,12 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
       const safeText = overlayText.trim()
         .replace(/\\/g, '\\\\')
         .replace(/'/g, "\\'")
-        .replace(/:/g, '\\:');
+        .replace(/:/g, '\\:')
+        .replace(/,/g, '\\,')
+        .replace(/;/g, '\\;')
+        .replace(/%/g, '\\%')
+        .replace(/\[/g, '\\[')
+        .replace(/\]/g, '\\]');
       const colorMap = {
         white: 'white',
         yellow: '#FACC15',
@@ -501,13 +506,17 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
         } catch (nativeError) {
           console.error('Native sound sticker send failed; using video fallback:', nativeError);
           await sock.sendMessage(cfg.channelJid, {
-            video: fs.readFileSync(gifStickerPath),
-            gifPlayback: true,
-            mimetype: 'video/mp4'
+            sticker: soundWebp,
+            isAnimated: true
+          });
+          await sock.sendMessage(cfg.channelJid, {
+            audio: soundAudio.oggBuffer,
+            mimetype: 'audio/ogg; codecs=opus',
+            ptt: true
           });
           channelSent = true;
-          channelMode = 'video_fallback';
-          channelNote = ' تعذّر إرسال الملصق الصوتي الأصلي في هذه المحاولة؛ أُرسل فيديو متحرك مع الصوت كبديل.';
+          channelMode = 'separate_audio_fallback';
+          channelNote = ' تعذّر إرسال الملصق الصوتي الأصلي؛ أُرسل الملصق والصوت في رسالتين منفصلتين كبديل.';
         }
       } else {
         channelNote = ' (تم الحفظ في الموقع، اربطي الواتساب من تبويب ربط القناة للإرسال للقناة)';
