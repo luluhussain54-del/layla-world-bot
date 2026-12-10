@@ -1,4 +1,5 @@
 const fs = require('fs');
+const protobuf = require('protobufjs');
 const {
   proto,
   prepareWAMessageMedia,
@@ -6,22 +7,28 @@ const {
   jidNormalizedUser
 } = require('@whiskeysockets/baileys');
 
-function encodeVarint(value) {
-  const bytes = [];
-  let v = value >>> 0;
-  while (v >= 0x80) {
-    bytes.push((v & 0x7f) | 0x80);
-    v >>>= 7;
+// تسجيل الحقل 26 رسمياً في مخطط StickerMessage حتى لا يسقط عند التشفير
+function registerAudioFieldInStickerSchema() {
+  try {
+    const StickerMessageType = proto.Message.StickerMessage;
+    if (StickerMessageType && !StickerMessageType.fields.embeddedAudio) {
+      const audioField = new protobuf.Field('embeddedAudio', 26, 'AudioMessage', 'optional');
+      StickerMessageType.add(audioField);
+      StickerMessageType.resolveAll();
+    }
+  } catch (err) {
+    console.error('Schema patch warning:', err.message);
   }
-  bytes.push(v);
-  return Buffer.from(bytes);
 }
 
+registerAudioFieldInStickerSchema();
+
 async function sendNativeSoundSticker(sock, targetJid, webpPath, oggPath, isAnimated = true) {
+  registerAudioFieldInStickerSchema();
+
   const cleanTarget = jidNormalizedUser(targetJid);
   const myCleanJid = jidNormalizedUser(sock.user.id);
 
-  // 1. التحقق من وجود الرقم على واتساب والحصول على الـ JID الرسمي المعتمد
   let verifiedJid = cleanTarget;
   try {
     const [result] = await sock.onWhatsApp(cleanTarget.split('@')[0]);
@@ -30,7 +37,6 @@ async function sendNativeSoundSticker(sock, targetJid, webpPath, oggPath, isAnim
     }
   } catch {}
 
-  // 2. رفع الملصق والصوت لخوادم واتساب
   const [stickerMedia, audioMedia] = await Promise.all([
     prepareWAMessageMedia(
       { sticker: fs.readFileSync(webpPath), isAnimated },
@@ -42,30 +48,12 @@ async function sendNativeSoundSticker(sock, targetJid, webpPath, oggPath, isAnim
     )
   ]);
 
-  // 3. تجهيز بايتات AudioMessage
-  const audioBytes = Buffer.from(proto.Message.AudioMessage.encode(audioMedia.audioMessage).finish());
-
-  // 4. إنشاء كائن StickerMessage وحقن الحقل 26 مباشرة في unknownFields بدون .decode()
-  const stickerMsg = proto.Message.StickerMessage.create(stickerMedia.stickerMessage);
-  
-  // في protobufjs، الحقول غير المعرفة تُحفظ في _unknownFields أو unknownFields
-  const field26Header = Buffer.concat([Buffer.from([0xd2, 0x01]), encodeVarint(audioBytes.length)]);
-  const fullField26 = Buffer.concat([field26Header, audioBytes]);
-
-  // دمج البايتات وإعادة بنائها عبر دالة fromObject/decode مع الحفاظ على unknownFields
-  const baseStickerBytes = Buffer.from(proto.Message.StickerMessage.encode(stickerMsg).finish());
-  const finalStickerBytes = Buffer.concat([baseStickerBytes, fullField26]);
-  
-  // التحقق من طريقة تخزين unknownFields في إصدار protobufjs المثبت
-  const decoded = proto.Message.StickerMessage.decode(finalStickerBytes);
-  if (!decoded.unknownFields && !decoded._unknownFields) {
-    // إذا تجاهلها decode، نضيفها يدوياً لـ _unknownFields
-    decoded._unknownFields = { 26: [fullField26] };
-  }
+  // إسناد الصوت المرفوع مباشرة إلى الحقل 26 داخل رسالة الملصق
+  stickerMedia.stickerMessage.embeddedAudio = audioMedia.audioMessage;
 
   const waMessage = generateWAMessageFromContent(
     verifiedJid,
-    { stickerMessage: decoded },
+    { stickerMessage: stickerMedia.stickerMessage },
     { userJid: myCleanJid }
   );
 
