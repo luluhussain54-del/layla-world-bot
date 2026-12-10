@@ -8,170 +8,314 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #f6f5f2;
-      --card: #ffffff;
-      --green: #145338;
-      --green-dark: #0e3d29;
-      --rose-bg: #efe3e3;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --border: #e5e2dc;
+      --bg: #FAF8F5;
+      --surface: #FFFFFF;
+      --surface-soft: #F3EFE8;
+      --emerald: #0F4C3A;
+      --emerald-dark: #093528;
+      --emerald-light: #E6F0EC;
+      --gold: #C8A96E;
+      --gold-soft: #F7F1E3;
+      --text: #1B2622;
+      --muted: #64746E;
+      --border: #E5DFD3;
+      --checker-1: #F2EFE9;
+      --checker-2: #FFFFFF;
+      --danger-bg: #FDF2F2;
+      --danger-text: #DC2626;
+      --danger-border: #FECACA;
+      --shadow: 0 8px 24px rgba(15, 76, 58, 0.06);
     }
-    * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
 
-    /* Header */
+    body.dark {
+      --bg: #0B1613;
+      --surface: #13241F;
+      --surface-soft: #192E28;
+      --emerald: #176B52;
+      --emerald-dark: #10503D;
+      --emerald-light: #18362D;
+      --gold: #D8B878;
+      --gold-soft: #262218;
+      --text: #F2EFE9;
+      --muted: #9CB0A8;
+      --border: #233B34;
+      --checker-1: #182B25;
+      --checker-2: #12211C;
+      --danger-bg: #2D1618;
+      --danger-text: #FCA5A5;
+      --danger-border: #5C2327;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      padding-bottom: 50px; transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    /* Royal Emerald Header */
     .hero {
-      background: linear-gradient(180deg, #ead8d8 0%, #f3ecea 100%);
+      background: linear-gradient(145deg, #093326 0%, #0F4C3A 55%, #155E49 100%);
+      color: #FFFFFF;
       padding: 18px 16px 24px;
-      border-bottom-left-radius: 28px;
-      border-bottom-right-radius: 28px;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+      border-bottom-left-radius: 30px;
+      border-bottom-right-radius: 30px;
+      box-shadow: 0 10px 28px rgba(9, 51, 38, 0.22);
+      border-bottom: 2px solid rgba(200, 169, 110, 0.35);
     }
     .top-bar {
-      max-width: 960px;
-      margin: 0 auto 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      max-width: 960px; margin: 0 auto 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
     .brand-info { display: flex; align-items: center; gap: 10px; }
     .brand-logo {
-      width: 44px; height: 44px; border-radius: 50%;
-      background: #fff; display: flex; align-items: center; justify-content: center;
-      font-size: 22px; box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+      width: 46px; height: 46px; border-radius: 50%;
+      background: linear-gradient(135deg, #DFC287, #B48F4C);
+      color: #093326; display: flex; align-items: center; justify-content: center;
+      font-size: 22px; box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+      border: 2px solid rgba(255,255,255,0.4);
     }
-    .brand-name { font-weight: 900; font-size: 16px; line-height: 1.2; }
-    .brand-handle { font-size: 12px; color: var(--muted); direction: ltr; text-align: right; }
+    .brand-name { font-weight: 900; font-size: 16px; line-height: 1.2; color: #FFFFFF; letter-spacing: 0.4px; }
+    .brand-handle { font-size: 12px; color: #E2C68D; direction: ltr; text-align: right; font-weight: 700; }
 
-    .header-actions { display: flex; align-items: center; gap: 8px; }
-    .btn-join {
-      background: var(--green); color: #fff; text-decoration: none;
-      padding: 8px 14px; border-radius: 999px; font-weight: 800; font-size: 13px;
+    .theme-pill {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(200, 169, 110, 0.45);
+      color: #FFFFFF; padding: 7px 13px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 800; cursor: pointer;
       display: inline-flex; align-items: center; gap: 6px;
-    }
-    .btn-studio-toggle {
-      background: #fff; color: var(--text); border: 1px solid var(--border);
-      padding: 8px 14px; border-radius: 999px; font-weight: 800; font-size: 13px;
-      cursor: pointer;
+      backdrop-filter: blur(6px);
     }
 
-    .hero-center { text-align: center; max-width: 640px; margin: 0 auto; }
-    .hero-center h1 { margin: 4px 0; font-size: 26px; font-weight: 900; letter-spacing: 0.5px; }
-    .hero-center p { margin: 0 0 14px; color: var(--muted); font-size: 13px; font-weight: 700; }
+    .hero-center { text-align: center; max-width: 640px; margin: 0 auto 16px; }
+    .hero-center h1 {
+      margin: 2px 0; font-size: 25px; font-weight: 900; letter-spacing: 0.6px;
+      background: linear-gradient(90deg, #FFFFFF 0%, #F0D9A7 50%, #FFFFFF 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero-center p { margin: 0; color: rgba(255,255,255,0.8); font-size: 12.5px; font-weight: 700; }
 
+    /* 5 Independent Navigation Icons */
+    .nav-icons-row {
+      max-width: 640px; margin: 0 auto;
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+    }
+    .nav-icon-item {
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+      text-decoration: none; color: #FFFFFF; background: transparent; border: none;
+      cursor: pointer; padding: 4px 2px;
+    }
+    .nav-circle {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; transition: all 0.2s ease;
+    }
+    .nav-icon-item.active .nav-circle {
+      background: linear-gradient(135deg, #DFC287, #B7924F);
+      color: #093326; border-color: #FFF4DC;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(200, 169, 110, 0.4);
+    }
+    .nav-label { font-size: 11.5px; font-weight: 800; color: rgba(255,255,255,0.92); }
+    .nav-icon-item.active .nav-label { color: #F2D79E; }
+
+    /* Containers */
+    .page-section { max-width: 960px; margin: 18px auto 0; padding: 0 16px; }
+    .card-panel {
+      background: var(--surface); border-radius: 24px; padding: 18px;
+      border: 1px solid var(--border); box-shadow: var(--shadow);
+      max-width: 720px; margin: 0 auto;
+    }
+
+    /* Search & Filters in Stickers Tab */
     .search-box {
-      width: 100%; background: #fff; border: 1px solid var(--border);
-      border-radius: 999px; padding: 11px 18px; font-size: 14px; outline: none;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+      width: 100%; background: var(--surface); color: var(--text);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 12px 18px; font-size: 14px; outline: none;
+      box-shadow: var(--shadow);
     }
-
-    /* Categories */
+    .filter-toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin: 14px 0 16px; flex-wrap: wrap;
+    }
     .cats {
-      max-width: 960px; margin: 16px auto; padding: 0 16px;
-      display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+      display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; flex: 1;
     }
     .cats::-webkit-scrollbar { display: none; }
     .cat-btn {
-      background: #fff; border: 1px solid var(--border); color: var(--text);
-      padding: 8px 16px; border-radius: 999px; font-weight: 800; font-size: 13px;
-      white-space: nowrap; cursor: pointer;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      padding: 7px 15px; border-radius: 999px; font-weight: 800; font-size: 13px;
+      white-space: nowrap; cursor: pointer; transition: 0.15s;
     }
-    .cat-btn.active { background: var(--green); color: #fff; border-color: var(--green); }
+    .cat-btn.active {
+      background: var(--emerald); color: #FFFFFF; border-color: var(--emerald);
+    }
+    .sort-select {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      padding: 7px 12px; border-radius: 999px; font-weight: 800; font-size: 12.5px;
+      cursor: pointer; outline: none;
+    }
 
-    /* Studio Panel */
-    .studio-wrap {
-      max-width: 720px; margin: 0 auto 20px; padding: 0 16px; display: none;
+    /* Stickers Grid */
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+      gap: 14px;
     }
-    .studio-card {
-      background: #fff; border-radius: 24px; padding: 18px;
-      border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0,0,0,0.06);
+    .sticker-card {
+      background: var(--surface); border-radius: 22px; padding: 12px;
+      border: 1px solid var(--border); box-shadow: var(--shadow);
+      display: flex; flex-direction: column; justify-content: space-between;
     }
-    .studio-title { margin: 0 0 14px; font-size: 18px; font-weight: 900; display: flex; justify-content: space-between; align-items: center; }
+    .sticker-thumb-box {
+      position: relative;
+      background: repeating-conic-gradient(var(--checker-1) 0% 25%, var(--checker-2) 0% 50%) 50% / 16px 16px;
+      border-radius: 15px; padding: 8px; text-align: center;
+      border: 1px solid var(--border);
+    }
+    .sticker-thumb-box img {
+      width: 100%; height: 162px; object-fit: contain; border-radius: 10px; display: block;
+    }
+    .play-fab {
+      position: absolute; bottom: 8px; left: 8px; width: 35px; height: 35px;
+      border-radius: 50%; border: none;
+      background: linear-gradient(135deg, var(--gold), #A88443);
+      color: #093326; font-weight: 900; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+    }
+    .card-badge-status {
+      display: flex; align-items: center; justify-content: center; gap: 5px;
+      background: var(--surface-soft); color: var(--text); font-size: 11px; font-weight: 800;
+      padding: 7px 8px; border-radius: 12px; margin: 8px 0; text-align: center; line-height: 1.35;
+    }
+    .btn-get-channel {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      width: 100%; background: var(--emerald); color: #FFFFFF;
+      font-weight: 800; font-size: 13px; padding: 10px;
+      border-radius: 12px; text-decoration: none; border: none; cursor: pointer;
+      margin-bottom: 8px;
+    }
+    .btn-get-channel:hover { background: var(--emerald-dark); }
+    .card-bottom-actions { display: flex; gap: 6px; }
+    .btn-card-view {
+      flex: 1; background: var(--surface-soft); color: var(--text);
+      border: 1px solid var(--border); font-weight: 800; font-size: 12.5px;
+      padding: 8px; border-radius: 11px; cursor: pointer;
+    }
+    .btn-card-resend {
+      background: var(--gold-soft); color: var(--text);
+      border: 1px solid var(--gold); font-weight: 800; font-size: 13px;
+      padding: 8px 10px; border-radius: 11px; cursor: pointer;
+    }
+    .btn-card-delete {
+      background: var(--danger-bg); color: var(--danger-text);
+      border: 1px solid var(--danger-border); font-weight: 800; font-size: 12.5px;
+      padding: 8px 11px; border-radius: 11px; cursor: pointer;
+    }
+
+    /* Form Controls */
     .field-group { margin-bottom: 12px; }
     .field-label { display: block; font-size: 13px; font-weight: 800; margin-bottom: 5px; }
     .input {
       width: 100%; padding: 10px 12px; border-radius: 12px;
-      border: 1px solid var(--border); font-size: 14px; background: #faf9f6;
+      border: 1px solid var(--border); font-size: 14px;
+      background: var(--surface-soft); color: var(--text); outline: none;
     }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-
-    .speed-btns { display: flex; gap: 6px; flex-wrap: wrap; }
-    .spd-btn {
-      flex: 1; padding: 8px; border-radius: 10px; border: 1px solid var(--border);
-      background: #faf9f6; font-weight: 800; cursor: pointer;
-    }
-    .spd-btn.active { background: #e9d8a6; border-color: #ca8a04; }
-
-    .preview-stage {
-      position: relative; background: #111; border-radius: 16px; overflow: hidden;
-      margin: 12px 0; display: none; text-align: center;
-    }
-    .preview-stage video {
-      max-width: 100%; max-height: 320px; display: block; margin: 0 auto;
-    }
-
     .btn-primary {
-      width: 100%; background: var(--green); color: #fff; border: none;
+      width: 100%; background: var(--emerald); color: #FFFFFF; border: none;
       padding: 13px; border-radius: 14px; font-size: 15px; font-weight: 900;
       cursor: pointer; margin-top: 8px;
     }
     .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-secondary {
-      background: #f1f0ec; color: var(--text); border: 1px solid var(--border);
+      background: var(--surface-soft); color: var(--text); border: 1px solid var(--border);
       padding: 9px 14px; border-radius: 12px; font-weight: 800; font-size: 13px; cursor: pointer;
     }
-
-    /* WA Box */
-    .wa-box {
-      background: #f6f8f7; border: 1px solid #d7e3dc; border-radius: 16px;
-      padding: 12px; margin-bottom: 14px;
+    .btn-gold {
+      background: linear-gradient(135deg, #DFC287, #B7924F); color: #093326;
+      border: none; padding: 9px 14px; border-radius: 12px; font-weight: 900;
+      font-size: 13px; cursor: pointer;
     }
 
-    /* Gallery Grid */
-    .grid {
-      max-width: 960px; margin: 0 auto; padding: 0 16px;
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-      gap: 14px;
+    /* Interactive Crop Editor */
+    .crop-container {
+      position: relative; background: #0B1210; border-radius: 16px;
+      overflow: hidden; margin: 12px auto; display: none;
+      max-width: 100%; touch-action: none; user-select: none;
     }
-    .card-badge-status {
-      display: flex; align-items: center; justify-content: center; gap: 6px;
-      background: #f1f0ec; color: #2f3e34; font-size: 11.5px; font-weight: 800;
-      padding: 8px 8px; border-radius: 12px; margin: 8px 0; text-align: center; line-height: 1.35;
+    .crop-container video {
+      width: 100%; max-height: 360px; display: block; object-fit: contain;
     }
-    .btn-get-channel {
-      display: flex; align-items: center; justify-content: center; gap: 6px;
-      width: 100%; background: var(--green); color: #ffffff;
-      font-weight: 800; font-size: 13px; padding: 10px 10px;
-      border-radius: 12px; text-decoration: none; border: none; cursor: pointer;
-      margin-bottom: 8px;
+    .crop-box {
+      position: absolute; border: 2px solid #FACC15;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+      cursor: move; touch-action: none;
     }
-    .btn-get-channel:hover { background: var(--green-dark); }
-    .card-bottom-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .btn-card-view {
-      background: #f4f2ee; color: #1f2937; border: 1px solid #e5e2dc;
-      font-weight: 800; font-size: 13px; padding: 8px; border-radius: 12px; cursor: pointer;
+    .crop-grid-line-h {
+      position: absolute; left: 0; right: 0; top: 33.3%; height: 33.3%;
+      border-top: 1px dashed rgba(255,255,255,0.4); border-bottom: 1px dashed rgba(255,255,255,0.4);
+      pointer-events: none;
     }
-    .btn-card-delete {
-      background: #fdf2f2; color: #dc2626; border: 1px solid #fecaca;
-      font-weight: 800; font-size: 13px; padding: 8px; border-radius: 12px; cursor: pointer;
+    .crop-grid-line-v {
+      position: absolute; top: 0; bottom: 0; left: 33.3%; width: 33.3%;
+      border-left: 1px dashed rgba(255,255,255,0.4); border-right: 1px dashed rgba(255,255,255,0.4);
+      pointer-events: none;
     }
+    .crop-handle {
+      position: absolute; width: 20px; height: 20px; background: #FACC15;
+      border: 2px solid #093326; border-radius: 50%;
+    }
+    .handle-nw { top: -10px; right: -10px; cursor: nwse-resize; }
+    .handle-ne { top: -10px; left: -10px; cursor: nesw-resize; }
+    .handle-sw { bottom: -10px; right: -10px; cursor: nesw-resize; }
+    .handle-se { bottom: -10px; left: -10px; cursor: nwse-resize; }
+
+    .aspect-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .aspect-btn {
+      flex: 1; padding: 9px 10px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface-soft);
+      color: var(--text); font-weight: 800; font-size: 12.5px; cursor: pointer;
+    }
+    .aspect-btn.active {
+      background: var(--gold-soft); border-color: var(--gold); color: var(--text);
+    }
+
+    .speed-btns { display: flex; gap: 6px; }
+    .spd-btn {
+      flex: 1; padding: 8px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-soft); color: var(--text); font-weight: 800; cursor: pointer;
+    }
+    .spd-btn.active { background: var(--gold-soft); border-color: var(--gold); }
+
+    /* Stats Cards */
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px;
+    }
+    .stat-box {
+      background: var(--surface-soft); border: 1px solid var(--border);
+      border-radius: 18px; padding: 16px; text-align: center;
+    }
+    .stat-num { font-size: 26px; font-weight: 900; color: var(--gold); }
+    .stat-title { font-size: 13px; font-weight: 800; color: var(--muted); }
 
     /* Modal */
     .preview-modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65);
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
       display: none; align-items: center; justify-content: center; z-index: 9999; padding: 16px;
     }
     .preview-modal-card {
-      background: #ffffff; border-radius: 22px; padding: 20px;
-      max-width: 340px; width: 100%; text-align: center;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      border-radius: 24px; padding: 20px; max-width: 350px; width: 100%; text-align: center;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
     }
   </style>
 </head>
 <body>
 
+  <!-- Header & 5 Independent Icons -->
   <header class="hero">
     <div class="top-bar">
       <div class="brand-info">
@@ -181,61 +325,83 @@
           <div class="brand-handle">@Layla_world</div>
         </div>
       </div>
-      <div class="header-actions">
-        <button type="button" class="btn-studio-toggle" onclick="toggleStudio()">➕ استوديو الإدارة</button>
-        <a href="https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C" target="_blank" rel="noopener" class="btn-join">💬 Join Channel</a>
-      </div>
+      <button type="button" id="themeToggleBtn" class="theme-pill" onclick="toggleTheme()">
+        <span id="themeIcon">🌙</span>
+        <span id="themeLabel">ليلي</span>
+      </button>
     </div>
 
     <div class="hero-center">
       <h1>LAYLA WORLD</h1>
       <p>Audio Stickers • WhatsApp</p>
-      <input type="text" id="searchInput" class="search-box" placeholder="🔍 ابحث عن ستيكر صوتي..." oninput="renderGallery()" />
     </div>
+
+    <nav class="nav-icons-row">
+      <button type="button" class="nav-icon-item active" id="tab-gallery" onclick="switchTab('gallery')">
+        <span class="nav-circle">🖼️</span>
+        <span class="nav-label">الستيكرات</span>
+      </button>
+      <button type="button" class="nav-icon-item" id="tab-studio" onclick="switchTab('studio')">
+        <span class="nav-circle">🎬</span>
+        <span class="nav-label">الاستوديو</span>
+      </button>
+      <button type="button" class="nav-icon-item" id="tab-connect" onclick="switchTab('connect')">
+        <span class="nav-circle">🔗</span>
+        <span class="nav-label">الربط</span>
+      </button>
+      <button type="button" class="nav-icon-item" id="tab-stats" onclick="switchTab('stats')">
+        <span class="nav-circle">📊</span>
+        <span class="nav-label">إحصائيات</span>
+      </button>
+      <a href="https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C" target="_blank" rel="noopener" class="nav-icon-item">
+        <span class="nav-circle">📢</span>
+        <span class="nav-label">القناة</span>
+      </a>
+    </nav>
   </header>
 
-  <nav class="cats" id="catsBar">
-    <button class="cat-btn active" data-cat="الكل" onclick="selectCategory(this)">الكل</button>
-    <button class="cat-btn" data-cat="صباحيات" onclick="selectCategory(this)">صباحيّات ☀️</button>
-    <button class="cat-btn" data-cat="ديني" onclick="selectCategory(this)">ديني 🌙</button>
-    <button class="cat-btn" data-cat="شعر" onclick="selectCategory(this)">شعر 📜</button>
-    <button class="cat-btn" data-cat="منوعات" onclick="selectCategory(this)">منوعات ✨</button>
-  </nav>
+  <!-- Admin Status Bar (Appears when logged in) -->
+  <div id="adminSessionBar" style="display:none; max-width:960px; margin:12px auto 0; padding:0 16px;">
+    <div style="background:var(--gold-soft); border:1px solid var(--gold); border-radius:14px; padding:8px 14px; display:flex; align-items:center; justify-content:space-between; font-size:12.5px; font-weight:800;">
+      <span>👑 وضع الإدارة مفعّل (تظهر لكِ أزرار الحذف وإعادة الإرسال)</span>
+      <button type="button" class="btn-secondary" style="padding:4px 10px; font-size:11.5px;" onclick="logoutAdmin()">تسجيل خروج</button>
+    </div>
+  </div>
 
-  <!-- Admin Studio -->
-  <section class="studio-wrap" id="studioPanel">
-    <div class="studio-card">
-      <div class="studio-title">
-        <span>🎬 صناعة ستيكر صوتي (حتى 40 ثانية)</span>
-        <button type="button" class="btn-secondary" onclick="toggleStudio()">إغلاق</button>
+  <!-- TAB 1: STICKERS GALLERY (Independent Page) -->
+  <section class="page-section" id="view-gallery">
+    <input type="text" id="searchInput" class="search-box" placeholder="🔍 ابحث عن ستيكر صوتي..." oninput="renderGallery()" />
+
+    <div class="filter-toolbar">
+      <div class="cats">
+        <button class="cat-btn active" data-cat="الكل" onclick="selectCategory(this)">الكل</button>
+        <button class="cat-btn" data-cat="صباحيات" onclick="selectCategory(this)">صباحيّات ☀️</button>
+        <button class="cat-btn" data-cat="ديني" onclick="selectCategory(this)">ديني 🌙</button>
+        <button class="cat-btn" data-cat="شعر" onclick="selectCategory(this)">شعر 📜</button>
+        <button class="cat-btn" data-cat="منوعات" onclick="selectCategory(this)">منوعات ✨</button>
       </div>
+      <select id="sortSelect" class="sort-select" onchange="renderGallery()">
+        <option value="newest">🕒 الأحدث نشراً</option>
+        <option value="popular">🔥 الأكثر مشاهدة</option>
+      </select>
+    </div>
 
-      <div class="field-group">
-        <label class="field-label">كلمة مرور الإدارة</label>
-        <input type="password" id="adminPass" class="input" placeholder="أدخلي كلمة المرور..." />
-      </div>
+    <div class="grid" id="stickersGrid"></div>
+  </section>
 
-      <!-- WhatsApp Connection Box -->
-      <div class="wa-box">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <div style="font-size:13px; font-weight:800;">
-            حالة واتساب البوت: <span id="waStatusText">جاري الفحص...</span>
-          </div>
-          <div style="display:flex; gap:6px;">
-            <button type="button" class="btn-secondary" onclick="refreshWaStatus()">تحديث</button>
-            <button type="button" class="btn-secondary" onclick="resetWaSession()">إعادة ربط</button>
-          </div>
+  <!-- TAB 2: STUDIO (Independent Page) -->
+  <section class="page-section" id="view-studio" style="display:none;">
+    <div class="card-panel">
+      <h2 style="margin:0 0 14px; font-size:18px; font-weight:900;">🎬 صناعة ستيكر صوتي (حتى 40 ثانية)</h2>
+
+      <div class="field-group" id="studioAuthBox">
+        <label class="field-label">كلمة مرور الإدارة (تُحفظ تلقائياً)</label>
+        <div style="display:flex; gap:8px;">
+          <input type="password" id="studioPassInput" class="input" placeholder="أدخلي كلمة المرور..." />
+          <button type="button" class="btn-gold" onclick="saveAdminPassword('studioPassInput')">تفعيل</button>
         </div>
-        <div id="pairSection" style="margin-top:10px; display:none;">
-          <div style="display:flex; gap:8px;">
-            <input type="text" id="pairPhoneInput" class="input" placeholder="رقم الواتساب مع رمز الدولة مثلاً 97339822029" />
-            <button type="button" class="btn-secondary" onclick="requestPairCode()">توليد كود</button>
-          </div>
-          <div id="pairCodeResult" style="margin-top:8px; font-weight:900; color:var(--green); font-size:16px;"></div>
-        </div>
       </div>
 
-      <!-- Video Input -->
       <div class="field-group">
         <label class="field-label">1. اختيار فيديو من الجهاز أو جلب من رابط</label>
         <input type="file" id="videoFile" accept="video/*" class="input" onchange="handleLocalVideo(this)" />
@@ -245,14 +411,32 @@
         </div>
       </div>
 
-      <div class="preview-stage" id="previewStage">
-        <video id="editorVideo" controls playsinline></video>
+      <!-- Interactive Crop & Live Preview -->
+      <div id="cropEditorWrap" style="display:none;">
+        <div style="font-size:13px; font-weight:800; margin-bottom:6px;">📐 قص الأبعاد والمعاينة الحية (اسحبي زوايا الإطار أو اختاري جاهزاً):</div>
+        <div class="aspect-btns">
+          <button type="button" class="aspect-btn active" id="asp-full" onclick="applyAspectPreset('full')">🖼️ الفيديو كامل</button>
+          <button type="button" class="aspect-btn" id="asp-square" onclick="applyAspectPreset('square')">⬜ مربع 1:1</button>
+          <button type="button" class="aspect-btn" id="asp-smart" onclick="applyAspectPreset('smart')">✨ قص ذكي 4:5</button>
+        </div>
+
+        <div class="crop-container" id="cropContainer">
+          <video id="editorVideo" controls playsinline></video>
+          <div class="crop-box" id="cropBox">
+            <div class="crop-grid-line-h"></div>
+            <div class="crop-grid-line-v"></div>
+            <div class="crop-handle handle-nw" data-dir="nw"></div>
+            <div class="crop-handle handle-ne" data-dir="ne"></div>
+            <div class="crop-handle handle-sw" data-dir="sw"></div>
+            <div class="crop-handle handle-se" data-dir="se"></div>
+          </div>
+        </div>
       </div>
 
-      <!-- Trim & Speed (Up to 40s) -->
-      <div id="trimControls" style="display:none; background:#faf9f6; padding:12px; border-radius:14px; border:1px solid var(--border); margin-bottom:12px;">
-        <div style="font-size:13px; font-weight:800; margin-bottom:8px; color:var(--green);" id="durationInfo">
-          المدة المحددة: 0ث (الحد الأقصى 40ث)
+      <!-- Trim & Speed -->
+      <div id="trimControls" style="display:none; background:var(--surface-soft); padding:12px; border-radius:16px; border:1px solid var(--border); margin-bottom:12px;">
+        <div style="font-size:13px; font-weight:800; margin-bottom:8px; color:var(--gold);" id="durationInfo">
+          المدة النهائية للستيكر: 0ث (الحد الأقصى 40ث)
         </div>
 
         <div class="field-group">
@@ -261,11 +445,11 @@
         </div>
 
         <div class="field-group">
-          <label class="field-label">نهاية القص (أقصى مدة 40ث للستيكر بعد التسريع): <span id="endLabel">10.0</span>ث</label>
+          <label class="field-label">نهاية القص: <span id="endLabel">10.0</span>ث</label>
           <input type="range" id="endRange" min="0.5" max="40" step="0.1" value="10" style="width:100%;" oninput="updateTrimUI()" />
         </div>
 
-        <div class="field-group">
+        <div class="field-group" style="margin-bottom:0;">
           <label class="field-label">⚡ تسريع الفيديو:</label>
           <div class="speed-btns">
             <button type="button" class="spd-btn active" data-spd="1" onclick="setSpeed(this)">1x</button>
@@ -276,7 +460,6 @@
         </div>
       </div>
 
-      <!-- Title & Category -->
       <div class="row-2">
         <div class="field-group">
           <label class="field-label">عنوان الستيكر (اختياري)</label>
@@ -313,20 +496,70 @@
     </div>
   </section>
 
-  <!-- Stickers Gallery -->
-  <main class="grid" id="stickersGrid"></main>
+  <!-- TAB 3: WHATSAPP CONNECTION (Independent Page) -->
+  <section class="page-section" id="view-connect" style="display:none;">
+    <div class="card-panel">
+      <h2 style="margin:0 0 14px; font-size:18px; font-weight:900;">🔗 ربط بوت الواتساب</h2>
+
+      <div class="field-group" id="connectAuthBox">
+        <label class="field-label">كلمة مرور الإدارة</label>
+        <div style="display:flex; gap:8px;">
+          <input type="password" id="connectPassInput" class="input" placeholder="أدخلي كلمة المرور..." />
+          <button type="button" class="btn-gold" onclick="saveAdminPassword('connectPassInput')">تفعيل</button>
+        </div>
+      </div>
+
+      <div style="background:var(--surface-soft); border:1px solid var(--border); border-radius:16px; padding:14px; margin-bottom:14px;">
+        <div style="font-size:14px; font-weight:800; margin-bottom:10px;">
+          حالة الاتصال: <span id="waStatusText">جاري الفحص...</span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-secondary" onclick="refreshWaStatus()">🔄 تحديث الحالة</button>
+          <button type="button" class="btn-secondary" onclick="resetWaSession()">♻️ إعادة ضبط الجلسة</button>
+        </div>
+      </div>
+
+      <div id="pairSection">
+        <label class="field-label">رقم الواتساب للربط (مع رمز الدولة بدون +)</label>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="pairPhoneInput" class="input" value="97339822029" placeholder="97339822029" />
+          <button type="button" class="btn-gold" onclick="requestPairCode()">توليد كود</button>
+        </div>
+        <div id="pairCodeResult" style="margin-top:12px; font-weight:900; color:var(--gold); font-size:18px; text-align:center;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: STATISTICS (Independent Page) -->
+  <section class="page-section" id="view-stats" style="display:none;">
+    <div class="card-panel">
+      <h2 style="margin:0 0 14px; font-size:18px; font-weight:900;">📊 إحصائيات منصة LAYLA WORLD</h2>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-num" id="statTotalStickers">0</div>
+          <div class="stat-title">إجمالي الستيكرات</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="statTotalViews">0</div>
+          <div class="stat-title">إجمالي المشاهدات</div>
+        </div>
+      </div>
+      <div id="categoryStatsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+  </section>
 
   <!-- Preview Modal -->
   <div id="previewModal" class="preview-modal-backdrop" onclick="if(event.target===this) closePreviewModal()">
     <div class="preview-modal-card">
-      <h3 id="previewModalTitle" style="margin:0 0 10px; font-size:16px; color:#1f2937;"></h3>
-      <div style="background: repeating-conic-gradient(#eee 0% 25%, #fff 0% 50%) 50% / 18px 18px; border-radius:16px; padding:12px; margin-bottom:12px;">
-        <img id="previewModalImg" src="" alt="sticker" style="width:210px; height:210px; object-fit:contain; margin:auto; display:block;" />
+      <h3 id="previewModalTitle" style="margin:0 0 10px; font-size:16px;"></h3>
+      <div class="sticker-thumb-box" style="margin-bottom:12px;">
+        <img id="previewModalImg" src="" alt="sticker" style="width:210px; height:210px; margin:auto;" />
       </div>
       <audio id="previewModalAudio" controls style="width:100%; margin-bottom:12px;"></audio>
       <div style="display:flex; gap:8px;">
-        <a href="https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C" target="_blank" rel="noopener" class="btn-get-channel" style="margin:0; flex:1;">📲 خذه من القناة</a>
-        <button type="button" onclick="closePreviewModal()" class="btn-card-view" style="padding:10px 16px;">إغلاق</button>
+        <a href="https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C" target="_blank" rel="noopener" class="btn-get-channel" style="margin:0; flex:2;">📲 خذه من القناة</a>
+        <button type="button" onclick="shareSticker()" class="btn-card-resend" style="flex:1;">🔗 مشاركة</button>
+        <button type="button" onclick="closePreviewModal()" class="btn-card-view">إغلاق</button>
       </div>
     </div>
   </div>
@@ -334,40 +567,120 @@
   <script>
     const WA_CHANNEL_LINK = 'https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C';
     const MAX_STICKER_SECONDS = 40;
+    const PASS_STORAGE_KEY = 'layla_admin_pass';
+    const THEME_STORAGE_KEY = 'layla_theme_mode';
 
     let allStickers = [];
     let selectedCategory = 'الكل';
     let selectedSpeed = 1;
     let fetchedTempFile = '';
     let activeAudio = null;
+    let isAdmin = false;
+    let currentShareTitle = '';
 
-    function toggleStudio() {
-      const el = document.getElementById('studioPanel');
-      const isHidden = el.style.display === 'none' || !el.style.display;
-      el.style.display = isHidden ? 'block' : 'none';
-      if (isHidden) refreshWaStatus();
+    // Normalized crop coordinates [0..1]
+    let cropRect = { x: 0, y: 0, w: 1, h: 1 };
+
+    // 1. Theme Initialization (Auto by device time + manual toggle)
+    function applyTheme(mode) {
+      const isDark = mode === 'dark';
+      document.body.classList.toggle('dark', isDark);
+      document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+      document.getElementById('themeLabel').textContent = isDark ? 'نهاري' : 'ليلي';
     }
 
+    function initTheme() {
+      const saved = localStorage.getItem(THEME_STORAGE_KEY);
+      if (saved === 'dark' || saved === 'light') {
+        applyTheme(saved);
+      } else {
+        const hour = new Date().getHours();
+        const autoMode = (hour >= 18 || hour < 6) ? 'dark' : 'light';
+        applyTheme(autoMode);
+      }
+    }
+
+    function toggleTheme() {
+      const next = document.body.classList.contains('dark') ? 'light' : 'dark';
+      localStorage.setItem(THEME_STORAGE_KEY, next);
+      applyTheme(next);
+    }
+
+    // 2. Persistent Admin Auth
+    function getSavedPassword() {
+      return localStorage.getItem(PASS_STORAGE_KEY) || '';
+    }
+
+    async function verifyAndSetAdmin(pass, silent = false) {
+      if (!pass) return false;
+      try {
+        const res = await fetch('/api/verify-admin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: pass })
+        });
+        if (res.ok) {
+          localStorage.setItem(PASS_STORAGE_KEY, pass);
+          isAdmin = true;
+          document.getElementById('adminSessionBar').style.display = 'block';
+          document.getElementById('studioAuthBox').style.display = 'none';
+          document.getElementById('connectAuthBox').style.display = 'none';
+          renderGallery();
+          return true;
+        } else {
+          localStorage.removeItem(PASS_STORAGE_KEY);
+          if (!silent) alert('كلمة مرور الإدارة غير صحيحة');
+          return false;
+        }
+      } catch {
+        return false;
+      }
+    }
+
+    async function saveAdminPassword(inputId) {
+      const val = document.getElementById(inputId).value.trim();
+      if (!val) return alert('أدخلي كلمة المرور');
+      const ok = await verifyAndSetAdmin(val, false);
+      if (ok) alert('تم تفعيل وحفظ وضع الإدارة بنجاح!');
+    }
+
+    function logoutAdmin() {
+      localStorage.removeItem(PASS_STORAGE_KEY);
+      isAdmin = false;
+      document.getElementById('adminSessionBar').style.display = 'none';
+      document.getElementById('studioAuthBox').style.display = 'block';
+      document.getElementById('connectAuthBox').style.display = 'block';
+      renderGallery();
+    }
+
+    // 3. Independent Tabs Navigation
+    function switchTab(tabName) {
+      ['gallery', 'studio', 'connect', 'stats'].forEach((t) => {
+        document.getElementById(`view-${t}`).style.display = t === tabName ? 'block' : 'none';
+        document.getElementById(`tab-${t}`).classList.toggle('active', t === tabName);
+      });
+      if (tabName === 'connect') refreshWaStatus();
+      if (tabName === 'stats') updateStatsView();
+    }
+
+    // 4. WhatsApp Status & Pairing
     async function refreshWaStatus() {
       try {
         const res = await fetch('/api/wa-info');
         const data = await res.json();
         const statusEl = document.getElementById('waStatusText');
-        const pairSec = document.getElementById('pairSection');
         if (data.status === 'connected') {
           statusEl.textContent = `✅ متصل (${data.phone || ''})`;
-          statusEl.style.color = '#145338';
-          pairSec.style.display = 'none';
+          statusEl.style.color = '#10B981';
         } else {
           statusEl.textContent = '⚠️ غير متصل — اربطي الرقم';
-          statusEl.style.color = '#dc2626';
-          pairSec.style.display = 'block';
+          statusEl.style.color = '#EF4444';
         }
       } catch {}
     }
 
     async function requestPairCode() {
-      const password = document.getElementById('adminPass').value;
+      const password = getSavedPassword() || document.getElementById('connectPassInput').value;
       const phone = document.getElementById('pairPhoneInput').value;
       if (!password || !phone) return alert('أدخلي كلمة مرور الإدارة ورقم الهاتف');
       const res = await fetch('/api/pair-phone', {
@@ -381,7 +694,7 @@
     }
 
     async function resetWaSession() {
-      const password = document.getElementById('adminPass').value;
+      const password = getSavedPassword() || document.getElementById('connectPassInput').value;
       if (!password) return alert('أدخلي كلمة مرور الإدارة أولاً');
       await fetch('/api/wa-reset', {
         method: 'POST',
@@ -391,9 +704,120 @@
       setTimeout(refreshWaStatus, 1500);
     }
 
+    // 5. Interactive Crop Editor
+    function syncCropBoxVisual() {
+      const box = document.getElementById('cropBox');
+      box.style.left = `${cropRect.x * 100}%`;
+      box.style.top = `${cropRect.y * 100}%`;
+      box.style.width = `${cropRect.w * 100}%`;
+      box.style.height = `${cropRect.h * 100}%`;
+    }
+
+    function applyAspectPreset(mode) {
+      document.querySelectorAll('.aspect-btn').forEach((b) => b.classList.remove('active'));
+      document.getElementById(`asp-${mode}`).classList.add('active');
+
+      const video = document.getElementById('editorVideo');
+      const vw = video.videoWidth || 1;
+      const vh = video.videoHeight || 1;
+      const videoRatio = vw / vh;
+
+      if (mode === 'full') {
+        cropRect = { x: 0, y: 0, w: 1, h: 1 };
+      } else if (mode === 'square') {
+        if (videoRatio > 1) {
+          const w = 1 / videoRatio;
+          cropRect = { x: (1 - w) / 2, y: 0, w, h: 1 };
+        } else {
+          const h = videoRatio;
+          cropRect = { x: 0, y: (1 - h) / 2, w: 1, h };
+        }
+      } else if (mode === 'smart') {
+        const targetRatio = 0.8; // 4:5
+        if (videoRatio > targetRatio) {
+          const w = targetRatio / videoRatio;
+          cropRect = { x: (1 - w) / 2, y: 0, w, h: 1 };
+        } else {
+          const h = videoRatio / targetRatio;
+          cropRect = { x: 0, y: (1 - h) / 2, w: 1, h };
+        }
+      }
+      syncCropBoxVisual();
+    }
+
+    (function initCropDrag() {
+      const container = document.getElementById('cropContainer');
+      const box = document.getElementById('cropBox');
+      let dragType = null;
+      let startX = 0, startY = 0;
+      let startRect = null;
+
+      function onDown(e) {
+        const target = e.target;
+        if (target.classList.contains('crop-handle')) {
+          dragType = target.dataset.dir;
+        } else if (target === box || box.contains(target)) {
+          dragType = 'move';
+        } else {
+          return;
+        }
+        e.preventDefault();
+        const pt = e.touches ? e.touches[0] : e;
+        startX = pt.clientX;
+        startY = pt.clientY;
+        startRect = { ...cropRect };
+      }
+
+      function onMove(e) {
+        if (!dragType || !startRect) return;
+        const pt = e.touches ? e.touches[0] : e;
+        const rect = container.getBoundingClientRect();
+        const dx = (pt.clientX - startX) / rect.width;
+        const dy = (pt.clientY - startY) / rect.height;
+
+        if (dragType === 'move') {
+          cropRect.x = Math.max(0, Math.min(1 - startRect.w, startRect.x + dx));
+          cropRect.y = Math.max(0, Math.min(1 - startRect.h, startRect.y + dy));
+        } else {
+          let { x, y, w, h } = startRect;
+          if (dragType.includes('e')) {
+            const newX = Math.max(0, Math.min(x + w - 0.15, x + dx));
+            w += x - newX;
+            x = newX;
+          }
+          if (dragType.includes('w')) {
+            w = Math.max(0.15, Math.min(1 - x, w + dx));
+          }
+          if (dragType.includes('n')) {
+            const newY = Math.max(0, Math.min(y + h - 0.15, y + dy));
+            h += y - newY;
+            y = newY;
+          }
+          if (dragType.includes('s')) {
+            h = Math.max(0.15, Math.min(1 - y, h + dy));
+          }
+          cropRect = { x, y, w, h };
+        }
+        syncCropBoxVisual();
+      }
+
+      function onUp() {
+        dragType = null;
+      }
+
+      box.addEventListener('mousedown', onDown);
+      box.addEventListener('touchstart', onDown, { passive: false });
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('mouseup', onUp);
+      window.addEventListener('touchend', onUp);
+    })();
+
+    // 6. Video Input & Trim
     function setupVideoSource(srcUrl) {
       const video = document.getElementById('editorVideo');
-      document.getElementById('previewStage').style.display = 'block';
+      document.getElementById('cropEditorWrap').style.display = 'block';
+      document.getElementById('cropContainer').style.display = 'block';
       document.getElementById('trimControls').style.display = 'block';
       video.src = srcUrl;
       video.onloadedmetadata = () => {
@@ -404,6 +828,7 @@
         endR.max = dur.toFixed(1);
         startR.value = 0;
         endR.value = Math.min(dur, MAX_STICKER_SECONDS).toFixed(1);
+        applyAspectPreset('full');
         updateTrimUI();
       };
     }
@@ -416,7 +841,7 @@
     }
 
     async function fetchSocialVideo() {
-      const password = document.getElementById('adminPass').value;
+      const password = getSavedPassword() || document.getElementById('studioPassInput').value;
       const url = document.getElementById('socialUrl').value.trim();
       if (!password || !url) return alert('أدخلي كلمة المرور والرابط');
       const res = await fetch('/api/fetch-url', {
@@ -460,7 +885,7 @@
     }
 
     async function publishSticker() {
-      const password = document.getElementById('adminPass').value;
+      const password = getSavedPassword() || document.getElementById('studioPassInput').value;
       if (!password) return alert('أدخلي كلمة مرور الإدارة');
 
       const fileInput = document.getElementById('videoFile');
@@ -482,6 +907,10 @@
         fd.append('startTime', document.getElementById('startRange').value);
         fd.append('endTime', document.getElementById('endRange').value);
         fd.append('speed', String(selectedSpeed));
+        fd.append('cropX', String(cropRect.x));
+        fd.append('cropY', String(cropRect.y));
+        fd.append('cropW', String(cropRect.w));
+        fd.append('cropH', String(cropRect.h));
         fd.append('overlayText', document.getElementById('overlayText').value);
         fd.append('watermarkText', document.getElementById('watermarkText').value);
 
@@ -498,10 +927,12 @@
         if (!res.ok) {
           alert(data.error || 'حدث خطأ');
         } else {
+          await verifyAndSetAdmin(password, true);
           alert('تم النشر في الموقع!' + (data.channelNote || ''));
           await loadStickers();
+          switchTab('gallery');
         }
-      } catch (err) {
+      } catch {
         alert('تعذر الاتصال بالسيرفر');
       } finally {
         btn.disabled = false;
@@ -509,6 +940,7 @@
       }
     }
 
+    // 7. Gallery Rendering & Actions
     function selectCategory(btn) {
       document.querySelectorAll('.cat-btn').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
@@ -522,21 +954,24 @@
         ? `${item.title} #${shortCode}`
         : `${item.category || 'ستيكر صوتي'} #${shortCode}`;
 
+      const adminButtons = isAdmin ? `
+        <button type="button" class="btn-card-resend" title="إعادة إرسال لرقمي" onclick="resendSticker('${item.id}')">📤</button>
+        <button type="button" class="btn-card-delete" onclick="deleteSticker('${item.id}')">حذف</button>
+      ` : '';
+
       return `
-        <div class="sticker-card" id="card-${item.id}" style="background:#fff; border-radius:20px; padding:12px; border:1px solid #e7e4de; box-shadow:0 4px 14px rgba(0,0,0,0.04); display:flex; flex-direction:column; justify-content:space-between;">
+        <div class="sticker-card" id="card-${item.id}">
           <div>
-            <div style="position:relative; background: repeating-conic-gradient(#f3f2ee 0% 25%, #ffffff 0% 50%) 50% / 16px 16px; border-radius:14px; padding:8px; text-align:center;">
-              <img src="${item.stickerUrl}" alt="${displayTitle}" loading="lazy" style="width:100%; height:165px; object-fit:contain; border-radius:10px;" />
-              <button type="button" onclick="playCardAudio('${item.audioUrl}')" title="تشغيل الصوت" style="position:absolute; bottom:10px; left:10px; width:34px; height:34px; border-radius:50%; border:none; background:#a67c7c; color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(0,0,0,0.2);">
-                ▶
-              </button>
+            <div class="sticker-thumb-box">
+              <img src="${item.stickerUrl}" alt="${displayTitle}" loading="lazy" />
+              <button type="button" class="play-fab" onclick="playCardAudio('${item.audioUrl}')" title="تشغيل الصوت">▶</button>
             </div>
 
-            <h3 style="margin:10px 0 4px; font-size:15px; font-weight:800; color:#1f2937; text-align:center; line-height:1.4;">
+            <h3 style="margin:10px 0 4px; font-size:14.5px; font-weight:800; text-align:center; line-height:1.4;">
               ${displayTitle}
             </h3>
 
-            <div style="font-size:12px; color:#6b7280; text-align:center; margin-bottom:6px;">
+            <div style="font-size:11.5px; color:var(--muted); text-align:center; margin-bottom:4px;">
               ${item.category || 'منوعات'} • 👁️ <span id="views-${item.id}">${item.views || 0}</span> • ⏱️ ${item.duration || 5}ث
             </div>
           </div>
@@ -556,9 +991,7 @@
               <button type="button" class="btn-card-view" onclick="openPreviewModal('${item.id}', '${displayTitle.replace(/'/g, '')}', '${item.stickerUrl}', '${item.audioUrl}')">
                 عرض
               </button>
-              <button type="button" class="btn-card-delete" onclick="deleteSticker('${item.id}')">
-                حذف
-              </button>
+              ${adminButtons}
             </div>
           </div>
         </div>
@@ -567,11 +1000,18 @@
 
     function renderGallery() {
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
-      const filtered = allStickers.filter((s) => {
+      const sortMode = document.getElementById('sortSelect').value;
+
+      let filtered = allStickers.filter((s) => {
         const matchCat = selectedCategory === 'الكل' || s.category === selectedCategory;
         const matchQ = !q || (s.title || '').toLowerCase().includes(q) || (s.category || '').toLowerCase().includes(q);
         return matchCat && matchQ;
       });
+
+      if (sortMode === 'popular') {
+        filtered = [...filtered].sort((a, b) => (b.views || 0) - (a.views || 0));
+      }
+
       document.getElementById('stickersGrid').innerHTML = filtered.map(renderCardHTML).join('');
     }
 
@@ -580,7 +1020,25 @@
         const res = await fetch('/api/stickers');
         allStickers = await res.json();
         renderGallery();
+        updateStatsView();
       } catch {}
+    }
+
+    function updateStatsView() {
+      document.getElementById('statTotalStickers').textContent = allStickers.length;
+      const totalViews = allStickers.reduce((sum, s) => sum + (s.views || 0), 0);
+      document.getElementById('statTotalViews').textContent = totalViews;
+
+      const cats = ['صباحيات', 'ديني', 'شعر', 'منوعات'];
+      document.getElementById('categoryStatsList').innerHTML = cats.map((c) => {
+        const count = allStickers.filter((s) => s.category === c).length;
+        return `
+          <div style="display:flex; justify-content:space-between; background:var(--surface-soft); padding:10px 14px; border-radius:12px; border:1px solid var(--border); font-weight:800; font-size:13.5px;">
+            <span>${c}</span>
+            <span style="color:var(--gold);">${count} ستيكر</span>
+          </div>
+        `;
+      }).join('');
     }
 
     function playCardAudio(audioUrl) {
@@ -593,10 +1051,13 @@
     }
 
     function openPreviewModal(id, title, stickerUrl, audioUrl) {
+      currentShareTitle = title;
       fetch(`/api/view/${id}`, { method: 'POST' })
         .then((r) => r.json())
         .then((d) => {
           if (d.views !== undefined) {
+            const item = allStickers.find((s) => s.id === id);
+            if (item) item.views = d.views;
             const el = document.getElementById(`views-${id}`);
             if (el) el.textContent = d.views;
           }
@@ -616,9 +1077,39 @@
       document.getElementById('previewModal').style.display = 'none';
     }
 
+    function shareSticker() {
+      const shareData = {
+        title: `LAYLA WORLD - ${currentShareTitle}`,
+        text: `استمع وحمّل ستيكر "${currentShareTitle}" من منصة LAYLA WORLD:`,
+        url: window.location.origin
+      };
+      if (navigator.share) {
+        navigator.share(shareData).catch(() => {});
+      } else {
+        navigator.clipboard?.writeText(`${shareData.text} ${shareData.url}`);
+        alert('تم نسخ رابط المشاركة!');
+      }
+    }
+
+    async function resendSticker(id) {
+      const password = getSavedPassword();
+      if (!password) return;
+      try {
+        const res = await fetch(`/api/resend/${id}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password })
+        });
+        const data = await res.json();
+        if (!res.ok) return alert(data.error || 'تعذر الإرسال');
+        alert('✅ تم إعادة إرسال الستيكر الصوتي لرقمكِ!');
+      } catch {
+        alert('حدث خطأ أثناء الاتصال بالسيرفر');
+      }
+    }
+
     async function deleteSticker(id) {
-      const savedPass = document.getElementById('adminPass').value;
-      const password = savedPass || prompt('أدخلي كلمة مرور الإدارة للحذف:');
+      const password = getSavedPassword();
       if (!password) return;
       if (!confirm('هل أنتِ متأكدة من حذف هذا الستيكر نهائياً؟')) return;
 
@@ -632,12 +1123,19 @@
         if (!res.ok) return alert(data.error || 'تعذر الحذف');
         allStickers = allStickers.filter((s) => s.id !== id);
         renderGallery();
+        updateStatsView();
       } catch {
         alert('حدث خطأ أثناء الاتصال بالسيرفر');
       }
     }
 
-    loadStickers();
+    // Init App
+    initTheme();
+    (async () => {
+      const savedPass = getSavedPassword();
+      if (savedPass) await verifyAndSetAdmin(savedPass, true);
+      await loadStickers();
+    })();
   </script>
 </body>
 </html>
