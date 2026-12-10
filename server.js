@@ -507,69 +507,84 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     const oggPath = path.join(AUDIO_DIR, oggFilename);
     const m4aPath = path.join(AUDIO_DIR, m4aFilename);
 
-    let targetFps = 15;
-    let targetQuality = 62;
-    let targetSize = 512;
+    let targetFps = 14;
+    let targetQuality = 58;
+    let targetSize = 448;
     if (finalDuration > 30) {
-      targetFps = 6;
-      targetQuality = 34;
-      targetSize = 320;
+      targetFps = 5;
+      targetQuality = 28;
+      targetSize = 256;
     } else if (finalDuration > 20) {
-      targetFps = 8;
-      targetQuality = 40;
-      targetSize = 384;
+      targetFps = 6;
+      targetQuality = 32;
+      targetSize = 300;
     } else if (finalDuration > 12) {
-      targetFps = 10;
-      targetQuality = 48;
-      targetSize = 448;
+      targetFps = 8;
+      targetQuality = 38;
+      targetSize = 350;
     } else if (finalDuration > 7) {
-      targetFps = 12;
-      targetQuality = 55;
-      targetSize = 512;
+      targetFps = 10;
+      targetQuality = 46;
+      targetSize = 400;
     }
 
-    const filterSteps = [
-      `crop=iw*${cw}:ih*${ch}:iw*${cx}:ih*${cy}`,
-      `setpts=${(1 / spd).toFixed(4)}*PTS`,
-      `scale=${targetSize}:${targetSize}:force_original_aspect_ratio=decrease`
-    ];
+    const MAX_WEBP_BYTES = 475 * 1024;
+    let attempt = 0;
 
-    const wmEnabled = showWatermark !== 'false';
-    if (wmEnabled) {
-      const wmLabel = (watermarkText || '@Layla_world').trim().replace(/[:'\\]/g, '');
-      const wmFontSize = Math.max(14, Math.round(targetSize * 0.038));
+    while (attempt < 6) {
+      const filterSteps = [
+        `crop=iw*${cw}:ih*${ch}:iw*${cx}:ih*${cy}`,
+        `setpts=${(1 / spd).toFixed(4)}*PTS`,
+        `scale=${targetSize}:${targetSize}:force_original_aspect_ratio=decrease`
+      ];
+
+      const wmEnabled = showWatermark !== 'false';
+      if (wmEnabled) {
+        const wmLabel = (watermarkText || '@Layla_world').trim().replace(/[:'\\]/g, '');
+        const wmFontSize = Math.max(12, Math.round(targetSize * 0.04));
+        filterSteps.push(
+          `drawtext=text='${wmLabel}':fontcolor=white@0.92:fontsize=${wmFontSize}:box=1:boxcolor=black@0.45:boxborderw=4:x=w-text_w-8:y=h-text_h-8`
+        );
+      }
+
+      if (overlayText && overlayText.trim()) {
+        const colorMap = { white: 'white', yellow: '#FACC15', red: '#EF4444', green: '#10B981' };
+        const fontColor = colorMap[textColor] || 'white';
+        const tx = Math.max(0.05, Math.min(0.95, parseFloat(textX) || 0.5));
+        const ty = Math.max(0.05, Math.min(0.95, parseFloat(textY) || 0.82));
+        const safeText = overlayText.trim().replace(/[:'\\]/g, ' ');
+        const textFontSize = Math.max(16, Math.round(targetSize * 0.058));
+        filterSteps.push(
+          `drawtext=text='${safeText}':fontcolor=${fontColor}:fontsize=${textFontSize}:borderw=2:bordercolor=black:x=(w*${tx})-(text_w/2):y=(h*${ty})-(text_h/2)`
+        );
+      }
+
       filterSteps.push(
-        `drawtext=text='${wmLabel}':fontcolor=white@0.92:fontsize=${wmFontSize}:box=1:boxcolor=black@0.45:boxborderw=5:x=w-text_w-10:y=h-text_h-10`
+        `format=rgba`,
+        `pad=${targetSize}:${targetSize}:(ow-iw)/2:(oh-ih)/2:color=0x00000000`,
+        `fps=${targetFps}`
       );
+
+      const vf = filterSteps.join(',');
+
+      await execFileAsync('ffmpeg', [
+        '-y', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath,
+        '-t', String(finalDuration), '-vf', vf, '-vcodec', 'libwebp', '-lossless', '0',
+        '-compression_level', '6', '-q:v', String(targetQuality), '-loop', '0', '-preset', 'default', '-an', stickerPath
+      ]);
+
+      await addStickerExif(stickerPath);
+
+      const fileSize = fs.statSync(stickerPath).size;
+      if (fileSize <= MAX_WEBP_BYTES) {
+        break;
+      }
+
+      targetSize = Math.max(180, Math.round(targetSize * 0.82));
+      targetQuality = Math.max(18, targetQuality - 8);
+      targetFps = Math.max(4, targetFps - 2);
+      attempt++;
     }
-
-    if (overlayText && overlayText.trim()) {
-      const colorMap = { white: 'white', yellow: '#FACC15', red: '#EF4444', green: '#10B981' };
-      const fontColor = colorMap[textColor] || 'white';
-      const tx = Math.max(0.05, Math.min(0.95, parseFloat(textX) || 0.5));
-      const ty = Math.max(0.05, Math.min(0.95, parseFloat(textY) || 0.82));
-      const safeText = overlayText.trim().replace(/[:'\\]/g, ' ');
-      const textFontSize = Math.max(20, Math.round(targetSize * 0.058));
-      filterSteps.push(
-        `drawtext=text='${safeText}':fontcolor=${fontColor}:fontsize=${textFontSize}:borderw=2:bordercolor=black:x=(w*${tx})-(text_w/2):y=(h*${ty})-(text_h/2)`
-      );
-    }
-
-    filterSteps.push(
-      `format=rgba`,
-      `pad=${targetSize}:${targetSize}:(ow-iw)/2:(oh-ih)/2:color=0x00000000`,
-      `fps=${targetFps}`
-    );
-
-    const vf = filterSteps.join(',');
-
-    await execFileAsync('ffmpeg', [
-      '-y', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath,
-      '-t', String(finalDuration), '-vf', vf, '-vcodec', 'libwebp', '-lossless', '0',
-      '-compression_level', '4', '-q:v', String(targetQuality), '-loop', '0', '-preset', 'default', '-an', stickerPath
-    ]);
-
-    await addStickerExif(stickerPath);
 
     await execFileAsync('ffmpeg', [
       '-y', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath,
@@ -612,7 +627,7 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
         try {
           await sendNativeAudioSticker(sock, receiverJid, stickerPath, oggPath, item.duration);
           channelSent = true;
-          channelNote = `\nتم إرسال الستيكر الصوتي (${item.duration}ث) مباشرة إلى رقمكِ!`;
+          channelNote = `\nتم إرسال الستيكر الصوتي (${item.duration}ث) بحجم متوافق لإعادة التوجيه!`;
         } catch (sendErr) {
           channelNote = `\n${sendErr.message}`;
         }
