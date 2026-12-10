@@ -2,7 +2,7 @@ const express = require('express');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
-const { execFile } = require('child_process');
+const { exec } = require('child_process');
 const util = require('util');
 const pino = require('pino');
 const {
@@ -13,47 +13,33 @@ const {
   Browsers
 } = require('@whiskeysockets/baileys');
 
+const execPromise = util.promisify(exec);
+const { execFile } = require('child_process');
 const execFilePromise = util.promisify(execFile);
-const app = express();
-const PORT = process.env.PORT || 8080;
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 
-function checkAdminPassword(password, res) {
-  if (!ADMIN_PASSWORD) {
-    res.status(503).json({ error: 'إعداد كلمة مرور الإدارة غير مكتمل. أضيفي ADMIN_PASSWORD في إعدادات الاستضافة.' });
-    return false;
-  }
-  if (password !== ADMIN_PASSWORD) {
-    res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
-    return false;
-  }
+function validatePublicHttpUrl(value) {
+  let parsed;
+  try { parsed = new URL(String(value || '').trim()); } catch { return false; }
+  if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) return false;
+  const host = parsed.hostname.toLowerCase();
+  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) return false;
+  if (/^(127\.|10\.|192\.168\.|169\.254\.)/.test(host) || /^172\.(1[6-9]|2\d|3[01])\./.test(host) || host === '::1') return false;
   return true;
 }
 
-const ALLOWED_VIDEO_HOSTS = [
-  'youtube.com', 'youtu.be', 'instagram.com', 'tiktok.com',
-  'facebook.com', 'fb.watch', 'x.com', 'twitter.com'
-];
-
-function validateSocialUrl(rawUrl) {
-  let parsed;
-  try { parsed = new URL(String(rawUrl || '').trim()); }
-  catch { throw new Error('الرابط غير صالح'); }
-  if (parsed.protocol !== 'https:') throw new Error('يجب أن يبدأ الرابط بـ https');
-  const host = parsed.hostname.toLowerCase();
-  if (!ALLOWED_VIDEO_HOSTS.some(domain => host === domain || host.endsWith('.' + domain))) {
-    throw new Error('الرابط من موقع غير مدعوم');
-  }
-  return parsed.toString();
+async function downloadVideo(url, outputPath) {
+  if (!validatePublicHttpUrl(url)) throw new Error('رابط غير صالح؛ استخدمي رابط فيديو عام يبدأ بـ http أو https.');
+  await execFilePromise('yt-dlp', [
+    '--ignore-config', '--no-playlist', '--no-warnings',
+    '--max-filesize', '100M', '--socket-timeout', '20',
+    '-f', 'best[ext=mp4]/best', '-o', outputPath, url.trim()
+  ], { timeout: 180000, maxBuffer: 10 * 1024 * 1024 });
 }
-
-function downloadSocialVideo(url, outputPath) {
-  return execFilePromise('yt-dlp', [
-    '--no-playlist', '--no-warnings',
-    '-f', 'best[ext=mp4]/best',
-    '-o', outputPath,
-    url
-  ], { timeout: 120000, maxBuffer: 2 * 1024 * 1024 });
+const app = express();
+const PORT = process.env.PORT || 8080;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+if (!ADMIN_PASSWORD) {
+  throw new Error('ADMIN_PASSWORD environment variable is required. Set it in Railway Variables.');
 }
 
 const DEFAULT_CHANNEL_LINK = 'https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C';
@@ -81,16 +67,14 @@ if (!fs.existsSync(CONFIG_FILE)) {
   }, null, 2));
 }
 
-app.use(express.json({ limit: '100kb' }));
+app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
 const upload = multer({
   dest: path.join(__dirname, 'uploads'),
-  limits: { fileSize: 50 * 1024 * 1024, files: 1 },
+  limits: { fileSize: 100 * 1024 * 1024, files: 1 },
   fileFilter: (req, file, cb) => {
-    if (!file.mimetype || !file.mimetype.startsWith('video/')) {
-      return cb(new Error('يرجى اختيار ملف فيديو فقط'));
-    }
+    if (!file.mimetype || !file.mimetype.startsWith('video/')) return cb(new Error('يُسمح برفع ملفات الفيديو فقط.'));
     cb(null, true);
   }
 });
@@ -171,7 +155,7 @@ process.on('unhandledRejection', (err) => console.error('Unhandled:', err));
 
 app.post('/api/pair-phone', async (req, res) => {
   const { password, phone } = req.body;
-  if (!checkAdminPassword(password, res)) return;
+  if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
   if (!phone) return res.status(400).json({ error: 'يرجى إدخال رقم الهاتف مع رمز الدولة' });
 
   const cleanPhone = phone.replace(/[^0-9]/g, '');
@@ -236,7 +220,7 @@ app.get('/api/config', (req, res) => {
 
 app.post('/api/config', (req, res) => {
   const { password, channelJid, channelLink } = req.body;
-  if (!checkAdminPassword(password, res)) return;
+  if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
 
   const cfg = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
   if (channelJid !== undefined) cfg.channelJid = channelJid;
@@ -270,7 +254,7 @@ app.get('/api/wa-info', async (req, res) => {
 
 app.post('/api/wa-reset', async (req, res) => {
   const { password } = req.body;
-  if (!checkAdminPassword(password, res)) return;
+  if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
   pairingPhoneNumber = null;
   try { if (sock) sock.end(); } catch (e) {}
   fs.rmSync(path.join(__dirname, 'auth_info'), { recursive: true, force: true });
@@ -308,17 +292,14 @@ app.post('/api/like/:id', (req, res) => {
 
 app.post('/api/fetch-url', async (req, res) => {
   const { url, password } = req.body;
-  if (!checkAdminPassword(password, res)) return;
+  if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
   if (!url) return res.status(400).json({ error: 'يرجى إدخال الرابط' });
-  let safeUrl;
-  try { safeUrl = validateSocialUrl(url); }
-  catch (e) { return res.status(400).json({ error: e.message }); }
 
   const tempId = 'preview_' + Date.now();
   const publicPreview = path.join(__dirname, 'public', 'stickers', `${tempId}.mp4`);
 
   try {
-    await downloadSocialVideo(safeUrl, publicPreview);
+    await downloadVideo(url, publicPreview);
 
     if (!fs.existsSync(publicPreview)) {
       return res.status(500).json({ error: 'تعذر تحميل الفيديو من هذا الرابط' });
@@ -356,29 +337,22 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     textY = '0.8'
   } = req.body;
 
-  if (!checkAdminPassword(password, res)) {
+  if (password !== ADMIN_PASSWORD) {
     if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
-    return;
+    return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
   }
 
   const outputId = Date.now().toString();
   let inputVideoPath = null;
-  const stickerPath = path.join(__dirname, 'public', 'stickers', `${outputId}.webp`);
-  const gifStickerPath = path.join(__dirname, 'uploads', `${outputId}_gif.mp4`);
-  const webAudioPath = path.join(__dirname, 'public', 'audio', `${outputId}.mp3`);
 
   try {
     if (req.file) {
       inputVideoPath = req.file.path;
     } else if (tempFileName) {
-      if (!/^preview_\d+\.mp4$/.test(tempFileName)) {
-        return res.status(400).json({ error: 'ملف المعاينة غير صالح' });
-      }
-      inputVideoPath = path.join(__dirname, 'public', 'stickers', tempFileName);
+      inputVideoPath = path.join(__dirname, 'public', 'stickers', path.basename(tempFileName));
     } else if (socialUrl && socialUrl.trim() !== '') {
-      const safeUrl = validateSocialUrl(socialUrl);
       inputVideoPath = path.join(__dirname, 'uploads', `dl_${outputId}.mp4`);
-      await downloadSocialVideo(safeUrl, inputVideoPath);
+      await downloadVideo(socialUrl, inputVideoPath);
     } else {
       return res.status(400).json({ error: 'يرجى اختيار فيديو أو جلب الرابط أولاً' });
     }
@@ -386,6 +360,10 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     if (!fs.existsSync(inputVideoPath)) {
       return res.status(500).json({ error: 'تعذر قراءة ملف الفيديو' });
     }
+
+    const stickerPath = path.join(__dirname, 'public', 'stickers', `${outputId}.webp`);
+    const gifStickerPath = path.join(__dirname, 'uploads', `${outputId}_gif.mp4`);
+    const webAudioPath = path.join(__dirname, 'public', 'audio', `${outputId}.mp3`);
 
     const startSec = Math.max(0, parseFloat(startTime) || 0);
     const endSec = Math.max(startSec + 0.5, parseFloat(endTime) || (startSec + 7));
@@ -405,12 +383,7 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
       const safeText = overlayText.trim()
         .replace(/\\/g, '\\\\')
         .replace(/'/g, "\\'")
-        .replace(/:/g, '\\:')
-        .replace(/,/g, '\\,')
-        .replace(/;/g, '\\;')
-        .replace(/%/g, '\\%')
-        .replace(/\[/g, '\\[')
-        .replace(/\]/g, '\\]');
+        .replace(/:/g, '\\:');
       const colorMap = {
         white: 'white',
         yellow: '#FACC15',
@@ -426,55 +399,20 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
 
     // 1. ملف MP4 مربع (512x512) مدمج بالصوت لإرساله للقناة بنمط GIF المتحرك التلقائي
     const vfGifMp4 = `setpts=PTS/${spd},crop=iw*${cw.toFixed(4)}:ih*${ch.toFixed(4)}:iw*${cx.toFixed(4)}:ih*${cy.toFixed(4)},scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=white${textFilter},fps=15,format=yuv420p`;
-    const gifMp4Args = [
-      '-y', '-ss', startSec.toFixed(3), '-i', inputVideoPath,
-      '-t', clipOutputDur.toFixed(2), '-vf', vfGifMp4,
-      '-filter:a', `atempo=${spd}`,
-      '-c:v', 'libx264', '-preset', 'fast', '-crf', '26',
-      '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart',
-      gifStickerPath
-    ];
+    const gifMp4Cmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t ${clipOutputDur.toFixed(2)} -vf "${vfGifMp4}" -filter:a "atempo=${spd}" -c:v libx264 -preset fast -crf 26 -c:a aac -b:a 96k -movflags +faststart "${gifStickerPath}"`;
 
     // 2. نسخة WebP شفافة لمعرض الموقع
     const vfWebp = `setpts=PTS/${spd},crop=iw*${cw.toFixed(4)}:ih*${ch.toFixed(4)}:iw*${cx.toFixed(4)}:ih*${cy.toFixed(4)},scale=512:512:force_original_aspect_ratio=decrease,format=rgba,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000${textFilter},fps=12`;
-    const stickerArgs = [
-      '-y', '-ss', startSec.toFixed(3), '-i', inputVideoPath,
-      '-t', Math.min(6, stickerOutputDur).toFixed(2), '-vf', vfWebp,
-      '-vcodec', 'libwebp', '-lossless', '0', '-compression_level', '6',
-      '-q:v', '35', '-loop', '0', '-preset', 'default', '-an', '-vsync', '0',
-      stickerPath
-    ];
+    const stickerCmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t ${Math.min(6, stickerOutputDur).toFixed(2)} -vf "${vfWebp}" -vcodec libwebp -lossless 0 -compression_level 6 -q:v 35 -loop 0 -preset default -an -vsync 0 "${stickerPath}"`;
 
     // 3. نسخة MP3 لمعرض الموقع
-    const mp3Args = [
-      '-y', '-ss', startSec.toFixed(3), '-i', inputVideoPath,
-      '-t', clipOutputDur.toFixed(2), '-vn', '-map', '0:a:0',
-      '-filter:a', `atempo=${spd}`,
-      '-c:a', 'libmp3lame', '-q:a', '2', '-f', 'mp3', webAudioPath
-    ];
+    const mp3Cmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t ${clipOutputDur.toFixed(2)} -vn -filter:a "atempo=${spd}" -c:a libmp3lame -q:a 2 "${webAudioPath}"`;
 
     await Promise.all([
-      execFilePromise('ffmpeg', gifMp4Args, { timeout: 120000, maxBuffer: 2 * 1024 * 1024 }),
-      execFilePromise('ffmpeg', stickerArgs, { timeout: 120000, maxBuffer: 2 * 1024 * 1024 }),
-      execFilePromise('ffmpeg', mp3Args, { timeout: 120000, maxBuffer: 2 * 1024 * 1024 })
+      execPromise(gifMp4Cmd),
+      execPromise(stickerCmd),
+      execPromise(mp3Cmd)
     ]);
-
-    const { transcodeToWhatsAppOpus, buildWhatsAppStickerMeta, injectWhatsAppExif } =
-      await import('wa-sound-sticker');
-    const soundDuration = Math.min(6, stickerOutputDur);
-    const soundAudio = transcodeToWhatsAppOpus(inputVideoPath, {
-      startSec,
-      durationSec: soundDuration,
-      maxDurationSec: 10
-    });
-    const soundMeta = buildWhatsAppStickerMeta({
-      packName: 'LAYLA WORLD',
-      publisher: 'LAYLA WORLD',
-      emojis: ['🔊'],
-      soundSha256: soundAudio.soundSha256
-    });
-    const soundWebp = injectWhatsAppExif(fs.readFileSync(stickerPath), soundMeta);
-    fs.writeFileSync(stickerPath, soundWebp);
 
     if (!fs.existsSync(gifStickerPath) || !fs.existsSync(stickerPath)) {
       throw new Error('فشل ffmpeg في إنشاء ملفات الستيكر');
@@ -487,37 +425,16 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     const cfg = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
     let channelSent = false;
     let channelNote = '';
-    let channelMode = null;
 
     if (publishToChannel === 'true') {
       if (sock && waStatus === 'connected' && cfg.channelJid) {
-        try {
-          const { sendSoundSticker } = await import('wa-sound-sticker');
-          await sendSoundSticker(sock, cfg.channelJid, {
-            webpBuffer: soundWebp,
-            audioBuffer: soundAudio.oggBuffer,
-            audioSeconds: soundAudio.seconds,
-            audioMimetype: 'audio/ogg; codecs=opus',
-            isAnimated: true,
-            emojis: ['🔊']
-          });
-          channelSent = true;
-          channelMode = 'native';
-        } catch (nativeError) {
-          console.error('Native sound sticker send failed; using video fallback:', nativeError);
-          await sock.sendMessage(cfg.channelJid, {
-            sticker: soundWebp,
-            isAnimated: true
-          });
-          await sock.sendMessage(cfg.channelJid, {
-            audio: soundAudio.oggBuffer,
-            mimetype: 'audio/ogg; codecs=opus',
-            ptt: true
-          });
-          channelSent = true;
-          channelMode = 'separate_audio_fallback';
-          channelNote = ' تعذّر إرسال الملصق الصوتي الأصلي؛ أُرسل الملصق والصوت في رسالتين منفصلتين كبديل.';
-        }
+        // إرسال المربع المتحرك المدمج بالصوت كرسالة واحدة بنمط GIF
+        await sock.sendMessage(cfg.channelJid, {
+          video: fs.readFileSync(gifStickerPath),
+          gifPlayback: true,
+          mimetype: 'video/mp4'
+        });
+        channelSent = true;
       } else {
         channelNote = ' (تم الحفظ في الموقع، اربطي الواتساب من تبويب ربط القناة للإرسال للقناة)';
       }
@@ -540,7 +457,7 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     data.unshift(newEntry);
     fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2));
 
-    res.json({ success: true, channelSent, channelMode, channelNote, item: newEntry });
+    res.json({ success: true, channelSent, channelNote, item: newEntry });
   } catch (error) {
     console.error('Publish Error:', error);
     if (inputVideoPath && fs.existsSync(inputVideoPath)) fs.unlinkSync(inputVideoPath);
