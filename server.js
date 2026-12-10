@@ -10,16 +10,17 @@ const {
   useMultiFileAuthState,
   DisconnectReason,
   fetchLatestBaileysVersion,
-  Browsers
+  Browsers,
+  proto,
+  prepareWAMessageMedia,
+  generateWAMessageFromContent,
+  jidNormalizedUser
 } = require('@whiskeysockets/baileys');
 const pino = require('pino');
-const { sendNativeSoundSticker } = require('./sticker-audio-patch');
 
 const execFileAsync = promisify(execFile);
 const app = express();
 const PORT = process.env.PORT || 3000;
-
-// الرقم المستلم للملصقات الصوتية الجاهزة لتحويلها للقناة
 const DEFAULT_TARGET_PHONE = '97339822029';
 
 const DATA_DIR = process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, 'data');
@@ -29,6 +30,7 @@ const AUDIO_DIR = path.join(DATA_DIR, 'audio');
 const AUTH_DIR = path.join(DATA_DIR, 'wa_auth');
 const DB_FILE = path.join(DATA_DIR, 'stickers.json');
 const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
+const TEMPLATE_FILE = path.join(DATA_DIR, 'sound_sticker_template.bin');
 
 [DATA_DIR, UPLOADS_DIR, STICKERS_DIR, AUDIO_DIR, AUTH_DIR].forEach((dir) => {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
@@ -65,7 +67,11 @@ let connectedPhone = null;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'layla2026';
 
 function readDB() {
-  try { return JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); } catch { return []; }
+  try {
+    return JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+  } catch {
+    return [];
+  }
 }
 
 function writeDB(data) {
@@ -73,8 +79,14 @@ function writeDB(data) {
 }
 
 function readConfig() {
-  try { return JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')); }
-  catch { return { channelLink: 'https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C', channelJid: '' }; }
+  try {
+    return JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
+  } catch {
+    return {
+      channelLink: 'https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C',
+      channelJid: ''
+    };
+  }
 }
 
 function writeConfig(data) {
@@ -102,10 +114,69 @@ async function addStickerExif(webpPath, packName = 'LAYLA WORLD', author = '@Lay
   await img.save(webpPath);
 }
 
+async function sendCapturedSoundSticker(sockInstance, targetJid, webpPath, oggPath) {
+  const cleanTarget = jidNormalizedUser(targetJid);
+  const myCleanJid = jidNormalizedUser(sockInstance.user.id);
+
+  let verifiedJid = cleanTarget;
+  try {
+    const [result] = await sockInstance.onWhatsApp(cleanTarget.split('@')[0]);
+    if (result?.exists && result?.jid) {
+      verifiedJid = result.jid;
+    }
+  } catch {}
+
+  if (!fs.existsSync(TEMPLATE_FILE)) {
+    throw new Error('لم يتم التقاط قالب ملصق صوتي بعد! أرسلي أي ملصق صوتي جاهز للبوت أولاً.');
+  }
+
+  const [stickerMedia, audioMedia] = await Promise.all([
+    prepareWAMessageMedia(
+      { sticker: fs.readFileSync(webpPath), isAnimated: true },
+      { upload: sockInstance.waUploadToServer }
+    ),
+    prepareWAMessageMedia(
+      { audio: fs.readFileSync(oggPath), mimetype: 'audio/ogg; codecs=opus', ptt: false },
+      { upload: sockInstance.waUploadToServer }
+    )
+  ]);
+
+  const rawTemplateBytes = fs.readFileSync(TEMPLATE_FILE);
+  const templateMsg = proto.Message.decode(rawTemplateBytes);
+  const stickerObj = templateMsg.stickerMessage;
+
+  if (!stickerObj) {
+    throw new Error('القالب المحفوظ غير صالح، أرسلي ملصقاً صوتياً آخر.');
+  }
+
+  stickerObj.url = stickerMedia.stickerMessage.url;
+  stickerObj.directPath = stickerMedia.stickerMessage.directPath;
+  stickerObj.mediaKey = stickerMedia.stickerMessage.mediaKey;
+  stickerObj.fileSha256 = stickerMedia.stickerMessage.fileSha256;
+  stickerObj.fileEncSha256 = stickerMedia.stickerMessage.fileEncSha256;
+  stickerObj.fileLength = stickerMedia.stickerMessage.fileLength;
+  stickerObj.mediaKeyTimestamp = stickerMedia.stickerMessage.mediaKeyTimestamp;
+  stickerObj.isAnimated = true;
+
+  const waMessage = generateWAMessageFromContent(
+    verifiedJid,
+    { stickerMessage: stickerObj },
+    { userJid: myCleanJid }
+  );
+
+  await sockInstance.relayMessage(verifiedJid, waMessage.message, {
+    messageId: waMessage.key.id
+  });
+
+  return waMessage;
+}
+
 async function connectToWhatsApp() {
   try {
     if (sock) {
-      try { sock.ev.removeAllListeners(); } catch {}
+      try {
+        sock.ev.removeAllListeners();
+      } catch {}
     }
     const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
     const { version } = await fetchLatestBaileysVersion();
@@ -128,6 +199,25 @@ async function connectToWhatsApp() {
         const from = msg.key.remoteJid;
         if (!from || from.endsWith('@g.us') || from.endsWith('@newsletter') || from === 'status@broadcast') continue;
 
+        const incomingSticker =
+          msg.message.stickerMessage ||
+          msg.message.ephemeralMessage?.message?.stickerMessage ||
+          msg.message.viewOnceMessage?.message?.stickerMessage;
+
+        if (incomingSticker) {
+          try {
+            const encodedMsg = proto.Message.encode({ stickerMessage: incomingSticker }).finish();
+            fs.writeFileSync(TEMPLATE_FILE, Buffer.from(encodedMsg));
+            const keysInfo = Object.keys(incomingSticker).join(', ');
+            await sock.sendMessage(from, {
+              text: `✅ تم التقاط قالب الملصق وحفظه بنجاح!\nالحقول المكتشفة: ${keysInfo}\n\nالآن أرسلي كلمة "آخر" لاختبار إرسال ملصقكِ بنفس القالب.`
+            });
+          } catch (capErr) {
+            await sock.sendMessage(from, { text: 'خطأ في حفظ القالب: ' + capErr.message });
+          }
+          continue;
+        }
+
         const text = (
           msg.message.conversation ||
           msg.message.extendedTextMessage?.text ||
@@ -136,30 +226,20 @@ async function connectToWhatsApp() {
 
         if (!text) continue;
 
-        const db = readDB();
-        if (!db.length) {
-          await sock.sendMessage(from, { text: 'لا توجد ستيكرات محفوظة في الموقع بعد.' });
-          continue;
-        }
-
-        let targetItem = null;
         if (text === 'اخر' || text === 'آخر' || text.toLowerCase() === 'last') {
-          targetItem = db[db.length - 1];
-        } else {
-          const idMatch = text.match(/(\d{10,})/);
-          if (idMatch) targetItem = db.find((s) => s.id === idMatch[1]);
-        }
-
-        if (targetItem) {
+          const db = readDB();
+          if (!db.length) {
+            await sock.sendMessage(from, { text: 'لا توجد ستيكرات محفوظة في الموقع بعد.' });
+            continue;
+          }
+          const targetItem = db[db.length - 1];
           const sPath = path.join(STICKERS_DIR, `${targetItem.id}.webp`);
           const oPath = path.join(AUDIO_DIR, `${targetItem.id}.ogg`);
           if (fs.existsSync(sPath) && fs.existsSync(oPath)) {
             try {
-              await sendNativeSoundSticker(sock, from, sPath, oPath, true);
+              await sendCapturedSoundSticker(sock, from, sPath, oPath);
             } catch (e) {
-              console.error('Reply sticker error:', e);
-              await sock.sendMessage(from, { sticker: fs.readFileSync(sPath) });
-              await sock.sendMessage(from, { audio: fs.readFileSync(oPath), mimetype: 'audio/ogg; codecs=opus', ptt: true });
+              await sock.sendMessage(from, { text: '⚠️ ' + e.message });
             }
           }
         }
@@ -209,22 +289,13 @@ app.post('/api/config', (req, res) => {
 
 app.get('/api/wa-info', async (req, res) => {
   const cfg = readConfig();
-  let channels = [];
-  if (sock && waStatus === 'connected') {
-    try {
-      const subscribed = await sock.newsletterSubscribed?.();
-      if (Array.isArray(subscribed)) {
-        channels = subscribed.map((c) => ({ id: c.id, name: c.name || c.id }));
-      }
-    } catch {}
-  }
   res.json({
     status: waStatus,
     qr: currentQR,
     phone: connectedPhone,
     savedChannelJid: cfg.channelJid || '',
     savedChannelLink: cfg.channelLink || 'https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C',
-    channels
+    channels: []
   });
 });
 
@@ -233,17 +304,13 @@ app.post('/api/pair-phone', async (req, res) => {
     const { password, phone } = req.body;
     if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
     if (!phone) return res.status(400).json({ error: 'أدخلي رقم الهاتف' });
-
     if (!sock) await connectToWhatsApp();
     await new Promise((r) => setTimeout(r, 2000));
-
     const cleanPhone = phone.replace(/[^0-9]/g, '');
     const rawCode = await sock.requestPairingCode(cleanPhone);
     const formattedCode = rawCode?.match(/.{1,4}/g)?.join('-') || rawCode;
-
     res.json({ success: true, code: formattedCode });
   } catch (err) {
-    console.error('Pair error:', err);
     res.status(500).json({ error: 'تعذر توليد الكود: ' + err.message });
   }
 });
@@ -251,7 +318,9 @@ app.post('/api/pair-phone', async (req, res) => {
 app.post('/api/wa-reset', async (req, res) => {
   const { password } = req.body;
   if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
-  try { if (sock) await sock.logout(); } catch {}
+  try {
+    if (sock) await sock.logout();
+  } catch {}
   fs.rmSync(AUTH_DIR, { recursive: true, force: true });
   fs.mkdirSync(AUTH_DIR, { recursive: true });
   waStatus = 'disconnected';
@@ -266,23 +335,15 @@ app.post('/api/fetch-url', async (req, res) => {
     const { url, password } = req.body;
     if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
     if (!url) return res.status(400).json({ error: 'أدخلي الرابط' });
-
     const tempFileName = `${Date.now()}_social.mp4`;
     const outPath = path.join(UPLOADS_DIR, tempFileName);
-
     await execFileAsync('yt-dlp', [
       '-f', 'best[ext=mp4][height<=720]/best[ext=mp4]',
       '-o', outPath,
       url.trim()
     ]);
-
-    res.json({
-      success: true,
-      tempFileName,
-      previewUrl: `/temp/${tempFileName}`
-    });
+    res.json({ success: true, tempFileName, previewUrl: `/temp/${tempFileName}` });
   } catch (err) {
-    console.error('Fetch URL error:', err);
     res.status(500).json({ error: 'تعذر جلب الفيديو من الرابط' });
   }
 });
@@ -364,49 +425,23 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     }
 
     await execFileAsync('ffmpeg', [
-      '-y',
-      '-ss', String(start),
-      '-t', String(rawDuration),
-      '-i', inputVideoPath,
-      '-t', String(finalDuration),
-      '-vf', vf,
-      '-vcodec', 'libwebp',
-      '-lossless', '0',
-      '-compression_level', '4',
-      '-q:v', '65',
-      '-loop', '0',
-      '-preset', 'default',
-      '-an',
-      stickerPath
+      '-y', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath,
+      '-t', String(finalDuration), '-vf', vf, '-vcodec', 'libwebp', '-lossless', '0',
+      '-compression_level', '4', '-q:v', '65', '-loop', '0', '-preset', 'default', '-an', stickerPath
     ]);
 
     await addStickerExif(stickerPath);
 
     await execFileAsync('ffmpeg', [
-      '-y',
-      '-ss', String(start),
-      '-t', String(rawDuration),
-      '-i', inputVideoPath,
-      '-t', String(finalDuration),
-      '-vn',
-      '-af', `atempo=${spd}`,
-      '-c:a', 'libopus',
-      '-b:a', '48k',
-      '-ar', '48000',
-      oggPath
+      '-y', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath,
+      '-t', String(finalDuration), '-vn', '-af', `atempo=${spd}`, '-c:a', 'libopus',
+      '-b:a', '48k', '-ar', '48000', oggPath
     ]);
 
     await execFileAsync('ffmpeg', [
-      '-y',
-      '-ss', String(start),
-      '-t', String(rawDuration),
-      '-i', inputVideoPath,
-      '-t', String(finalDuration),
-      '-vn',
-      '-af', `atempo=${spd}`,
-      '-c:a', 'aac',
-      '-b:a', '96k',
-      m4aPath
+      '-y', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath,
+      '-t', String(finalDuration), '-vn', '-af', `atempo=${spd}`, '-c:a', 'aac',
+      '-b:a', '96k', m4aPath
     ]);
 
     if (fs.existsSync(inputVideoPath)) fs.unlinkSync(inputVideoPath);
@@ -433,26 +468,19 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
         const targetPhone = (process.env.TARGET_PHONE || DEFAULT_TARGET_PHONE).replace(/[^0-9]/g, '');
         const receiverJid = `${targetPhone}@s.whatsapp.net`;
         try {
-          await sendNativeSoundSticker(sock, receiverJid, stickerPath, oggPath, true);
+          await sendCapturedSoundSticker(sock, receiverJid, stickerPath, oggPath);
           channelSent = true;
-          channelNote = `\nتم إرسال الملصق الصوتي مباشرة إلى الرقم ${targetPhone}، اعملي له Forward لقناتك!`;
+          channelNote = `\nتم إرسال الملصق الصوتي مباشرة إلى ${targetPhone}!`;
         } catch (sendErr) {
-          console.error('WA Send Error:', sendErr.message);
-          channelNote = `\nتعذر الإرسال التلقائي (${sendErr.message}) — أرسلي كلمة "آخر" للبوت من الرقم ${targetPhone}`;
+          channelNote = `\n${sendErr.message}`;
         }
       } else {
         channelNote = '\n(تم الحفظ في المعرض — اربطي الواتساب أولاً للإرسال التلقائي)';
       }
     }
 
-    res.json({
-      success: true,
-      item,
-      channelSent,
-      channelNote
-    });
+    res.json({ success: true, item, channelSent, channelNote });
   } catch (err) {
-    console.error('Publish Error:', err);
     res.status(500).json({ error: 'حدث خطأ أثناء المعالجة: ' + err.message });
   }
 });
