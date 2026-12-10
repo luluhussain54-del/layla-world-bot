@@ -122,7 +122,6 @@ connectWhatsApp();
 process.on('uncaughtException', (err) => console.error('Uncaught:', err));
 process.on('unhandledRejection', (err) => console.error('Unhandled:', err));
 
-// طلب كود الربط برقم الهاتف عبر جلسة جديدة نظيفة تماماً
 app.post('/api/pair-phone', async (req, res) => {
   const { password, phone } = req.body;
   if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
@@ -132,7 +131,6 @@ app.post('/api/pair-phone', async (req, res) => {
   pairingPhoneNumber = cleanPhone;
 
   try {
-    // إنهاء أي جلسة سابقة وتنظيف مجلد المصادقة لضمان نجاح طلب الكود
     if (sock) {
       try { sock.end(); } catch (e) {}
       sock = null;
@@ -170,7 +168,6 @@ app.post('/api/pair-phone', async (req, res) => {
       }
     });
 
-    // انتظار استقرار السوكيت 3 ثوانٍ ثم طلب الكود
     await new Promise(resolve => setTimeout(resolve, 3000));
     const code = await sock.requestPairingCode(cleanPhone);
     const formattedCode = code?.match(/.{1,4}/g)?.join('-') || code;
@@ -178,7 +175,6 @@ app.post('/api/pair-phone', async (req, res) => {
     res.json({ success: true, code: formattedCode });
   } catch (err) {
     pairingPhoneNumber = null;
-    console.error('Pairing error:', err);
     res.status(500).json({ error: 'خطأ من خادم واتساب: ' + (err.message || 'حاولي مرة أخرى') });
   }
 });
@@ -263,8 +259,46 @@ app.post('/api/like/:id', (req, res) => {
   }
 });
 
+// جلب فيديو الرابط للمعاينة والقص الزمني قبل النشر
+app.post('/api/fetch-url', async (req, res) => {
+  const { url, password } = req.body;
+  if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
+  if (!url) return res.status(400).json({ error: 'يرجى إدخال الرابط' });
+
+  const tempId = 'preview_' + Date.now();
+  const publicPreview = path.join(__dirname, 'public', 'stickers', `${tempId}.mp4`);
+
+  try {
+    const cmd = `yt-dlp -f "best[ext=mp4]/best" --no-playlist -o "${publicPreview}" "${url.trim()}"`;
+    await execPromise(cmd);
+
+    if (!fs.existsSync(publicPreview)) {
+      return res.status(500).json({ error: 'تعذر تحميل الفيديو من هذا الرابط' });
+    }
+
+    res.json({
+      success: true,
+      previewUrl: `/stickers/${tempId}.mp4`,
+      tempFileName: `${tempId}.mp4`
+    });
+  } catch (error) {
+    console.error('yt-dlp fetch error:', error);
+    res.status(500).json({ error: 'فشل جلب الفيديو. تأكدي أن الرابط عام (تيك توك، إنستغرام، يوتيوب).' });
+  }
+});
+
+// معالجة الفيديو (من ملف الهاتف أو من الفيديو المعاين) والنشر
 app.post('/api/publish', upload.single('video'), async (req, res) => {
-  const { title, category, password, publishToChannel, socialUrl, startTime = '0' } = req.body;
+  const {
+    title,
+    category,
+    password,
+    publishToChannel,
+    tempFileName,
+    socialUrl,
+    startTime = '0',
+    duration = '7'
+  } = req.body;
 
   if (password !== ADMIN_PASSWORD) {
     if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
@@ -277,24 +311,31 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
   try {
     if (req.file) {
       inputVideoPath = req.file.path;
+    } else if (tempFileName) {
+      inputVideoPath = path.join(__dirname, 'public', 'stickers', path.basename(tempFileName));
     } else if (socialUrl && socialUrl.trim() !== '') {
       inputVideoPath = path.join(__dirname, 'uploads', `dl_${outputId}.mp4`);
       await execPromise(`yt-dlp -f "best[ext=mp4]/best" --no-playlist -o "${inputVideoPath}" "${socialUrl.trim()}"`);
     } else {
-      return res.status(400).json({ error: 'يرجى اختيار فيديو من الهاتف أو إدخال رابط سوشيال ميديا' });
+      return res.status(400).json({ error: 'يرجى اختيار فيديو أو جلب الرابط أولاً' });
     }
 
     if (!fs.existsSync(inputVideoPath)) {
-      return res.status(500).json({ error: 'تعذر قراءة أو تحميل الفيديو' });
+      return res.status(500).json({ error: 'تعذر قراءة ملف الفيديو' });
     }
 
     const stickerPath = path.join(__dirname, 'public', 'stickers', `${outputId}.webp`);
     const voiceNotePath = path.join(__dirname, 'uploads', `${outputId}.ogg`);
     const webAudioPath = path.join(__dirname, 'public', 'audio', `${outputId}.mp3`);
-    const startSec = Math.max(0, parseFloat(startTime) || 0);
 
+    const startSec = Math.max(0, parseFloat(startTime) || 0);
+    const clipDur = Math.max(1, Math.min(7, parseFloat(duration) || 7));
+
+    // أسلوب Anubis: أبعاد الفيديو الكاملة في المنتصف مع خلفية شفافة حوله
     const vfTransparent = `scale=512:512:force_original_aspect_ratio=decrease,format=rgba,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,fps=15`;
-    const stickerCmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t 7 -vf "${vfTransparent}" -vcodec libwebp -lossless 0 -compression_level 6 -q:v 50 -loop 0 -preset default -an -vsync 0 "${stickerPath}"`;
+    const stickerCmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t ${clipDur} -vf "${vfTransparent}" -vcodec libwebp -lossless 0 -compression_level 6 -q:v 50 -loop 0 -preset default -an -vsync 0 "${stickerPath}"`;
+
+    // استخراج الصوت بنفس بداية المقطع (حتى 20 ثانية)
     const voiceCmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t 20 -vn -c:a libopus -b:a 64k "${voiceNotePath}"`;
     const mp3Cmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t 20 -vn -c:a libmp3lame -q:a 2 "${webAudioPath}"`;
 
