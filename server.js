@@ -308,6 +308,14 @@ async function connectToWhatsApp() {
 
 connectToWhatsApp();
 
+app.post('/api/verify-admin', (req, res) => {
+  const { password } = req.body;
+  if (password === ADMIN_PASSWORD) {
+    return res.json({ success: true });
+  }
+  return res.status(401).json({ error: 'كلمة مرور الإدارة غير صحيحة' });
+});
+
 app.get('/api/wa-info', async (req, res) => {
   res.json({
     status: waStatus,
@@ -390,6 +398,35 @@ app.post('/api/view/:id', (req, res) => {
   item.views = (item.views || 0) + 1;
   writeDB(db);
   res.json({ success: true, views: item.views });
+});
+
+app.post('/api/resend/:id', async (req, res) => {
+  const { password } = req.body;
+  if (password !== ADMIN_PASSWORD) {
+    return res.status(401).json({ error: 'كلمة مرور الإدارة غير صحيحة' });
+  }
+  const db = readDB();
+  const item = db.find((s) => s.id === req.params.id);
+  if (!item) return res.status(404).json({ error: 'الستيكر غير موجود' });
+
+  if (!sock || waStatus !== 'connected' || !sock.user?.id) {
+    return res.status(400).json({ error: 'البوت غير متصل بالواتساب حالياً' });
+  }
+
+  const sPath = path.join(STICKERS_DIR, `${item.id}.webp`);
+  const oPath = path.join(AUDIO_DIR, `${item.id}.ogg`);
+  if (!fs.existsSync(sPath) || !fs.existsSync(oPath)) {
+    return res.status(404).json({ error: 'ملفات الستيكر غير موجودة على السيرفر' });
+  }
+
+  try {
+    const targetPhone = (process.env.TARGET_PHONE || DEFAULT_TARGET_PHONE).replace(/[^0-9]/g, '');
+    const receiverJid = `${targetPhone}@s.whatsapp.net`;
+    await sendNativeAudioSticker(sock, receiverJid, sPath, oPath, item.duration || 5);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: 'فشل الإرسال: ' + err.message });
+  }
 });
 
 app.post('/api/delete/:id', (req, res) => {
