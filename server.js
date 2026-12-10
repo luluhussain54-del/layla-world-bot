@@ -259,7 +259,6 @@ app.post('/api/like/:id', (req, res) => {
   }
 });
 
-// جلب فيديو الرابط للمعاينة والقص الزمني قبل النشر
 app.post('/api/fetch-url', async (req, res) => {
   const { url, password } = req.body;
   if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
@@ -287,7 +286,7 @@ app.post('/api/fetch-url', async (req, res) => {
   }
 });
 
-// معالجة الفيديو (من ملف الهاتف أو من الفيديو المعاين) والنشر
+// معالجة الفيديو بالقص الإحداثي والزمني والسرعة والنص القابل للسحب
 app.post('/api/publish', upload.single('video'), async (req, res) => {
   const {
     title,
@@ -297,7 +296,16 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     tempFileName,
     socialUrl,
     startTime = '0',
-    duration = '7'
+    endTime = '7',
+    speed = '1',
+    cropX = '0',
+    cropY = '0',
+    cropW = '1',
+    cropH = '1',
+    overlayText = '',
+    textColor = 'white',
+    textX = '0.5',
+    textY = '0.8'
   } = req.body;
 
   if (password !== ADMIN_PASSWORD) {
@@ -329,15 +337,56 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     const webAudioPath = path.join(__dirname, 'public', 'audio', `${outputId}.mp3`);
 
     const startSec = Math.max(0, parseFloat(startTime) || 0);
-    const clipDur = Math.max(1, Math.min(7, parseFloat(duration) || 7));
+    const endSec = Math.max(startSec + 0.5, parseFloat(endTime) || (startSec + 7));
+    const spd = Math.max(0.5, Math.min(2.0, parseFloat(speed) || 1));
 
-    // أسلوب Anubis: أبعاد الفيديو الكاملة في المنتصف مع خلفية شفافة حوله
-    const vfTransparent = `scale=512:512:force_original_aspect_ratio=decrease,format=rgba,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,fps=15`;
-    const stickerCmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t ${clipDur} -vf "${vfTransparent}" -vcodec libwebp -lossless 0 -compression_level 6 -q:v 50 -loop 0 -preset default -an -vsync 0 "${stickerPath}"`;
+    // مدة المقطع الأصلي بعد حساب التسريع (أقصى مدة للستيكر 8 ثوانٍ حتى يقبله واتساب)
+    const rawDuration = endSec - startSec;
+    const stickerOutputDur = Math.min(8, rawDuration / spd);
+    const audioOutputDur = Math.min(30, rawDuration / spd);
 
-    // استخراج الصوت بنفس بداية المقطع (حتى 20 ثانية)
-    const voiceCmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t 20 -vn -c:a libopus -b:a 64k "${voiceNotePath}"`;
-    const mp3Cmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t 20 -vn -c:a libmp3lame -q:a 2 "${webAudioPath}"`;
+    // نسب القص الإحداثي (0 إلى 1)
+    const cx = Math.max(0, Math.min(0.95, parseFloat(cropX) || 0));
+    const cy = Math.max(0, Math.min(0.95, parseFloat(cropY) || 0));
+    const cw = Math.max(0.05, Math.min(1 - cx, parseFloat(cropW) || 1));
+    const ch = Math.max(0.05, Math.min(1 - cy, parseFloat(cropH) || 1));
+
+    const filters = [
+      `setpts=PTS/${spd}`,
+      `crop=iw*${cw.toFixed(4)}:ih*${ch.toFixed(4)}:iw*${cx.toFixed(4)}:ih*${cy.toFixed(4)}`,
+      `scale=512:512:force_original_aspect_ratio=decrease`,
+      `format=rgba`,
+      `pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000`,
+      `fps=15`
+    ];
+
+    // إضافة النص على الاستيكر إذا كتبتِ نصاً
+    if (overlayText && overlayText.trim() !== '') {
+      const safeText = overlayText.trim()
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/:/g, '\\:');
+      const colorMap = {
+        white: 'white',
+        yellow: '#FACC15',
+        red: '#EF4444',
+        green: '#10B981'
+      };
+      const fontColor = colorMap[textColor] || 'white';
+      const tx = Math.max(0.05, Math.min(0.95, parseFloat(textX) || 0.5));
+      const ty = Math.max(0.05, Math.min(0.95, parseFloat(textY) || 0.8));
+
+      filters.push(
+        `drawtext=text='${safeText}':fontcolor=${fontColor}:fontsize=34:borderw=3:bordercolor=black:x=(w*${tx.toFixed(3)})-(text_w/2):y=(h*${ty.toFixed(3)})-(text_h/2)`
+      );
+    }
+
+    const vfChain = filters.join(',');
+    const stickerCmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t ${stickerOutputDur.toFixed(2)} -vf "${vfChain}" -vcodec libwebp -lossless 0 -compression_level 6 -q:v 50 -loop 0 -preset default -an -vsync 0 "${stickerPath}"`;
+
+    // استخراج الصوت بنفس السرعة وبداية القص
+    const voiceCmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t ${audioOutputDur.toFixed(2)} -vn -filter:a "atempo=${spd}" -c:a libopus -b:a 64k "${voiceNotePath}"`;
+    const mp3Cmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t ${audioOutputDur.toFixed(2)} -vn -filter:a "atempo=${spd}" -c:a libmp3lame -q:a 2 "${webAudioPath}"`;
 
     await Promise.all([
       execPromise(stickerCmd),
@@ -377,7 +426,7 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
 
     const newEntry = {
       id: outputId,
-      title: title || 'ستيكر صوتي',
+      title: (title && title.trim()) ? title.trim() : 'ستيكر صوتي',
       category: category || 'منوعات',
       stickerUrl: `/stickers/${outputId}.webp`,
       audioUrl: `/audio/${outputId}.mp3`,
