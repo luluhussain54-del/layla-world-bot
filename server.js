@@ -5,6 +5,7 @@ const fs = require('fs');
 const { execFile } = require('child_process');
 const { promisify } = require('util');
 const WebP = require('node-webpmux');
+const protobuf = require('protobufjs');
 const {
   default: makeWASocket,
   useMultiFileAuthState,
@@ -91,6 +92,23 @@ function readConfig() {
 
 function writeConfig(data) {
   fs.writeFileSync(CONFIG_FILE, JSON.stringify(data, null, 2));
+}
+
+function inspectRawProtobuf(buffer) {
+  const fields = [];
+  try {
+    const reader = protobuf.Reader.create(buffer);
+    while (reader.pos < reader.len) {
+      const tag = reader.uint32();
+      const fieldNo = tag >>> 3;
+      const wireType = tag & 7;
+      fields.push(`Field #${fieldNo} (wire=${wireType})`);
+      reader.skipType(wireType);
+    }
+  } catch (e) {
+    fields.push(`err: ${e.message}`);
+  }
+  return fields;
 }
 
 async function addStickerExif(webpPath, packName = 'LAYLA WORLD', author = '@Layla_world') {
@@ -235,20 +253,23 @@ async function connectToWhatsApp() {
 
         if (!text) {
           try {
-            if (innerMsg?.stickerMessage) {
-              const encodedMsg = proto.Message.encode({ stickerMessage: innerMsg.stickerMessage }).finish();
-              fs.writeFileSync(TEMPLATE_FILE, Buffer.from(encodedMsg));
-            }
+            const rawBytes = proto.Message.encode(innerMsg).finish();
+            fs.writeFileSync(TEMPLATE_FILE, Buffer.from(rawBytes));
+            const protoFields = inspectRawProtobuf(rawBytes);
+
             const cleanData = JSON.parse(
               JSON.stringify(innerMsg, (k, v) => {
                 if (v && (v.type === 'Buffer' || ArrayBuffer.isView(v))) return '[Binary]';
                 return v;
               })
             );
-            const details = JSON.stringify(cleanData, null, 2).slice(0, 3500);
+
+            const details = JSON.stringify(cleanData, null, 2).slice(0, 3000);
             await sock.sendMessage(
               replyJid,
-              { text: `📋 *بيانات الرسالة:*\n\`\`\`\n${details}\n\`\`\`` },
+              {
+                text: `📋 *حقول Protobuf الخام:*\n${protoFields.join(' | ')}\n\n*البيانات:*\n\`\`\`\n${details}\n\`\`\``
+              },
               { quoted: msg }
             );
           } catch (err) {
