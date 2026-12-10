@@ -16,11 +16,9 @@ const execPromise = util.promisify(exec);
 const app = express();
 const PORT = process.env.PORT || 8080;
 
-// إعدادات القناة وكلمة مرور لوحة التحكم
-const CHANNEL_JID = process.env.CHANNEL_JID || '120363000000000000@newsletter';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'layla2026';
 
-// إنشاء المجلدات الضرورية تلقائياً
+// إنشاء المجلدات الضرورية
 const dirs = [
   path.join(__dirname, 'public'),
   path.join(__dirname, 'public', 'stickers'),
@@ -33,8 +31,14 @@ dirs.forEach(dir => {
 });
 
 const DB_FILE = path.join(__dirname, 'stickers_db.json');
-if (!fs.existsSync(DB_FILE)) {
-  fs.writeFileSync(DB_FILE, JSON.stringify([], null, 2));
+const CONFIG_FILE = path.join(__dirname, 'config.json');
+
+if (!fs.existsSync(DB_FILE)) fs.writeFileSync(DB_FILE, JSON.stringify([], null, 2));
+if (!fs.existsSync(CONFIG_FILE)) {
+  fs.writeFileSync(CONFIG_FILE, JSON.stringify({
+    channelJid: process.env.CHANNEL_JID || '',
+    channelLink: 'https://whatsapp.com/channel/0029Va...'
+  }, null, 2));
 }
 
 app.use(express.json());
@@ -46,7 +50,6 @@ let sock = null;
 let waStatus = 'disconnected';
 let latestQR = null;
 
-// الاتصال بواتساب عبر Baileys مع منع إغلاق السيرفر عند انقطاع الاتصال
 async function connectWhatsApp() {
   try {
     const { state, saveCreds } = await useMultiFileAuthState(path.join(__dirname, 'auth_info'));
@@ -67,48 +70,94 @@ async function connectWhatsApp() {
       if (qr) {
         latestQR = qr;
         waStatus = 'qr_ready';
-        console.log('QR Code جاهز للمسح');
       }
       if (connection === 'close') {
         const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
         waStatus = 'disconnected';
-        console.log('انقطع اتصال واتساب، جاري إعادة المحاولة:', shouldReconnect);
-        if (shouldReconnect) {
-          setTimeout(connectWhatsApp, 5000);
-        }
+        if (shouldReconnect) setTimeout(connectWhatsApp, 5000);
       } else if (connection === 'open') {
         waStatus = 'connected';
         latestQR = null;
-        console.log('تم الاتصال بواتساب بنجاح!');
+        console.log('WhatsApp Connected!');
       }
     });
   } catch (err) {
-    console.error('خطأ في تهيئة واتساب (السيرفر مستمر في العمل):', err);
+    console.error('WA Init Error:', err);
   }
 }
 
 connectWhatsApp();
 
-// منع توقف السيرفر بسبب أي خطأ غير متوقع
-process.on('uncaughtException', (err) => console.error('Uncaught Exception:', err));
-process.on('unhandledRejection', (err) => console.error('Unhandled Rejection:', err));
+process.on('uncaughtException', (err) => console.error('Uncaught:', err));
+process.on('unhandledRejection', (err) => console.error('Unhandled:', err));
 
-// جلب قائمة الستيكرات للموقع
+// جلب الإعدادات العامة (رابط القناة)
+app.get('/api/config', (req, res) => {
+  const cfg = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
+  res.json({ channelLink: cfg.channelLink, channelJid: cfg.channelJid });
+});
+
+// حفظ إعدادات القناة (الرابط ومعرّف القناة)
+app.post('/api/config', (req, res) => {
+  const { password, channelJid, channelLink } = req.body;
+  if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
+
+  const cfg = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
+  if (channelJid !== undefined) cfg.channelJid = channelJid;
+  if (channelLink !== undefined) cfg.channelLink = channelLink;
+  fs.writeFileSync(CONFIG_FILE, JSON.stringify(cfg, null, 2));
+  res.json({ success: true, config: cfg });
+});
+
+// حالة الاتصال بواتساب + QR + جلب القنوات المتاحة
+app.get('/api/wa-info', async (req, res) => {
+  let channels = [];
+  if (sock && waStatus === 'connected') {
+    try {
+      // محاولة جلب القنوات التي تديرها الحسابات المتصلة
+      if (typeof sock.newsletterSubscribed === 'function') {
+        const subs = await sock.newsletterSubscribed();
+        channels = Object.values(subs || {}).map(c => ({ id: c.id, name: c.name }));
+      }
+    } catch (e) {
+      console.log('تعذر جلب قائمة القنوات تلقائياً:', e.message);
+    }
+  }
+  const cfg = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
+  res.json({
+    status: waStatus,
+    qr: latestQR,
+    savedChannelJid: cfg.channelJid,
+    savedChannelLink: cfg.channelLink,
+    channels
+  });
+});
+
+// إعادة توليد QR / تسجيل الخروج
+app.post('/api/wa-reset', async (req, res) => {
+  const { password } = req.body;
+  if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
+  try {
+    if (sock) await sock.logout();
+  } catch (e) {}
+  fs.rmSync(path.join(__dirname, 'auth_info'), { recursive: true, force: true });
+  fs.mkdirSync(path.join(__dirname, 'auth_info'), { recursive: true });
+  waStatus = 'disconnected';
+  latestQR = null;
+  connectWhatsApp();
+  res.json({ success: true });
+});
+
+// جلب قائمة الستيكرات
 app.get('/api/stickers', (req, res) => {
   try {
-    const data = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
-    res.json(data);
+    res.json(JSON.parse(fs.readFileSync(DB_FILE, 'utf8')));
   } catch (e) {
     res.json([]);
   }
 });
 
-// حالة الاتصال بالواتساب
-app.get('/api/status', (req, res) => {
-  res.json({ status: waStatus, qr: latestQR });
-});
-
-// زيادة عداد الإعجاب
+// زيادة الإعجاب
 app.post('/api/like/:id', (req, res) => {
   try {
     const data = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
@@ -124,34 +173,96 @@ app.post('/api/like/:id', (req, res) => {
   }
 });
 
-// معالجة الفيديو ونشره (ستيكر متحرك + ملاحظة صوتية في القناة + MP3 في الموقع)
+// تحميل فيديو من رابط سوشيال ميديا للمعاينة والتكبير/التصغير قبل النشر
+app.post('/api/fetch-url', async (req, res) => {
+  const { url, password } = req.body;
+  if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
+  if (!url) return res.status(400).json({ error: 'يرجى إدخال الرابط' });
+
+  const tempId = 'dl_' + Date.now();
+  const outPath = path.join(__dirname, 'uploads', `${tempId}.mp4`);
+
+  try {
+    // تحميل الفيديو بأفضل جودة متوافقة بصيغة mp4 عبر yt-dlp
+    const cmd = `yt-dlp -f "best[ext=mp4]/best" --no-playlist -o "${outPath}" "${url}"`;
+    await execPromise(cmd);
+
+    if (!fs.existsSync(outPath)) {
+      return res.status(500).json({ error: 'تعذر تحميل الفيديو من هذا الرابط' });
+    }
+
+    // إتاحة الفيديو مؤقتاً للمعاينة في المتصفح
+    const publicPreview = path.join(__dirname, 'public', 'stickers', `${tempId}.mp4`);
+    fs.renameSync(outPath, publicPreview);
+
+    res.json({
+      success: true,
+      previewUrl: `/stickers/${tempId}.mp4`,
+      tempFileName: `${tempId}.mp4`
+    });
+  } catch (error) {
+    console.error('yt-dlp error:', error);
+    res.status(500).json({ error: 'فشل جلب الفيديو من الرابط. تأكد من أن الفيديو عام وليس خاصاً.' });
+  }
+});
+
+// معالجة الفيديو (مع التكبير/التصغير والقص الزمني) والنشر
 app.post('/api/publish', upload.single('video'), async (req, res) => {
-  const { title, category, password, publishToChannel } = req.body;
+  const {
+    title,
+    category,
+    password,
+    publishToChannel,
+    tempFileName,
+    zoom = '1',
+    offsetX = '0',
+    offsetY = '0',
+    startTime = '0'
+  } = req.body;
 
   if (password !== ADMIN_PASSWORD) {
     if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
     return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
   }
 
-  if (!req.file) {
-    return res.status(400).json({ error: 'يرجى اختيار ملف فيديو أولاً' });
+  let inputVideoPath = null;
+  let isPreviewFile = false;
+
+  if (req.file) {
+    inputVideoPath = req.file.path;
+  } else if (tempFileName) {
+    inputVideoPath = path.join(__dirname, 'public', 'stickers', path.basename(tempFileName));
+    isPreviewFile = true;
+  }
+
+  if (!inputVideoPath || !fs.existsSync(inputVideoPath)) {
+    return res.status(400).json({ error: 'يرجى اختيار فيديو أو جلب رابط أولاً' });
   }
 
   const outputId = Date.now().toString();
-  const inputVideoPath = req.file.path;
   const stickerPath = path.join(__dirname, 'public', 'stickers', `${outputId}.webp`);
   const voiceNotePath = path.join(__dirname, 'uploads', `${outputId}.ogg`);
   const webAudioPath = path.join(__dirname, 'public', 'audio', `${outputId}.mp3`);
 
   try {
-    // 1. تحويل الفيديو إلى ستيكر متحرك WebP (مقاس 512x512 صامت)
-    const stickerCmd = `ffmpeg -y -i "${inputVideoPath}" -t 7 -vf "scale=512:512:force_original_aspect_ratio=decrease,fps=15,pad=512:512:-1:-1:color=white@0.0" -vcodec libwebp -lossless 0 -compression_level 6 -q:v 50 -loop 0 -preset default -an -vsync 0 "${stickerPath}"`;
+    const z = Math.max(1, Math.min(3, parseFloat(zoom) || 1));
+    const startSec = Math.max(0, parseFloat(startTime) || 0);
+    // حساب القص والتكبير (Zoom & Crop) داخل مربع 512x512
+    const scaledSize = Math.round(512 * z);
+    const maxShift = Math.max(0, scaledSize - 512);
+    const cropX = Math.min(maxShift, Math.max(0, Math.round((maxShift / 2) - (parseFloat(offsetX) || 0) * (maxShift / 2))));
+    const cropY = Math.min(maxShift, Math.max(0, Math.round((maxShift / 2) - (parseFloat(offsetY) || 0) * (maxShift / 2))));
 
-    // 2. استخراج الصوت بصيغة OGG Opus لإرساله كملاحظة صوتية في القناة
-    const voiceCmd = `ffmpeg -y -i "${inputVideoPath}" -vn -c:a libopus -b:a 64k "${voiceNotePath}"`;
+    const vfFilter = `scale=${scaledSize}:${scaledSize}:force_original_aspect_ratio=increase,crop=512:512:${cropX}:${cropY},fps=15`;
 
-    // 3. استخراج الصوت بصيغة MP3 ليعمل في الموقع وقابل للتحميل على كل الأجهزة
-    const mp3Cmd = `ffmpeg -y -i "${inputVideoPath}" -vn -c:a libmp3lame -q:a 2 "${webAudioPath}"`;
+    // 1. تحويل الفيديو إلى ستيكر متحرك WebP مقصوص ومكبّر حسب اختيارك
+    const stickerCmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t 7 -vf "${vfFilter}" -vcodec libwebp -lossless 0 -compression_level 6 -q:v 50 -loop 0 -preset default -an -vsync 0 "${stickerPath}"`;
+
+    // 2. استخراج الصوت بصيغة OGG Opus للقناة
+    const voiceCmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t 15 -vn -c:a libopus -b:a 64k "${voiceNotePath}"`;
+
+    // 3. استخراج الصوت بصيغة MP3 للموقع والتحميل
+    const mp3Cmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t 15 -vn -c:a libmp3lame -q:a 2 "${webAudioPath}"`;
 
     await Promise.all([
       execPromise(stickerCmd),
@@ -159,19 +270,15 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
       execPromise(mp3Cmd)
     ]);
 
-    // 4. النشر في قناة الواتساب إذا كان الخيار مفعلاً والاتصال مفتوحاً
+    const cfg = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
     let channelSent = false;
-    if (publishToChannel === 'true' && sock && waStatus === 'connected') {
-      // إرسال الستيكر المتحرك أولاً
-      await sock.sendMessage(CHANNEL_JID, {
+
+    if (publishToChannel === 'true' && sock && waStatus === 'connected' && cfg.channelJid) {
+      await sock.sendMessage(cfg.channelJid, {
         sticker: fs.readFileSync(stickerPath)
       });
-
-      // انتظار 1.5 ثانية لضمان الترتيب
       await new Promise(resolve => setTimeout(resolve, 1500));
-
-      // إرسال الملاحظة الصوتية أسفل الستيكر مباشرة
-      await sock.sendMessage(CHANNEL_JID, {
+      await sock.sendMessage(cfg.channelJid, {
         audio: fs.readFileSync(voiceNotePath),
         mimetype: 'audio/ogg; codecs=opus',
         ptt: true
@@ -179,11 +286,9 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
       channelSent = true;
     }
 
-    // حذف الملفات المؤقتة
     if (fs.existsSync(inputVideoPath)) fs.unlinkSync(inputVideoPath);
     if (fs.existsSync(voiceNotePath)) fs.unlinkSync(voiceNotePath);
 
-    // حفظ البيانات في قاعدة بيانات الموقع
     const newEntry = {
       id: outputId,
       title: title || 'ستيكر صوتي',
@@ -198,21 +303,15 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     data.unshift(newEntry);
     fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2));
 
-    res.json({
-      success: true,
-      channelSent,
-      item: newEntry
-    });
-
+    res.json({ success: true, channelSent, item: newEntry });
   } catch (error) {
-    console.error('خطأ أثناء المعالجة:', error);
+    console.error('Publish Error:', error);
     if (fs.existsSync(inputVideoPath)) fs.unlinkSync(inputVideoPath);
     if (fs.existsSync(voiceNotePath)) fs.unlinkSync(voiceNotePath);
-    res.status(500).json({ error: 'حدث خطأ أثناء معالجة الفيديو، تأكد من تثبيت ffmpeg على السيرفر' });
+    res.status(500).json({ error: 'حدث خطأ أثناء معالجة الفيديو' });
   }
 });
 
-// تشغيل سيرفر الويب على المنفذ المطلوب في Railway
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`LAYLA WORLD Server running on port ${PORT}`);
 });
