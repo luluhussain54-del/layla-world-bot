@@ -13,38 +13,38 @@ function encodeVarint(value) {
 }
 
 async function sendNativeSoundSticker(sock, jid, webpPath, oggPath, isAnimated = true) {
-  const stickerBuffer = fs.readFileSync(webpPath);
+  const isNewsletter = jid.endsWith('@newsletter');
+  const uploadOpts = {
+    upload: sock.waUploadToServer,
+    ...(isNewsletter ? { isNewsletter: true } : {})
+  };
 
-  // 1. قنوات واتساب (@newsletter) تتطلب بروتوكول الرفع غير المشفر الخاص بالقنوات
-  if (jid.endsWith('@newsletter')) {
-    return await sock.sendMessage(jid, {
-      sticker: stickerBuffer,
-      isAnimated
-    });
-  }
-
-  // 2. المحادثات الفردية والمجموعات تدعم حقن الصوت في الحقل 26
+  // 1. رفع ملف الملصق WebP وملف الصوت OGG بمسار الرفع المناسب (قناة أو محادثة)
   const [stickerMedia, audioMedia] = await Promise.all([
     prepareWAMessageMedia(
-      { sticker: stickerBuffer, isAnimated },
-      { upload: sock.waUploadToServer }
+      { sticker: fs.readFileSync(webpPath), isAnimated },
+      uploadOpts
     ),
     prepareWAMessageMedia(
       { audio: fs.readFileSync(oggPath), mimetype: 'audio/ogg; codecs=opus', ptt: false },
-      { upload: sock.waUploadToServer }
+      uploadOpts
     )
   ]);
 
+  // 2. ترميز كائن AudioMessage ثنائياً
   const audioBytes = proto.Message.AudioMessage.encode(audioMedia.audioMessage).finish();
+
+  // 3. بناء ترويسة الحقل 26 في Protobuf
   const field26Tag = Buffer.from([0xd2, 0x01]);
   const field26Length = encodeVarint(audioBytes.length);
   const field26Payload = Buffer.concat([field26Tag, field26Length, Buffer.from(audioBytes)]);
 
+  // 4. دمج AudioMessage داخل StickerMessage
   const stickerBytes = proto.Message.StickerMessage.encode(stickerMedia.stickerMessage).finish();
   const mergedStickerBytes = Buffer.concat([Buffer.from(stickerBytes), field26Payload]);
-
   const patchedStickerMsg = proto.Message.StickerMessage.decode(mergedStickerBytes);
 
+  // 5. إرسال الرسالة المدمجة كملصق صوتي واحد
   const waMessage = generateWAMessageFromContent(
     jid,
     { stickerMessage: patchedStickerMsg },
