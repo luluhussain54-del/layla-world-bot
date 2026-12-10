@@ -286,7 +286,6 @@ app.post('/api/fetch-url', async (req, res) => {
   }
 });
 
-// معالجة الفيديو بالقص الإحداثي والزمني والسرعة والنص القابل للسحب
 app.post('/api/publish', upload.single('video'), async (req, res) => {
   const {
     title,
@@ -337,54 +336,54 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     const webAudioPath = path.join(__dirname, 'public', 'audio', `${outputId}.mp3`);
 
     const startSec = Math.max(0, parseFloat(startTime) || 0);
-    const endSec = Math.max(startSec + 0.5, parseFloat(endTime) || (startSec + 7));
+    const endSec = Math.max(startSec + 0.5, parseFloat(endTime) || (startSec + 6));
     const spd = Math.max(0.5, Math.min(2.0, parseFloat(speed) || 1));
 
-    // مدة المقطع الأصلي بعد حساب التسريع (أقصى مدة للستيكر 8 ثوانٍ حتى يقبله واتساب)
     const rawDuration = endSec - startSec;
-    const stickerOutputDur = Math.min(8, rawDuration / spd);
+    // واتساب يشترط مدة وحجم محددين لقبول الستيكر المتحرك (بحد أقصى 6 ثوانٍ وحجم أقل من 500KB)
+    const stickerOutputDur = Math.min(6, rawDuration / spd);
     const audioOutputDur = Math.min(30, rawDuration / spd);
 
-    // نسب القص الإحداثي (0 إلى 1)
     const cx = Math.max(0, Math.min(0.95, parseFloat(cropX) || 0));
     const cy = Math.max(0, Math.min(0.95, parseFloat(cropY) || 0));
     const cw = Math.max(0.05, Math.min(1 - cx, parseFloat(cropW) || 1));
     const ch = Math.max(0.05, Math.min(1 - cy, parseFloat(cropH) || 1));
 
-    const filters = [
-      `setpts=PTS/${spd}`,
-      `crop=iw*${cw.toFixed(4)}:ih*${ch.toFixed(4)}:iw*${cx.toFixed(4)}:ih*${cy.toFixed(4)}`,
-      `scale=512:512:force_original_aspect_ratio=decrease`,
-      `format=rgba`,
-      `pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000`,
-      `fps=15`
-    ];
+    const buildStickerFilter = (fpsVal) => {
+      const filters = [
+        `setpts=PTS/${spd}`,
+        `crop=iw*${cw.toFixed(4)}:ih*${ch.toFixed(4)}:iw*${cx.toFixed(4)}:ih*${cy.toFixed(4)}`,
+        `scale=512:512:force_original_aspect_ratio=decrease`,
+        `format=rgba`,
+        `pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000`,
+        `fps=${fpsVal}`
+      ];
 
-    // إضافة النص على الاستيكر إذا كتبتِ نصاً
-    if (overlayText && overlayText.trim() !== '') {
-      const safeText = overlayText.trim()
-        .replace(/\\/g, '\\\\')
-        .replace(/'/g, "\\'")
-        .replace(/:/g, '\\:');
-      const colorMap = {
-        white: 'white',
-        yellow: '#FACC15',
-        red: '#EF4444',
-        green: '#10B981'
-      };
-      const fontColor = colorMap[textColor] || 'white';
-      const tx = Math.max(0.05, Math.min(0.95, parseFloat(textX) || 0.5));
-      const ty = Math.max(0.05, Math.min(0.95, parseFloat(textY) || 0.8));
+      if (overlayText && overlayText.trim() !== '') {
+        const safeText = overlayText.trim()
+          .replace(/\\/g, '\\\\')
+          .replace(/'/g, "\\'")
+          .replace(/:/g, '\\:');
+        const colorMap = {
+          white: 'white',
+          yellow: '#FACC15',
+          red: '#EF4444',
+          green: '#10B981'
+        };
+        const fontColor = colorMap[textColor] || 'white';
+        const tx = Math.max(0.05, Math.min(0.95, parseFloat(textX) || 0.5));
+        const ty = Math.max(0.05, Math.min(0.95, parseFloat(textY) || 0.8));
 
-      filters.push(
-        `drawtext=text='${safeText}':fontcolor=${fontColor}:fontsize=34:borderw=3:bordercolor=black:x=(w*${tx.toFixed(3)})-(text_w/2):y=(h*${ty.toFixed(3)})-(text_h/2)`
-      );
-    }
+        filters.push(
+          `drawtext=text='${safeText}':fontcolor=${fontColor}:fontsize=34:borderw=3:bordercolor=black:x=(w*${tx.toFixed(3)})-(text_w/2):y=(h*${ty.toFixed(3)})-(text_h/2)`
+        );
+      }
+      return filters.join(',');
+    };
 
-    const vfChain = filters.join(',');
-    const stickerCmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t ${stickerOutputDur.toFixed(2)} -vf "${vfChain}" -vcodec libwebp -lossless 0 -compression_level 6 -q:v 50 -loop 0 -preset default -an -vsync 0 "${stickerPath}"`;
+    // المحاولة الأولى: 12 إطار في الثانية وجودة 35
+    let stickerCmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t ${stickerOutputDur.toFixed(2)} -vf "${buildStickerFilter(12)}" -vcodec libwebp -lossless 0 -compression_level 6 -q:v 35 -loop 0 -preset default -an -vsync 0 "${stickerPath}"`;
 
-    // استخراج الصوت بنفس السرعة وبداية القص
     const voiceCmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t ${audioOutputDur.toFixed(2)} -vn -filter:a "atempo=${spd}" -c:a libopus -b:a 64k "${voiceNotePath}"`;
     const mp3Cmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t ${audioOutputDur.toFixed(2)} -vn -filter:a "atempo=${spd}" -c:a libmp3lame -q:a 2 "${webAudioPath}"`;
 
@@ -398,6 +397,13 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
       throw new Error('فشل ffmpeg في إنشاء ملفات الستيكر أو الصوت');
     }
 
+    // فحص حجم ملف WebP؛ إذا زاد عن 450KB نعيد ضغطه تلقائياً ليضمن واتساب عرضه كستيكر متحرك وليس ثابتاً
+    const stats = fs.statSync(stickerPath);
+    if (stats.size > 450 * 1024) {
+      const compactCmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t ${Math.min(4.5, stickerOutputDur).toFixed(2)} -vf "${buildStickerFilter(8)}" -vcodec libwebp -lossless 0 -compression_level 6 -q:v 22 -loop 0 -preset default -an -vsync 0 "${stickerPath}"`;
+      await execPromise(compactCmd);
+    }
+
     if (sock && waStatus === 'connected') {
       await resolveChannelByInvite();
     }
@@ -408,7 +414,10 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
 
     if (publishToChannel === 'true') {
       if (sock && waStatus === 'connected' && cfg.channelJid) {
-        await sock.sendMessage(cfg.channelJid, { sticker: fs.readFileSync(stickerPath) });
+        await sock.sendMessage(cfg.channelJid, {
+          sticker: fs.readFileSync(stickerPath),
+          isAnimated: true
+        });
         await new Promise(resolve => setTimeout(resolve, 1500));
         await sock.sendMessage(cfg.channelJid, {
           audio: fs.readFileSync(voiceNotePath),
