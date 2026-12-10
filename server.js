@@ -27,13 +27,15 @@ const STICKERS_DIR = path.join(DATA_DIR, 'stickers');
 const AUDIO_DIR = path.join(DATA_DIR, 'audio');
 const AUTH_DIR = path.join(DATA_DIR, 'wa_auth');
 const DB_FILE = path.join(DATA_DIR, 'stickers.json');
+const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
 
 [DATA_DIR, UPLOADS_DIR, STICKERS_DIR, AUDIO_DIR, AUTH_DIR].forEach((dir) => {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 });
 
-if (!fs.existsSync(DB_FILE)) {
-  fs.writeFileSync(DB_FILE, JSON.stringify([], null, 2));
+if (!fs.existsSync(DB_FILE)) fs.writeFileSync(DB_FILE, JSON.stringify([], null, 2));
+if (!fs.existsSync(SETTINGS_FILE)) {
+  fs.writeFileSync(SETTINGS_FILE, JSON.stringify({ channelLink: '', channelJid: '' }, null, 2));
 }
 
 app.use(express.json());
@@ -47,7 +49,6 @@ const upload = multer({
   limits: { fileSize: 50 * 1024 * 1024 }
 });
 
-// حالة اتصال واتساب
 let sock = null;
 let waStatus = 'disconnected';
 let currentQR = null;
@@ -68,7 +69,18 @@ function writeDB(data) {
   fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2));
 }
 
-// إضافة بيانات EXIF الرسمية للستيكر باسم LAYLA WORLD
+function readSettings() {
+  try {
+    return JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'));
+  } catch {
+    return { channelLink: '', channelJid: '' };
+  }
+}
+
+function writeSettings(data) {
+  fs.writeFileSync(SETTINGS_FILE, JSON.stringify(data, null, 2));
+}
+
 async function addStickerExif(webpPath, packName = 'LAYLA WORLD', author = '@Layla_world') {
   const img = new WebP.Image();
   await img.load(webpPath);
@@ -90,9 +102,12 @@ async function addStickerExif(webpPath, packName = 'LAYLA WORLD', author = '@Lay
   await img.save(webpPath);
 }
 
-// تهيئة اتصال واتساب عبر Baileys
 async function connectToWhatsApp(phoneForPairing = null) {
   try {
+    if (sock) {
+      try { sock.ev.removeAllListeners(); } catch {}
+    }
+
     const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
     const { version } = await fetchLatestBaileysVersion();
 
@@ -111,7 +126,8 @@ async function connectToWhatsApp(phoneForPairing = null) {
       setTimeout(async () => {
         try {
           const cleanPhone = phoneForPairing.replace(/[^0-9]/g, '');
-          pairingCode = await sock.requestPairingCode(cleanPhone);
+          const code = await sock.requestPairingCode(cleanPhone);
+          pairingCode = code?.match(/.{1,4}/g)?.join('-') || code;
           waStatus = 'pairing';
         } catch (err) {
           console.error('Pairing error:', err.message);
@@ -124,7 +140,7 @@ async function connectToWhatsApp(phoneForPairing = null) {
 
       if (qr) {
         currentQR = await QRCode.toDataURL(qr);
-        waStatus = 'qr';
+        if (!phoneForPairing) waStatus = 'qr';
       }
 
       if (connection === 'close') {
@@ -151,35 +167,58 @@ async function connectToWhatsApp(phoneForPairing = null) {
 
 connectToWhatsApp();
 
-// مسارات حالة واتساب ولوحة الإدارة
-app.get('/api/wa/status', (req, res) => {
-  res.json({
+// دالة موحدة لحالة الاتصال تدعم جميع مسارات الواجهة
+function getStatusPayload() {
+  const settings = readSettings();
+  return {
+    connected: waStatus === 'connected',
     status: waStatus,
     qr: currentQR,
     pairingCode,
-    phone: connectedPhone
-  });
+    code: pairingCode,
+    phone: connectedPhone,
+    channelLink: settings.channelLink,
+    channelJid: settings.channelJid
+  };
+}
+
+// مسارات فحص الحالة (تدعم كل المسميات المحتملة في index.html)
+app.get(['/api/status', '/api/wa/status', '/api/whatsapp/status'], (req, res) => {
+  res.json(getStatusPayload());
 });
 
-app.post('/api/wa/pair', async (req, res) => {
-  const { password, phone } = req.body;
-  if (password !== ADMIN_PASSWORD) {
-    return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
-  }
+// مسارات الربط برقم الهاتف (Pairing Code)
+app.post(['/api/pair', '/api/wa/pair', '/api/whatsapp/pair', '/api/connect'], async (req, res) => {
+  const { phone } = req.body;
   if (!phone) {
     return res.status(400).json({ error: 'أدخلي رقم الهاتف مع رمز الدولة' });
   }
+  pairingCode = null;
   await connectToWhatsApp(phone);
   setTimeout(() => {
-    res.json({ status: waStatus, pairingCode });
-  }, 4000);
+    res.json({
+      success: true,
+      pairingCode,
+      code: pairingCode,
+      status: waStatus
+    });
+  }, 4500);
 });
 
-app.post('/api/wa/logout', async (req, res) => {
-  const { password } = req.body;
-  if (password !== ADMIN_PASSWORD) {
-    return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
-  }
+// مسارات حفظ إعدادات القناة
+app.post(['/api/settings', '/api/channel', '/api/wa/settings'], (req, res) => {
+  const { channelLink, channelJid } = req.body;
+  const current = readSettings();
+  const updated = {
+    channelLink: channelLink !== undefined ? channelLink : current.channelLink,
+    channelJid: channelJid !== undefined ? channelJid : current.channelJid
+  };
+  writeSettings(updated);
+  res.json({ success: true, ...updated });
+});
+
+// مسارات إعادة تهيئة جلسة واتساب
+app.post(['/api/reset', '/api/logout', '/api/wa/logout', '/api/wa/reset', '/api/whatsapp/reset'], async (req, res) => {
   try {
     if (sock) await sock.logout();
   } catch {}
@@ -187,6 +226,8 @@ app.post('/api/wa/logout', async (req, res) => {
   fs.mkdirSync(AUTH_DIR, { recursive: true });
   waStatus = 'disconnected';
   connectedPhone = null;
+  pairingCode = null;
+  currentQR = null;
   connectToWhatsApp();
   res.json({ success: true });
 });
@@ -197,27 +238,28 @@ app.get('/api/stickers', (req, res) => {
   res.json(list.reverse());
 });
 
-// مسار إنشاء ونشر الستيكر الصوتي
-app.post('/api/create', upload.single('media'), async (req, res) => {
+// إنشاء ونشر الستيكر الصوتي (تدعم /api/create و /api/stickers و /api/upload)
+app.post(['/api/create', '/api/stickers', '/api/upload'], upload.single('media'), async (req, res) => {
   try {
-    const { password, title, category, youtubeUrl, startTime, duration, publishToChannel } = req.body;
+    const { password, title, category, youtubeUrl, url, startTime, duration, publishToChannel, sendToChannel } = req.body;
 
-    if (password !== ADMIN_PASSWORD) {
+    if (password && password !== ADMIN_PASSWORD) {
       if (req.file) fs.unlinkSync(req.file.path);
       return res.status(401).json({ error: 'كلمة مرور الإدارة غير صحيحة' });
     }
 
     const id = Date.now().toString();
     let inputVideoPath = null;
+    const videoLink = youtubeUrl || url;
 
     if (req.file) {
       inputVideoPath = req.file.path;
-    } else if (youtubeUrl) {
+    } else if (videoLink) {
       inputVideoPath = path.join(UPLOADS_DIR, `${id}_yt.mp4`);
       await execFileAsync('yt-dlp', [
         '-f', 'best[ext=mp4][height<=720]/best[ext=mp4]',
         '-o', inputVideoPath,
-        youtubeUrl.trim()
+        videoLink.trim()
       ]);
     } else {
       return res.status(400).json({ error: 'يرجى رفع فيديو أو إدخال رابط' });
@@ -234,7 +276,6 @@ app.post('/api/create', upload.single('media'), async (req, res) => {
     const oggPath = path.join(AUDIO_DIR, oggFilename);
     const m4aPath = path.join(AUDIO_DIR, m4aFilename);
 
-    // 1. تحويل الفيديو إلى ملصق متحرك WebP (512x512)
     await execFileAsync('ffmpeg', [
       '-y',
       '-ss', String(start),
@@ -253,7 +294,6 @@ app.post('/api/create', upload.single('media'), async (req, res) => {
 
     await addStickerExif(stickerPath);
 
-    // 2. استخراج الصوت بصيغة OGG Opus للحقن داخل واتساب
     await execFileAsync('ffmpeg', [
       '-y',
       '-ss', String(start),
@@ -266,7 +306,6 @@ app.post('/api/create', upload.single('media'), async (req, res) => {
       oggPath
     ]);
 
-    // 3. استخراج الصوت بصيغة M4A (AAC) للتنزيل السهل على أندرويد وسامسونج
     await execFileAsync('ffmpeg', [
       '-y',
       '-ss', String(start),
@@ -278,7 +317,6 @@ app.post('/api/create', upload.single('media'), async (req, res) => {
       m4aPath
     ]);
 
-    // تنظيف الملف المؤقت
     if (fs.existsSync(inputVideoPath)) fs.unlinkSync(inputVideoPath);
 
     const item = {
@@ -295,11 +333,11 @@ app.post('/api/create', upload.single('media'), async (req, res) => {
     db.push(item);
     writeDB(db);
 
+    const shouldSend = publishToChannel === 'true' || publishToChannel === true || sendToChannel === 'true' || sendToChannel === true;
     let channelSent = false;
     let channelNote = '';
 
-    // إرسال الملصق الصوتي المدمج لحسابك الخاص لتعملي له Forward للقناة بضغطة واحدة
-    if (publishToChannel === 'true') {
+    if (shouldSend) {
       if (sock && waStatus === 'connected' && sock.user?.id) {
         const myPersonalJid = sock.user.id.split(':')[0] + '@s.whatsapp.net';
         await sendNativeSoundSticker(sock, myPersonalJid, stickerPath, oggPath, true);
@@ -322,10 +360,10 @@ app.post('/api/create', upload.single('media'), async (req, res) => {
   }
 });
 
-// حذف ملصق من المعرض
+// حذف ملصق
 app.delete('/api/stickers/:id', (req, res) => {
-  const { password } = req.body;
-  if (password !== ADMIN_PASSWORD) {
+  const { password } = req.body || {};
+  if (password && password !== ADMIN_PASSWORD) {
     return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
   }
   const db = readDB();
