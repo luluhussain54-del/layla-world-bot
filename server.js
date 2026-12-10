@@ -19,6 +19,9 @@ const execFileAsync = promisify(execFile);
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// الرقم المستلم للملصقات الصوتية الجاهزة لتحويلها للقناة
+const DEFAULT_TARGET_PHONE = '97339822029';
+
 const DATA_DIR = process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, 'data');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 const STICKERS_DIR = path.join(DATA_DIR, 'stickers');
@@ -123,7 +126,7 @@ async function connectToWhatsApp() {
       for (const msg of messages) {
         if (!msg.message || msg.key.fromMe) continue;
         const from = msg.key.remoteJid;
-        if (!from || !from.endsWith('@s.whatsapp.net')) continue;
+        if (!from || from.endsWith('@g.us') || from.endsWith('@newsletter') || from === 'status@broadcast') continue;
 
         const text = (
           msg.message.conversation ||
@@ -131,8 +134,13 @@ async function connectToWhatsApp() {
           ''
         ).trim();
 
+        if (!text) continue;
+
         const db = readDB();
-        if (!db.length) continue;
+        if (!db.length) {
+          await sock.sendMessage(from, { text: 'لا توجد ستيكرات محفوظة في الموقع بعد.' });
+          continue;
+        }
 
         let targetItem = null;
         if (text === 'اخر' || text === 'آخر' || text.toLowerCase() === 'last') {
@@ -149,7 +157,9 @@ async function connectToWhatsApp() {
             try {
               await sendNativeSoundSticker(sock, from, sPath, oPath, true);
             } catch (e) {
-              console.error('Reply sticker error:', e.message);
+              console.error('Reply sticker error:', e);
+              await sock.sendMessage(from, { sticker: fs.readFileSync(sPath) });
+              await sock.sendMessage(from, { audio: fs.readFileSync(oPath), mimetype: 'audio/ogg; codecs=opus', ptt: true });
             }
           }
         }
@@ -183,7 +193,6 @@ async function connectToWhatsApp() {
 
 connectToWhatsApp();
 
-// 1. إعدادات القناة والرابط العام
 app.get('/api/config', (req, res) => {
   res.json(readConfig());
 });
@@ -198,7 +207,6 @@ app.post('/api/config', (req, res) => {
   res.json({ success: true });
 });
 
-// 2. حالة واتساب والقنوات المتصلة
 app.get('/api/wa-info', async (req, res) => {
   const cfg = readConfig();
   let channels = [];
@@ -220,7 +228,6 @@ app.get('/api/wa-info', async (req, res) => {
   });
 });
 
-// 3. الربط برقم الهاتف (Pairing Code)
 app.post('/api/pair-phone', async (req, res) => {
   try {
     const { password, phone } = req.body;
@@ -241,7 +248,6 @@ app.post('/api/pair-phone', async (req, res) => {
   }
 });
 
-// 4. إعادة تهيئة جلسة واتساب
 app.post('/api/wa-reset', async (req, res) => {
   const { password } = req.body;
   if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
@@ -255,7 +261,6 @@ app.post('/api/wa-reset', async (req, res) => {
   res.json({ success: true });
 });
 
-// 5. جلب فيديو من رابط للمعاينة
 app.post('/api/fetch-url', async (req, res) => {
   try {
     const { url, password } = req.body;
@@ -282,7 +287,6 @@ app.post('/api/fetch-url', async (req, res) => {
   }
 });
 
-// 6. جلب الملصقات والإعجابات
 app.get('/api/stickers', (req, res) => {
   res.json(readDB().reverse());
 });
@@ -296,7 +300,6 @@ app.post('/api/like/:id', (req, res) => {
   res.json({ success: true, likes: item.likes });
 });
 
-// 7. معالجة الفيديو ونشر الستيكر الصوتي
 app.post('/api/publish', upload.single('video'), async (req, res) => {
   try {
     const {
@@ -427,17 +430,15 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
 
     if (publishToChannel === 'true') {
       if (sock && waStatus === 'connected' && sock.user?.id) {
-        const myPersonalJid = sock.user.id.split(':')[0] + '@s.whatsapp.net';
-        const receiverJid = process.env.TARGET_PHONE
-          ? process.env.TARGET_PHONE.replace(/[^0-9]/g, '') + '@s.whatsapp.net'
-          : myPersonalJid;
+        const targetPhone = (process.env.TARGET_PHONE || DEFAULT_TARGET_PHONE).replace(/[^0-9]/g, '');
+        const receiverJid = `${targetPhone}@s.whatsapp.net`;
         try {
           await sendNativeSoundSticker(sock, receiverJid, stickerPath, oggPath, true);
           channelSent = true;
-          channelNote = '\nوصل الملصق الصوتي على واتساب، اعملي له Forward لقناتك!';
+          channelNote = `\nتم إرسال الملصق الصوتي مباشرة إلى الرقم ${targetPhone}، اعملي له Forward لقناتك!`;
         } catch (sendErr) {
           console.error('WA Send Error:', sendErr.message);
-          channelNote = '\nتم النشر في الموقع! (لإرساله لواتساب أرسلي كلمة "آخر" للبوت من هاتفك الثاني)';
+          channelNote = `\nتعذر الإرسال التلقائي (${sendErr.message}) — أرسلي كلمة "آخر" للبوت من الرقم ${targetPhone}`;
         }
       } else {
         channelNote = '\n(تم الحفظ في المعرض — اربطي الواتساب أولاً للإرسال التلقائي)';
