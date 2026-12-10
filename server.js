@@ -2,9 +2,11 @@ const express = require('express');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 const { exec } = require('child_process');
 const util = require('util');
 const pino = require('pino');
+const webp = require('node-webpmux');
 const {
   default: makeWASocket,
   useMultiFileAuthState,
@@ -12,6 +14,7 @@ const {
   fetchLatestBaileysVersion,
   Browsers
 } = require('@whiskeysockets/baileys');
+const { sendNativeSoundSticker } = require('./sticker-audio-patch');
 
 const execPromise = util.promisify(exec);
 const app = express();
@@ -47,6 +50,30 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
 const upload = multer({ dest: path.join(__dirname, 'uploads') });
+
+async function addWhatsAppExif(webpPath, packName = 'LAYLA WORLD', authorName = '@Layla_world') {
+  const img = new webp.Image();
+  await img.load(webpPath);
+
+  const json = {
+    'sticker-pack-id': crypto.randomBytes(16).toString('hex'),
+    'sticker-pack-name': packName,
+    'sticker-pack-publisher': authorName,
+    'emojis': ['🎧', '✨']
+  };
+
+  const exifAttr = Buffer.from([
+    0x49, 0x49, 0x2A, 0x00, 0x08, 0x00, 0x00, 0x00,
+    0x01, 0x00, 0x41, 0x57, 0x07, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x16, 0x00, 0x00, 0x00
+  ]);
+  const jsonBuff = Buffer.from(JSON.stringify(json), 'utf-8');
+  const exif = Buffer.concat([exifAttr, jsonBuff]);
+  exif.writeUIntLE(jsonBuff.length, 14, 4);
+
+  img.exif = exif;
+  await img.save(webpPath);
+}
 
 let sock = null;
 let waStatus = 'disconnected';
@@ -295,7 +322,7 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     tempFileName,
     socialUrl,
     startTime = '0',
-    endTime = '7',
+    endTime = '6',
     speed = '1',
     cropX = '0',
     cropY = '0',
@@ -332,23 +359,23 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     }
 
     const stickerPath = path.join(__dirname, 'public', 'stickers', `${outputId}.webp`);
-    const gifStickerPath = path.join(__dirname, 'uploads', `${outputId}_gif.mp4`);
+    const voiceNotePath = path.join(__dirname, 'uploads', `${outputId}.ogg`);
     const webAudioPath = path.join(__dirname, 'public', 'audio', `${outputId}.mp3`);
 
     const startSec = Math.max(0, parseFloat(startTime) || 0);
-    const endSec = Math.max(startSec + 0.5, parseFloat(endTime) || (startSec + 7));
+    const endSec = Math.max(startSec + 0.5, parseFloat(endTime) || (startSec + 6));
     const spd = Math.max(0.5, Math.min(2.0, parseFloat(speed) || 1));
 
     const rawDuration = endSec - startSec;
-    const stickerOutputDur = Math.min(8, rawDuration / spd);
-    const clipOutputDur = Math.min(15, rawDuration / spd);
+    const stickerOutputDur = Math.min(6, rawDuration / spd);
+    const audioOutputDur = Math.min(30, rawDuration / spd);
 
     const cx = Math.max(0, Math.min(0.95, parseFloat(cropX) || 0));
     const cy = Math.max(0, Math.min(0.95, parseFloat(cropY) || 0));
     const cw = Math.max(0.05, Math.min(1 - cx, parseFloat(cropW) || 1));
     const ch = Math.max(0.05, Math.min(1 - cy, parseFloat(cropH) || 1));
 
-    let textFilter = '';
+    let textFilterStr = '';
     if (overlayText && overlayText.trim() !== '') {
       const safeText = overlayText.trim()
         .replace(/\\/g, '\\\\')
@@ -364,29 +391,42 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
       const tx = Math.max(0.05, Math.min(0.95, parseFloat(textX) || 0.5));
       const ty = Math.max(0.05, Math.min(0.95, parseFloat(textY) || 0.8));
 
-      textFilter = `,drawtext=text='${safeText}':fontcolor=${fontColor}:fontsize=34:borderw=3:bordercolor=black:x=(w*${tx.toFixed(3)})-(text_w/2):y=(h*${ty.toFixed(3)})-(text_h/2)`;
+      textFilterStr = `,drawtext=text='${safeText}':fontcolor=${fontColor}:fontsize=34:borderw=3:bordercolor=black:x=(w*${tx.toFixed(3)})-(text_w/2):y=(h*${ty.toFixed(3)})-(text_h/2)`;
     }
 
-    // 1. ملف MP4 مربع (512x512) مدمج بالصوت لإرساله للقناة بنمط GIF المتحرك التلقائي
-    const vfGifMp4 = `setpts=PTS/${spd},crop=iw*${cw.toFixed(4)}:ih*${ch.toFixed(4)}:iw*${cx.toFixed(4)}:ih*${cy.toFixed(4)},scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=white${textFilter},fps=15,format=yuv420p`;
-    const gifMp4Cmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t ${clipOutputDur.toFixed(2)} -vf "${vfGifMp4}" -filter:a "atempo=${spd}" -c:v libx264 -preset fast -crf 26 -c:a aac -b:a 96k -movflags +faststart "${gifStickerPath}"`;
+    const buildStickerFilter = (fpsVal) => {
+      return [
+        `setpts=PTS/${spd}`,
+        `crop=iw*${cw.toFixed(4)}:ih*${ch.toFixed(4)}:iw*${cx.toFixed(4)}:ih*${cy.toFixed(4)}`,
+        `scale=512:512:force_original_aspect_ratio=decrease`,
+        `format=rgba`,
+        `pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000`,
+        `fps=${fpsVal}`
+      ].join(',') + textFilterStr;
+    };
 
-    // 2. نسخة WebP شفافة لمعرض الموقع
-    const vfWebp = `setpts=PTS/${spd},crop=iw*${cw.toFixed(4)}:ih*${ch.toFixed(4)}:iw*${cx.toFixed(4)}:ih*${cy.toFixed(4)},scale=512:512:force_original_aspect_ratio=decrease,format=rgba,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000${textFilter},fps=12`;
-    const stickerCmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t ${Math.min(6, stickerOutputDur).toFixed(2)} -vf "${vfWebp}" -vcodec libwebp -lossless 0 -compression_level 6 -q:v 35 -loop 0 -preset default -an -vsync 0 "${stickerPath}"`;
-
-    // 3. نسخة MP3 لمعرض الموقع
-    const mp3Cmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t ${clipOutputDur.toFixed(2)} -vn -filter:a "atempo=${spd}" -c:a libmp3lame -q:a 2 "${webAudioPath}"`;
+    const stickerCmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t ${stickerOutputDur.toFixed(2)} -vf "${buildStickerFilter(12)}" -vcodec libwebp -lossless 0 -compression_level 6 -q:v 35 -loop 0 -preset default -an -vsync 0 "${stickerPath}"`;
+    const voiceCmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t ${stickerOutputDur.toFixed(2)} -vn -filter:a "atempo=${spd}" -ac 1 -avoid_negative_ts make_zero -c:a libopus -b:a 64k "${voiceNotePath}"`;
+    const mp3Cmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t ${audioOutputDur.toFixed(2)} -vn -filter:a "atempo=${spd}" -c:a libmp3lame -q:a 2 "${webAudioPath}"`;
 
     await Promise.all([
-      execPromise(gifMp4Cmd),
       execPromise(stickerCmd),
+      execPromise(voiceCmd),
       execPromise(mp3Cmd)
     ]);
 
-    if (!fs.existsSync(gifStickerPath) || !fs.existsSync(stickerPath)) {
-      throw new Error('فشل ffmpeg في إنشاء ملفات الستيكر');
+    if (!fs.existsSync(stickerPath) || !fs.existsSync(voiceNotePath) || !fs.existsSync(webAudioPath)) {
+      throw new Error('فشل ffmpeg في إنشاء ملفات الستيكر أو الصوت');
     }
+
+    // ضغط ذكي تحت 450KB لضمان قبول واتساب للحركة دائماً
+    if (fs.statSync(stickerPath).size > 450 * 1024) {
+      const compactCmd = `ffmpeg -y -ss ${startSec} -i "${inputVideoPath}" -t ${Math.min(4.5, stickerOutputDur).toFixed(2)} -vf "${buildStickerFilter(8)}" -vcodec libwebp -lossless 0 -compression_level 6 -q:v 22 -loop 0 -preset default -an -vsync 0 "${stickerPath}"`;
+      await execPromise(compactCmd);
+    }
+
+    const packTitle = (title && title.trim()) ? title.trim() : 'LAYLA WORLD';
+    await addWhatsAppExif(stickerPath, packTitle, '@Layla_world');
 
     if (sock && waStatus === 'connected') {
       await resolveChannelByInvite();
@@ -398,20 +438,15 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
 
     if (publishToChannel === 'true') {
       if (sock && waStatus === 'connected' && cfg.channelJid) {
-        // إرسال المربع المتحرك المدمج بالصوت كرسالة واحدة بنمط GIF
-        await sock.sendMessage(cfg.channelJid, {
-          video: fs.readFileSync(gifStickerPath),
-          gifPlayback: true,
-          mimetype: 'video/mp4'
-        });
+        await sendNativeSoundSticker(sock, cfg.channelJid, stickerPath, voiceNotePath, true);
         channelSent = true;
       } else {
         channelNote = ' (تم الحفظ في الموقع، اربطي الواتساب من تبويب ربط القناة للإرسال للقناة)';
       }
     }
 
-    if (fs.existsSync(inputVideoPath)) fs.unlinkSync(inputVideoPath);
-    if (fs.existsSync(gifStickerPath)) fs.unlinkSync(gifStickerPath);
+    if (inputVideoPath && fs.existsSync(inputVideoPath)) fs.unlinkSync(inputVideoPath);
+    if (fs.existsSync(voiceNotePath)) fs.unlinkSync(voiceNotePath);
 
     const newEntry = {
       id: outputId,
@@ -431,7 +466,7 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
   } catch (error) {
     console.error('Publish Error:', error);
     if (inputVideoPath && fs.existsSync(inputVideoPath)) fs.unlinkSync(inputVideoPath);
-    if (fs.existsSync(gifStickerPath)) fs.unlinkSync(gifStickerPath);
+    if (fs.existsSync(voiceNotePath)) fs.unlinkSync(voiceNotePath);
     res.status(500).json({ error: 'فشل التحويل: تأكدي من وجود صوت في الفيديو.' });
   }
 });
