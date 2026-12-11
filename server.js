@@ -85,7 +85,7 @@ async function resolveChannelJid(sockInstance) {
   return null;
 }
 
-// تنظيف الرابط واستخراج رمز الريل (Shortcode) بدقة وحذف ?hvrq= وأي زوائد
+// تنظيف الرابط واستخراج رمز الريل وحذف المعاملات الزائدة
 async function resolveAndCleanUrl(rawUrl) {
   let target = rawUrl.trim();
   try {
@@ -113,7 +113,7 @@ async function resolveAndCleanUrl(rawUrl) {
   }
 }
 
-// جلب رابط الفيديو المباشر عبر عدة بوابات نشطة بدون كوكيز
+// جلب رابط الفيديو المباشر عبر بوابات متعددة (يوتيوب، تيك توك، إنستغرام)
 async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
   const mobileUA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1';
   const botUA = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';
@@ -142,7 +142,6 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
     const shortcode = shortcodeMatch ? shortcodeMatch[2] : null;
 
     if (shortcode) {
-      // المحاولة 1: جلب صفحة الريل بهوية محرك بحث / متصفح لقراءة og:video أو video_url
       const targetPages = [
         `https://www.instagram.com/reel/${shortcode}/`,
         `https://www.instagram.com/p/${shortcode}/embed/captioned/`,
@@ -181,7 +180,6 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
         } catch {}
       }
 
-      // المحاولة 2: بوابة GraphQL لتضمين إنستغرام
       try {
         const variables = JSON.stringify({
           shortcode,
@@ -213,35 +211,36 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
         }
       } catch {}
     }
+  }
 
-    // المحاولة 3: واجهات Cobalt العامة
-    const cobaltNodes = [
-      'https://api.cobalt.tools/',
-      'https://cobalt-api.kwiatekmiki.com/',
-      'https://cobalt.canine.tools/'
-    ];
-    for (const nodeUrl of cobaltNodes) {
-      try {
-        const cRes = await fetch(nodeUrl, {
-          method: 'POST',
-          headers: {
-            'Accept': 'application/json',
-            'Content-Type': 'application/json',
-            'User-Agent': mobileUA
-          },
-          body: JSON.stringify({ url: cleanedUrl })
-        });
-        if (!cRes.ok) continue;
-        const cData = await cRes.json();
-        if (cData?.url) {
-          const vidRes = await fetch(cData.url);
-          if (vidRes.ok) {
-            fs.writeFileSync(rawDownloadPath, Buffer.from(await vidRes.arrayBuffer()));
-            return true;
-          }
+  // 3. واجهات Cobalt العامة (تعمل مع يوتيوب وإنستغرام وتيك توك)
+  const cobaltNodes = [
+    'https://api.cobalt.tools/',
+    'https://cobalt-api.kwiatekmiki.com/',
+    'https://cobalt.canine.tools/'
+  ];
+  for (const nodeUrl of cobaltNodes) {
+    try {
+      const cRes = await fetch(nodeUrl, {
+        method: 'POST',
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'User-Agent': mobileUA
+        },
+        body: JSON.stringify({ url: cleanedUrl, videoQuality: '480' })
+      });
+      if (!cRes.ok) continue;
+      const cData = await cRes.json();
+      const mediaLink = cData?.url || cData?.picker?.[0]?.url;
+      if (mediaLink) {
+        const vidRes = await fetch(mediaLink);
+        if (vidRes.ok) {
+          fs.writeFileSync(rawDownloadPath, Buffer.from(await vidRes.arrayBuffer()));
+          return true;
         }
-      } catch {}
-    }
+      }
+    } catch {}
   }
 
   return false;
@@ -254,9 +253,7 @@ async function downloadCompatibleSocialVideo(url, outPath) {
   let downloaded = false;
 
   // أولاً: المحاولة عبر البوابات السريعة
-  if (cleanedUrl.includes('tiktok.com') || cleanedUrl.includes('instagram.com')) {
-    downloaded = await fetchViaFallbackApi(cleanedUrl, rawDownload);
-  }
+  downloaded = await fetchViaFallbackApi(cleanedUrl, rawDownload);
 
   // ثانياً: المحاولة عبر yt-dlp المحدّث
   if (!downloaded) {
@@ -623,6 +620,39 @@ app.post('/api/fetch-url', async (req, res) => {
   }
 });
 
+app.post('/api/save-direct-video', async (req, res) => {
+  try {
+    const { videoUrl, password } = req.body;
+    if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
+    if (!videoUrl) return res.status(400).json({ error: 'الرابط غير صالح' });
+
+    const tempFileName = `${Date.now()}_direct.mp4`;
+    const rawPath = path.join(UPLOADS_DIR, tempFileName + '.raw.mp4');
+    const outPath = path.join(UPLOADS_DIR, tempFileName);
+
+    const vidRes = await fetch(videoUrl, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15'
+      }
+    });
+    if (!vidRes.ok) throw new Error('تعذر تنزيل ملف الفيديو');
+
+    fs.writeFileSync(rawPath, Buffer.from(await vidRes.arrayBuffer()));
+
+    await execFileAsync('ffmpeg', [
+      '-y', '-i', rawPath,
+      '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '26', '-pix_fmt', 'yuv420p',
+      '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart',
+      outPath
+    ]);
+    if (fs.existsSync(rawPath)) fs.unlinkSync(rawPath);
+
+    res.json({ success: true, tempFileName, previewUrl: `/temp/${tempFileName}` });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.get('/api/stickers', (req, res) => {
   res.json(readDB().reverse());
 });
@@ -882,37 +912,3 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     if (publishToChannel === 'true') {
       if (sock && waStatus === 'connected' && sock.user?.id) {
         const channelJid = await resolveChannelJid(sock);
-        const targetPhone = (process.env.TARGET_PHONE || DEFAULT_TARGET_PHONE).replace(/[^0-9]/g, '');
-        const fallbackJid = `${targetPhone}@s.whatsapp.net`;
-
-        try {
-          if (channelJid) {
-            await sendNativeAudioSticker(sock, channelJid, stickerPath, oggPath, item.duration);
-            channelSent = true;
-            channelNote = `\n✅ تم نشر الستيكر الصوتي (${item.duration}ث) مباشرة في القناة!`;
-          } else {
-            throw new Error('لم يتم العثور على معرف القناة');
-          }
-        } catch (channelErr) {
-          try {
-            await sendNativeAudioSticker(sock, fallbackJid, stickerPath, oggPath, item.duration);
-            channelSent = true;
-            channelNote = `\n⚠️ تعذر النشر المباشر بالقناة (${channelErr.message}) — تم إرساله لرقمكِ الخاص!`;
-          } catch (sendErr) {
-            channelNote = `\n${sendErr.message}`;
-          }
-        }
-      } else {
-        channelNote = '\n(تم الحفظ في المعرض — اربطي الواتساب أولاً للنشر التلقائي)';
-      }
-    }
-
-    res.json({ success: true, item, channelSent, channelNote });
-  } catch (err) {
-    res.status(500).json({ error: 'حدث خطأ أثناء المعالجة: ' + err.message });
-  }
-});
-
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`LAYLA WORLD server running on port ${PORT}`);
-});
