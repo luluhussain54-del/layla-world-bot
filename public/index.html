@@ -2,614 +2,967 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <title>LAYLA WORLD | @Layla_world — ستيكرات صوتية</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LAYLA WORLD • ستيكرات صوتية</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #FAF7FC;
-      --surface: #FFFFFF;
-      --surface-soft: #F4EEF8;
-      --primary: #5B2C6F;
-      --primary-dark: #431D54;
-      --primary-light: #EFE6F5;
-      --accent: #B886C8;
-      --accent-soft: #F7EFFB;
-      --text: #23182B;
-      --muted: #766682;
-      --border: #E8DDF0;
-      --checker-1: #F3ECF8;
-      --checker-2: #FFFFFF;
-      --danger-bg: #FDF2F5;
-      --danger-text: #D6336C;
-      --danger-border: #FBCFE8;
-      --shadow: 0 8px 24px rgba(91, 44, 111, 0.07);
+      --bg-main: #0f0a19;
+      --bg-card: #1a1229;
+      --bg-input: #241938;
+      --border-subtle: rgba(192, 132, 252, 0.18);
+      --border-focus: #a855f7;
+      --primary: #9333ea;
+      --primary-light: #c084fc;
+      --primary-gradient: linear-gradient(135deg, #9333ea 0%, #6b21a8 100%);
+      --text-main: #f8fafc;
+      --text-muted: #a195b8;
+      --danger: #ef4444;
+      --success: #10b981;
+      --shadow-card: 0 14px 35px rgba(0, 0, 0, 0.45);
     }
 
-    body.dark {
-      --bg: #110B17;
-      --surface: #1B1224;
-      --surface-soft: #241830;
-      --primary: #7B4397;
-      --primary-dark: #5E2F76;
-      --primary-light: #2A1B38;
-      --accent: #D7A9EB;
-      --accent-soft: #2B1D38;
-      --text: #F6F0FA;
-      --muted: #B09EC0;
-      --border: #332244;
-      --checker-1: #21162C;
-      --checker-2: #181020;
-      --danger-bg: #321622;
-      --danger-text: #FDA4AF;
-      --danger-border: #63243C;
-      --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    body.light-mode {
+      --bg-main: #f5f3ff;
+      --bg-card: #ffffff;
+      --bg-input: #f3e8ff;
+      --border-subtle: rgba(126, 34, 206, 0.18);
+      --border-focus: #7e22ce;
+      --primary: #7e22ce;
+      --primary-light: #6b21a8;
+      --text-main: #1e1035;
+      --text-muted: #6b5b88;
+      --shadow-card: 0 10px 30px rgba(126, 34, 206, 0.08);
     }
 
-    * { box-sizing: border-box; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+    * {
+      box-sizing: border-box;
+      font-family: 'Cairo', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     body {
-      margin: 0; background: var(--bg); color: var(--text);
-      padding-bottom: 50px; transition: background 0.25s ease, color 0.25s ease;
+      margin: 0;
+      background: var(--bg-main);
+      color: var(--text-main);
+      padding-bottom: 50px;
+      transition: background 0.3s ease, color 0.3s ease;
     }
 
-    /* Velvet Plum & Lavender Header */
-    .hero {
-      background: linear-gradient(145deg, #2D133B 0%, #4A2060 55%, #683182 100%);
-      color: #FFFFFF;
+    /* الهيدر العلوي */
+    .hero-header {
+      background: linear-gradient(180deg, #4c1d95 0%, #2e1065 65%, var(--bg-main) 100%);
       padding: 18px 16px 24px;
-      border-bottom-left-radius: 30px;
-      border-bottom-right-radius: 30px;
-      box-shadow: 0 10px 28px rgba(45, 19, 59, 0.28);
-      border-bottom: 1.5px solid rgba(215, 169, 235, 0.35);
-    }
-    .top-bar {
-      max-width: 960px; margin: 0 auto 14px;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    }
-    .brand-info { display: flex; align-items: center; gap: 10px; }
-    .brand-logo {
-      width: 46px; height: 46px; border-radius: 50%;
-      background: linear-gradient(135deg, #EBD1F7, #C591DC);
-      color: #2D133B; display: flex; align-items: center; justify-content: center;
-      font-size: 22px; box-shadow: 0 4px 12px rgba(0,0,0,0.25);
-      border: 2px solid rgba(255,255,255,0.45);
-    }
-    .brand-name { font-weight: 900; font-size: 16px; line-height: 1.2; color: #FFFFFF; letter-spacing: 0.4px; }
-    .brand-handle { font-size: 12px; color: #E5C2F5; direction: ltr; text-align: right; font-weight: 700; }
-
-    .theme-pill {
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(229, 194, 245, 0.45);
-      color: #FFFFFF; padding: 7px 13px; border-radius: 999px;
-      font-size: 12.5px; font-weight: 800; cursor: pointer;
-      display: inline-flex; align-items: center; gap: 6px;
-      backdrop-filter: blur(6px);
-    }
-
-    .hero-center { text-align: center; max-width: 640px; margin: 0 auto 16px; }
-    .hero-center h1 {
-      margin: 2px 0; font-size: 25px; font-weight: 900; letter-spacing: 0.6px;
-      background: linear-gradient(90deg, #FFFFFF 0%, #ECCDFB 50%, #FFFFFF 100%);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    }
-    .hero-center p { margin: 0; color: rgba(255,255,255,0.82); font-size: 12.5px; font-weight: 700; }
-
-    /* 5 Independent Navigation Icons */
-    .nav-icons-row {
-      max-width: 640px; margin: 0 auto;
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
-    }
-    .nav-icon-item {
-      display: flex; flex-direction: column; align-items: center; gap: 5px;
-      text-decoration: none; color: #FFFFFF; background: transparent; border: none;
-      cursor: pointer; padding: 4px 2px;
-    }
-    .nav-circle {
-      width: 48px; height: 48px; border-radius: 50%;
-      background: rgba(255, 255, 255, 0.13);
-      border: 1.5px solid rgba(255, 255, 255, 0.24);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 20px; transition: all 0.2s ease;
-    }
-    .nav-icon-item.active .nav-circle {
-      background: linear-gradient(135deg, #EDD3F9, #C894DF);
-      color: #2D133B; border-color: #FFFFFF;
-      transform: translateY(-2px);
-      box-shadow: 0 6px 16px rgba(215, 169, 235, 0.45);
-    }
-    .nav-label { font-size: 11.5px; font-weight: 800; color: rgba(255,255,255,0.92); }
-    .nav-icon-item.active .nav-label { color: #F1D8FC; }
-
-    /* Containers */
-    .page-section { max-width: 960px; margin: 18px auto 0; padding: 0 16px; }
-    .card-panel {
-      background: var(--surface); border-radius: 24px; padding: 18px;
-      border: 1px solid var(--border); box-shadow: var(--shadow);
-      max-width: 720px; margin: 0 auto;
-    }
-
-    /* Search & Filters in Stickers Tab */
-    .search-box {
-      width: 100%; background: var(--surface); color: var(--text);
-      border: 1px solid var(--border); border-radius: 999px;
-      padding: 12px 18px; font-size: 14px; outline: none;
-      box-shadow: var(--shadow);
-    }
-    .filter-toolbar {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 10px; margin: 14px 0 16px; flex-wrap: wrap;
-    }
-    .cats {
-      display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; flex: 1;
-    }
-    .cats::-webkit-scrollbar { display: none; }
-    .cat-btn {
-      background: var(--surface); border: 1px solid var(--border); color: var(--text);
-      padding: 7px 15px; border-radius: 999px; font-weight: 800; font-size: 13px;
-      white-space: nowrap; cursor: pointer; transition: 0.15s;
-    }
-    .cat-btn.active {
-      background: var(--primary); color: #FFFFFF; border-color: var(--primary);
-    }
-    .sort-select {
-      background: var(--surface); color: var(--text); border: 1px solid var(--border);
-      padding: 7px 12px; border-radius: 999px; font-weight: 800; font-size: 12.5px;
-      cursor: pointer; outline: none;
-    }
-
-    /* Stickers Grid */
-    .grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
-      gap: 14px;
-    }
-    .sticker-card {
-      background: var(--surface); border-radius: 22px; padding: 12px;
-      border: 1px solid var(--border); box-shadow: var(--shadow);
-      display: flex; flex-direction: column; justify-content: space-between;
-    }
-    .sticker-thumb-box {
+      text-align: center;
       position: relative;
-      background: repeating-conic-gradient(var(--checker-1) 0% 25%, var(--checker-2) 0% 50%) 50% / 16px 16px;
-      border-radius: 15px; padding: 8px; text-align: center;
-      border: 1px solid var(--border);
+      border-bottom-left-radius: 32px;
+      border-bottom-right-radius: 32px;
     }
-    .sticker-thumb-box img {
-      width: 100%; height: 162px; object-fit: contain; border-radius: 10px; display: block;
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
     }
-    .play-fab {
-      position: absolute; bottom: 8px; left: 8px; width: 35px; height: 35px;
-      border-radius: 50%; border: none;
-      background: linear-gradient(135deg, #E8C7F7, #B77FD1);
-      color: #2D133B; font-weight: 900; cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+
+    .theme-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
     }
-    .card-badge-status {
-      display: flex; align-items: center; justify-content: center; gap: 5px;
-      background: var(--surface-soft); color: var(--text); font-size: 11px; font-weight: 800;
-      padding: 7px 8px; border-radius: 12px; margin: 8px 0; text-align: center; line-height: 1.35;
+
+    .brand-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
     }
-    .btn-get-channel {
-      display: flex; align-items: center; justify-content: center; gap: 6px;
-      width: 100%; background: var(--primary); color: #FFFFFF;
-      font-weight: 800; font-size: 13px; padding: 10px;
-      border-radius: 12px; text-decoration: none; border: none; cursor: pointer;
+
+    .brand-badge-text h4 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: 0.5px;
+    }
+
+    .brand-badge-text span {
+      font-size: 11px;
+      color: #d8b4fe;
+      direction: ltr;
+      display: block;
+    }
+
+    .avatar-circle {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #e9d5ff, #c084fc);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    .main-title {
+      margin: 4px 0 2px;
+      font-size: 26px;
+      font-weight: 900;
+      color: #fff;
+      letter-spacing: 1px;
+    }
+
+    .sub-title {
+      margin: 0 0 20px;
+      font-size: 13px;
+      color: #e9d5ff;
+      font-weight: 600;
+    }
+
+    /* شريط التنقل الدائري */
+    .nav-tabs {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      max-width: 440px;
+      margin: 0 auto;
+      gap: 6px;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      color: #e9d5ff;
+      font-size: 12px;
+      font-weight: 700;
+      transition: transform 0.2s ease;
+      text-decoration: none;
+    }
+
+    .nav-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 21px;
+      transition: all 0.25s ease;
+    }
+
+    .nav-item.active .nav-icon {
+      background: linear-gradient(135deg, #f3e8ff, #d8b4fe);
+      color: #3b0764;
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(192, 132, 252, 0.45);
+      border-color: #fff;
+    }
+
+    .nav-item.active span {
+      color: #fff;
+      font-weight: 800;
+    }
+
+    .container {
+      max-width: 520px;
+      margin: 16px auto 0;
+      padding: 0 14px;
+    }
+
+    /* شريط وضع الإدارة */
+    .admin-banner {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .admin-banner-text {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+
+    .btn-logout {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      padding: 8px 14px;
+      border-radius: 14px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* البطاقات الرئيسية */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 26px;
+      padding: 20px 18px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 18px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .card-header-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: rgba(168, 85, 247, 0.16);
+      border: 1px solid rgba(168, 85, 247, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .card-header h3 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .section-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-main);
       margin-bottom: 8px;
     }
-    .btn-get-channel:hover { background: var(--primary-dark); }
-    .card-bottom-actions { display: flex; gap: 6px; }
-    .btn-card-view {
-      flex: 1; background: var(--surface-soft); color: var(--text);
-      border: 1px solid var(--border); font-weight: 800; font-size: 12.5px;
-      padding: 8px; border-radius: 11px; cursor: pointer;
-    }
-    .btn-card-resend {
-      background: var(--accent-soft); color: var(--text);
-      border: 1px solid var(--accent); font-weight: 800; font-size: 13px;
-      padding: 8px 10px; border-radius: 11px; cursor: pointer;
-    }
-    .btn-card-delete {
-      background: var(--danger-bg); color: var(--danger-text);
-      border: 1px solid var(--danger-border); font-weight: 800; font-size: 12.5px;
-      padding: 8px 11px; border-radius: 11px; cursor: pointer;
+
+    /* تحسين خانة اختيار الملف */
+    .file-drop-zone {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-input);
+      border: 1.5px dashed rgba(192, 132, 252, 0.42);
+      border-radius: 18px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      margin-bottom: 12px;
     }
 
-    /* Form Controls */
-    .field-group { margin-bottom: 12px; }
-    .field-label { display: block; font-size: 13px; font-weight: 800; margin-bottom: 5px; }
-    .input {
-      width: 100%; padding: 10px 12px; border-radius: 12px;
-      border: 1px solid var(--border); font-size: 14px;
-      background: var(--surface-soft); color: var(--text); outline: none;
+    .file-drop-zone:hover, .file-drop-zone.has-file {
+      border-style: solid;
+      border-color: var(--border-focus);
+      background: rgba(147, 51, 234, 0.14);
     }
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .btn-primary {
-      width: 100%; background: var(--primary); color: #FFFFFF; border: none;
-      padding: 13px; border-radius: 14px; font-size: 15px; font-weight: 900;
-      cursor: pointer; margin-top: 8px;
+
+    .file-drop-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
     }
-    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .file-info-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    .file-icon-box {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: rgba(192, 132, 252, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .file-text-details {
+      overflow: hidden;
+    }
+
+    .file-main-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .file-sub-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .file-action-pill {
+      background: var(--primary-gradient);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 7px 14px;
+      border-radius: 12px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(147, 51, 234, 0.35);
+    }
+
+    /* تحسين خانة الرابط وزر جلب / رقم الواتساب وزر توليد كود */
+    .unified-input-group {
+      display: flex;
+      align-items: center;
+      background: var(--bg-input);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 5px;
+      gap: 6px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .unified-input-group:focus-within {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.18);
+    }
+
+    .unified-input-group input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 10px;
+      direction: ltr;
+      text-align: left;
+    }
+
+    .unified-input-group input::placeholder {
+      color: var(--text-muted);
+      font-size: 12.5px;
+      direction: rtl;
+      text-align: right;
+    }
+
+    .mini-icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      border: none;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-muted);
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+
+    .mini-icon-btn:hover {
+      background: rgba(192, 132, 252, 0.22);
+      color: #fff;
+    }
+
+    .group-action-btn {
+      background: linear-gradient(135deg, #c084fc 0%, #9333ea 100%);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 11px 18px;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(147, 51, 234, 0.4);
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+
+    .group-action-btn:active {
+      transform: scale(0.96);
+    }
+
+    .group-action-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    /* شبكة الحقول السفلية */
+    .fields-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .field-box {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .styled-input, .styled-select {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 11px 13px;
+      color: var(--text-main);
+      font-size: 13.5px;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    .styled-input:focus, .styled-select:focus {
+      border-color: var(--border-focus);
+    }
+
+    .ltr-input {
+      direction: ltr;
+      text-align: left;
+    }
+
+    /* مشغل المعاينة وأدوات القص */
+    .preview-box {
+      display: none;
+      margin-top: 16px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 14px;
+    }
+
+    .preview-box video {
+      width: 100%;
+      max-height: 270px;
+      border-radius: 14px;
+      background: #000;
+      display: block;
+    }
+
+    .trim-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .trim-item label {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+
+    .trim-item input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 8px;
+      color: var(--text-main);
+      font-size: 13px;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    /* خيار الإرسال وزر النشر */
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 18px 0 14px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: #9333ea;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .btn-submit-main {
+      width: 100%;
+      background: var(--primary-gradient);
+      color: #fff;
+      border: none;
+      border-radius: 18px;
+      padding: 15px;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(147, 51, 234, 0.45);
+      transition: transform 0.15s ease;
+    }
+
+    .btn-submit-main:active {
+      transform: scale(0.98);
+    }
+
+    /* تحسين بطاقة حالة الاتصال في تبويب الربط */
+    .status-panel {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .status-pill.disconnected {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .status-pill.connected {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .status-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
     .btn-secondary {
-      background: var(--surface-soft); color: var(--text); border: 1px solid var(--border);
-      padding: 9px 14px; border-radius: 12px; font-weight: 800; font-size: 13px; cursor: pointer;
-    }
-    .btn-accent {
-      background: linear-gradient(135deg, #E8C7F7, #B77FD1); color: #2D133B;
-      border: none; padding: 9px 14px; border-radius: 12px; font-weight: 900;
-      font-size: 13px; cursor: pointer;
-    }
-
-    /* Interactive Crop Editor */
-    .crop-container {
-      position: relative; background: #140C1C; border-radius: 16px;
-      overflow: hidden; margin: 12px auto; display: none;
-      max-width: 100%; touch-action: none; user-select: none;
-    }
-    .crop-container video {
-      width: 100%; max-height: 360px; display: block; object-fit: contain;
-    }
-    .crop-box {
-      position: absolute; border: 2px solid #E5C2F5;
-      box-shadow: 0 0 0 9999px rgba(17, 11, 23, 0.58);
-      cursor: move; touch-action: none;
-    }
-    .crop-grid-line-h {
-      position: absolute; left: 0; right: 0; top: 33.3%; height: 33.3%;
-      border-top: 1px dashed rgba(255,255,255,0.4); border-bottom: 1px dashed rgba(255,255,255,0.4);
-      pointer-events: none;
-    }
-    .crop-grid-line-v {
-      position: absolute; top: 0; bottom: 0; left: 33.3%; width: 33.3%;
-      border-left: 1px dashed rgba(255,255,255,0.4); border-right: 1px dashed rgba(255,255,255,0.4);
-      pointer-events: none;
-    }
-    .crop-handle {
-      position: absolute; width: 20px; height: 20px; background: #E5C2F5;
-      border: 2px solid #2D133B; border-radius: 50%;
-    }
-    .handle-nw { top: -10px; right: -10px; cursor: nwse-resize; }
-    .handle-ne { top: -10px; left: -10px; cursor: nesw-resize; }
-    .handle-sw { bottom: -10px; right: -10px; cursor: nesw-resize; }
-    .handle-se { bottom: -10px; left: -10px; cursor: nwse-resize; }
-
-    .aspect-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-    .aspect-btn {
-      flex: 1; padding: 9px 10px; border-radius: 12px;
-      border: 1px solid var(--border); background: var(--surface-soft);
-      color: var(--text); font-weight: 800; font-size: 12.5px; cursor: pointer;
-    }
-    .aspect-btn.active {
-      background: var(--accent-soft); border-color: var(--accent); color: var(--text);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      padding: 11px 12px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.2s ease;
     }
 
-    .speed-btns { display: flex; gap: 6px; }
-    .spd-btn {
-      flex: 1; padding: 8px; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--surface-soft); color: var(--text); font-weight: 800; cursor: pointer;
+    .btn-secondary:hover {
+      background: rgba(192, 132, 252, 0.16);
     }
-    .spd-btn.active { background: var(--accent-soft); border-color: var(--accent); }
 
-    /* Stats Cards */
-    .stats-grid {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px;
+    .pair-code-box {
+      display: none;
+      margin-top: 16px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1.5px dashed rgba(16, 185, 129, 0.45);
+      border-radius: 18px;
+      padding: 14px;
+      text-align: center;
     }
-    .stat-box {
-      background: var(--surface-soft); border: 1px solid var(--border);
-      border-radius: 18px; padding: 16px; text-align: center;
-    }
-    .stat-num { font-size: 26px; font-weight: 900; color: var(--accent); }
-    .stat-title { font-size: 13px; font-weight: 800; color: var(--muted); }
 
-    /* Modal */
-    .preview-modal-backdrop {
-      position: fixed; inset: 0; background: rgba(17, 11, 23, 0.76);
-      display: none; align-items: center; justify-content: center; z-index: 9999; padding: 16px;
+    .pair-code-value {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: #6ee7b7;
+      direction: ltr;
+      margin: 6px 0;
     }
-    .preview-modal-card {
-      background: var(--surface); color: var(--text); border: 1px solid var(--border);
-      border-radius: 24px; padding: 20px; max-width: 350px; width: 100%; text-align: center;
-      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.4);
+
+    /* معرض الستيكرات */
+    .stickers-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .sticker-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .sticker-card img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.2);
+    }
+
+    .sticker-title {
+      font-size: 13px;
+      font-weight: 800;
+      margin: 8px 0 4px;
+    }
+
+    .sticker-actions {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .small-pill-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-section { display: none; }
+    .tab-section.active { display: block; }
+
+    /* نافذة التنبيه الأنيقة */
+    .toast-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 20px;
+    }
+
+    .toast-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-focus);
+      border-radius: 24px;
+      padding: 22px 20px;
+      max-width: 360px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    .toast-box p {
+      margin: 0 0 18px;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.6;
+    }
+
+    .toast-close {
+      background: var(--primary-gradient);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 10px 28px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
     }
   </style>
 </head>
 <body>
 
-  <!-- Header & 5 Independent Icons -->
-  <header class="hero">
+  <header class="hero-header">
     <div class="top-bar">
-      <div class="brand-info">
-        <div class="brand-logo">🎧</div>
-        <div>
-          <div class="brand-name">LAYLA WORLD</div>
-          <div class="brand-handle">@Layla_world</div>
+      <button class="theme-btn" id="themeToggle" onclick="toggleTheme()">☀️ نهاري</button>
+      <div class="brand-badge">
+        <div class="brand-badge-text">
+          <h4>LAYLA WORLD</h4>
+          <span>@Layla_world</span>
         </div>
+        <div class="avatar-circle">🎧</div>
       </div>
-      <button type="button" id="themeToggleBtn" class="theme-pill" onclick="toggleTheme()">
-        <span id="themeIcon">🌙</span>
-        <span id="themeLabel">ليلي</span>
-      </button>
     </div>
 
-    <div class="hero-center">
-      <h1>LAYLA WORLD</h1>
-      <p>Audio Stickers • WhatsApp</p>
-    </div>
+    <h1 class="main-title">LAYLA WORLD</h1>
+    <p class="sub-title">Audio Stickers • WhatsApp</p>
 
-    <nav class="nav-icons-row">
-      <button type="button" class="nav-icon-item active" id="tab-gallery" onclick="switchTab('gallery')">
-        <span class="nav-circle">🖼️</span>
-        <span class="nav-label">الستيكرات</span>
-      </button>
-      <button type="button" class="nav-icon-item" id="tab-studio" onclick="switchTab('studio')">
-        <span class="nav-circle">🎬</span>
-        <span class="nav-label">الاستوديو</span>
-      </button>
-      <button type="button" class="nav-icon-item" id="tab-connect" onclick="switchTab('connect')">
-        <span class="nav-circle">🔗</span>
-        <span class="nav-label">الربط</span>
-      </button>
-      <button type="button" class="nav-icon-item" id="tab-stats" onclick="switchTab('stats')">
-        <span class="nav-circle">📊</span>
-        <span class="nav-label">إحصائيات</span>
-      </button>
-      <a href="https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C" target="_blank" rel="noopener" class="nav-icon-item">
-        <span class="nav-circle">📢</span>
-        <span class="nav-label">القناة</span>
+    <nav class="nav-tabs">
+      <div class="nav-item" data-tab="gallery" onclick="switchTab('gallery')">
+        <div class="nav-icon">🖼️</div>
+        <span>الستيكرات</span>
+      </div>
+      <div class="nav-item active" data-tab="studio" onclick="switchTab('studio')">
+        <div class="nav-icon">🎬</div>
+        <span>الاستوديو</span>
+      </div>
+      <div class="nav-item" data-tab="link" onclick="switchTab('link')">
+        <div class="nav-icon">🔗</div>
+        <span>الربط</span>
+      </div>
+      <div class="nav-item" data-tab="stats" onclick="switchTab('stats')">
+        <div class="nav-icon">📊</div>
+        <span>إحصائيات</span>
+      </div>
+      <a class="nav-item" href="https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C" target="_blank">
+        <div class="nav-icon">📢</div>
+        <span>القناة</span>
       </a>
     </nav>
   </header>
 
-  <!-- Admin Status Bar (Appears when logged in) -->
-  <div id="adminSessionBar" style="display:none; max-width:960px; margin:12px auto 0; padding:0 16px;">
-    <div style="background:var(--accent-soft); border:1px solid var(--accent); border-radius:14px; padding:8px 14px; display:flex; align-items:center; justify-content:space-between; font-size:12.5px; font-weight:800;">
-      <span>👑 وضع الإدارة مفعّل (تظهر لكِ أزرار الحذف وإعادة الإرسال)</span>
-      <button type="button" class="btn-secondary" style="padding:4px 10px; font-size:11.5px;" onclick="logoutAdmin()">تسجيل خروج</button>
-    </div>
-  </div>
-
-  <!-- TAB 1: STICKERS GALLERY (Independent Page) -->
-  <section class="page-section" id="view-gallery">
-    <input type="text" id="searchInput" class="search-box" placeholder="🔍 ابحث عن ستيكر صوتي..." oninput="renderGallery()" />
-
-    <div class="filter-toolbar">
-      <div class="cats">
-        <button class="cat-btn active" data-cat="الكل" onclick="selectCategory(this)">الكل</button>
-        <button class="cat-btn" data-cat="صباحيات" onclick="selectCategory(this)">صباحيّات ☀️</button>
-        <button class="cat-btn" data-cat="ديني" onclick="selectCategory(this)">ديني 🌙</button>
-        <button class="cat-btn" data-cat="شعر" onclick="selectCategory(this)">شعر 📜</button>
-        <button class="cat-btn" data-cat="منوعات" onclick="selectCategory(this)">منوعات ✨</button>
+  <main class="container">
+    <!-- شريط الإدارة -->
+    <div id="adminLoginCard" class="card" style="text-align:center;">
+      <h3 style="margin-top:0;">🔐 دخول الإدارة</h3>
+      <div class="unified-input-group">
+        <input type="password" id="adminPassInput" placeholder="أدخلي كلمة مرور الاستوديو..." style="text-align:center;" />
+        <button class="group-action-btn" onclick="verifyAdmin()">دخول</button>
       </div>
-      <select id="sortSelect" class="sort-select" onchange="renderGallery()">
-        <option value="newest">🕒 الأحدث نشراً</option>
-        <option value="popular">🔥 الأكثر مشاهدة</option>
-      </select>
     </div>
 
-    <div class="grid" id="stickersGrid"></div>
-  </section>
+    <div id="adminActiveBanner" class="admin-banner" style="display:none;">
+      <div class="admin-banner-text">👑 وضع الإدارة مفعّل (تظهر لكِ أزرار الحذف وإعادة الإرسال)</div>
+      <button class="btn-logout" onclick="logoutAdmin()">تسجيل خروج</button>
+    </div>
 
-  <!-- TAB 2: STUDIO (Independent Page) -->
-  <section class="page-section" id="view-studio" style="display:none;">
-    <div class="card-panel">
-      <h2 style="margin:0 0 14px; font-size:18px; font-weight:900;">🎬 صناعة ستيكر صوتي (حتى 40 ثانية)</h2>
+    <!-- 1. تبويب الاستوديو -->
+    <section id="tab-studio" class="tab-section active">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-icon">🎬</div>
+          <h3>صناعة ستيكر صوتي (حتى 40 ثانية)</h3>
+        </div>
 
-      <div class="field-group" id="studioAuthBox">
-        <label class="field-label">كلمة مرور الإدارة (تُحفظ تلقائياً)</label>
-        <div style="display:flex; gap:8px;">
-          <input type="password" id="studioPassInput" class="input" placeholder="أدخلي كلمة المرور..." />
-          <button type="button" class="btn-accent" onclick="saveAdminPassword('studioPassInput')">تفعيل</button>
+        <label class="section-label">1. اختيار فيديو من الجهاز أو جلب من رابط</label>
+
+        <!-- خانة اختيار الملف المطوّرة -->
+        <label class="file-drop-zone" id="fileDropZone">
+          <input type="file" id="videoFileInput" accept="video/*" onchange="handleFileSelect(this)" />
+          <div class="file-info-wrap">
+            <div class="file-icon-box">📁</div>
+            <div class="file-text-details">
+              <div class="file-main-name" id="selectedFileName">اختيار مقطع من ألبوم الصور</div>
+              <div class="file-sub-hint">MP4, MOV • قص تلقائي مربع 1:1</div>
+            </div>
+          </div>
+          <span class="file-action-pill">تصفح</span>
+        </label>
+
+        <!-- خانة الرابط الموحدة مع زر لصق ومسح وجلب -->
+        <div class="unified-input-group">
+          <input type="url" id="socialUrlInput" placeholder="الصقي رابط ريل إنستغرام أو تيك توك..." />
+          <button type="button" class="mini-icon-btn" title="لصق من الحافظة" onclick="pasteFromClipboard()">📋</button>
+          <button type="button" class="mini-icon-btn" title="مسح الرابط" onclick="clearUrlInput()">✕</button>
+          <button type="button" class="group-action-btn" id="fetchUrlBtn" onclick="fetchSocialVideo()">جلب</button>
+        </div>
+
+        <!-- معاينة الفيديو والقص -->
+        <div class="preview-box" id="previewBox">
+          <video id="previewVideo" controls playsinline></video>
+          <div class="trim-grid">
+            <div class="trim-item">
+              <label>البداية (ثانية)</label>
+              <input type="number" id="startTime" value="0" min="0" step="0.5" />
+            </div>
+            <div class="trim-item">
+              <label>النهاية (ثانية)</label>
+              <input type="number" id="endTime" value="10" min="1" max="40" step="0.5" />
+            </div>
+            <div class="trim-item">
+              <label>السرعة</label>
+              <input type="number" id="speedInput" value="1" min="0.5" max="2" step="0.1" />
+            </div>
+          </div>
+        </div>
+
+        <!-- شبكة العنوان والتصنيف والعلامة المائية والنص -->
+        <div class="fields-grid">
+          <div class="field-box">
+            <label class="section-label">عنوان الستيكر (اختياري)</label>
+            <input type="text" id="stickerTitle" class="styled-input" placeholder="اتركيه فارغاً أو اكتبي اسماً..." />
+          </div>
+          <div class="field-box">
+            <label class="section-label">التصنيف</label>
+            <select id="stickerCategory" class="styled-select">
+              <option value="منوعات">منوعات</option>
+              <option value="شيلات وطرب">شيلات وطرب</option>
+              <option value="أشعار وخواطر">أشعار وخواطر</option>
+              <option value="ريأكشن">ريأكشن</option>
+            </select>
+          </div>
+          <div class="field-box">
+            <label class="section-label">نص إضافي على الستيكر</label>
+            <input type="text" id="overlayText" class="styled-input" placeholder="اكتبي عبارة قصيرة..." />
+          </div>
+          <div class="field-box">
+            <label class="section-label">حقوق العلامة المائية</label>
+            <input type="text" id="watermarkText" class="styled-input ltr-input" value="@Layla_world" />
+          </div>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="publishToChannel" checked />
+          <span>إرسال الستيكر المتحرك + الصوت للقناة فوراً</span>
+        </label>
+
+        <button class="btn-submit-main" id="publishBtn" onclick="publishSticker()">🚀 معالجة ونشر الستيكر</button>
+      </div>
+    </section>
+
+    <!-- 2. تبويب الربط -->
+    <section id="tab-link" class="tab-section">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-icon">🔗</div>
+          <h3>ربط بوت الواتساب</h3>
+        </div>
+
+        <div class="status-panel">
+          <div class="status-row">
+            <span style="font-size:13.5px;font-weight:800;">حالة الاتصال:</span>
+            <span id="waStatusBadge" class="status-pill disconnected">⚠️ غير متصل — اربطي الرقم</span>
+          </div>
+          <div class="status-actions">
+            <button class="btn-secondary" onclick="refreshWaStatus()">🔄 تحديث الحالة</button>
+            <button class="btn-secondary" onclick="resetWaSession()">♻️ إعادة ضبط الجلسة</button>
+          </div>
+        </div>
+
+        <label class="section-label">رقم الواتساب للربط (مع رمز الدولة بدون +)</label>
+        <div class="unified-input-group">
+          <input type="tel" id="pairPhoneInput" placeholder="97333661922" value="97333661922" />
+          <button class="group-action-btn" id="pairBtn" onclick="requestPairCode()">توليد كود</button>
+        </div>
+
+        <div class="pair-code-box" id="pairCodeBox">
+          <div style="font-size:12px;color:var(--text-muted);font-weight:700;">أدخلي هذا الكود في الواتساب ← الأجهزة المرتبطة:</div>
+          <div class="pair-code-value" id="pairCodeValue">---- ----</div>
+          <button class="small-pill-btn" onclick="copyPairCode()">📋 نسخ الكود</button>
         </div>
       </div>
+    </section>
 
-      <div class="field-group">
-        <label class="field-label">1. اختيار فيديو من الجهاز أو جلب من رابط</label>
-        <input type="file" id="videoFile" accept="video/*" class="input" onchange="handleLocalVideo(this)" />
-        <div style="display:flex; gap:8px; margin-top:8px;">
-          <input type="url" id="socialUrl" class="input" placeholder="أو الصقي رابط فيديو (تيك توك / انستغرام / يوتيوب)..." />
-          <button type="button" class="btn-secondary" onclick="fetchSocialVideo()">جلب</button>
+    <!-- 3. تبويب الستيكرات -->
+    <section id="tab-gallery" class="tab-section">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-icon">🖼️</div>
+          <h3>معرض الستيكرات الصوتية</h3>
         </div>
+        <div id="stickersGrid" class="stickers-grid"></div>
       </div>
+    </section>
 
-      <!-- Interactive Crop & Live Preview -->
-      <div id="cropEditorWrap" style="display:none;">
-        <div style="font-size:13px; font-weight:800; margin-bottom:6px;">📐 قص الأبعاد والمعاينة الحية (اسحبي زوايا الإطار أو اختاري جاهزاً):</div>
-        <div class="aspect-btns">
-          <button type="button" class="aspect-btn active" id="asp-full" onclick="applyAspectPreset('full')">🖼️ الفيديو كامل</button>
-          <button type="button" class="aspect-btn" id="asp-square" onclick="applyAspectPreset('square')">⬜ مربع 1:1</button>
-          <button type="button" class="aspect-btn" id="asp-smart" onclick="applyAspectPreset('smart')">✨ قص ذكي 4:5</button>
+    <!-- 4. تبويب الإحصائيات -->
+    <section id="tab-stats" class="tab-section">
+      <div class="card" style="text-align:center;">
+        <div class="card-header" style="justify-content:center;">
+          <div class="card-header-icon">📊</div>
+          <h3>إحصائيات الاستوديو</h3>
         </div>
-
-        <div class="crop-container" id="cropContainer">
-          <video id="editorVideo" controls playsinline></video>
-          <div class="crop-box" id="cropBox">
-            <div class="crop-grid-line-h"></div>
-            <div class="crop-grid-line-v"></div>
-            <div class="crop-handle handle-nw" data-dir="nw"></div>
-            <div class="crop-handle handle-ne" data-dir="ne"></div>
-            <div class="crop-handle handle-sw" data-dir="sw"></div>
-            <div class="crop-handle handle-se" data-dir="se"></div>
+        <div class="fields-grid">
+          <div class="status-panel">
+            <div style="font-size:26px;font-weight:900;color:var(--primary-light);" id="statTotal">0</div>
+            <div style="font-size:12px;color:var(--text-muted);font-weight:700;">إجمالي الستيكرات</div>
+          </div>
+          <div class="status-panel">
+            <div style="font-size:26px;font-weight:900;color:#6ee7b7;" id="statLikes">0</div>
+            <div style="font-size:12px;color:var(--text-muted);font-weight:700;">إجمالي الإعجابات</div>
           </div>
         </div>
       </div>
+    </section>
+  </main>
 
-      <!-- Trim & Speed -->
-      <div id="trimControls" style="display:none; background:var(--surface-soft); padding:12px; border-radius:16px; border:1px solid var(--border); margin-bottom:12px;">
-        <div style="font-size:13px; font-weight:800; margin-bottom:8px; color:var(--accent);" id="durationInfo">
-          المدة النهائية للستيكر: 0ث (الحد الأقصى 40ث)
-        </div>
-
-        <div class="field-group">
-          <label class="field-label">بداية القص: <span id="startLabel">0.0</span>ث</label>
-          <input type="range" id="startRange" min="0" max="40" step="0.1" value="0" style="width:100%;" oninput="updateTrimUI()" />
-        </div>
-
-        <div class="field-group">
-          <label class="field-label">نهاية القص: <span id="endLabel">10.0</span>ث</label>
-          <input type="range" id="endRange" min="0.5" max="40" step="0.1" value="10" style="width:100%;" oninput="updateTrimUI()" />
-        </div>
-
-        <div class="field-group" style="margin-bottom:0;">
-          <label class="field-label">⚡ تسريع الفيديو:</label>
-          <div class="speed-btns">
-            <button type="button" class="spd-btn active" data-spd="1" onclick="setSpeed(this)">1x</button>
-            <button type="button" class="spd-btn" data-spd="1.25" onclick="setSpeed(this)">1.25x</button>
-            <button type="button" class="spd-btn" data-spd="1.5" onclick="setSpeed(this)">1.5x</button>
-            <button type="button" class="spd-btn" data-spd="2" onclick="setSpeed(this)">2x</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="row-2">
-        <div class="field-group">
-          <label class="field-label">عنوان الستيكر (اختياري)</label>
-          <input type="text" id="stickerTitle" class="input" placeholder="اتركيه فارغاً أو اكتبي اسماً..." />
-        </div>
-        <div class="field-group">
-          <label class="field-label">التصنيف</label>
-          <select id="stickerCategory" class="input">
-            <option value="منوعات">منوعات</option>
-            <option value="صباحيات">صباحيات</option>
-            <option value="ديني">ديني</option>
-            <option value="شعر">شعر</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="row-2">
-        <div class="field-group">
-          <label class="field-label">نص إضافي على الستيكر (اختياري)</label>
-          <input type="text" id="overlayText" class="input" placeholder="اكتبي عبارة قصيرة..." />
-        </div>
-        <div class="field-group">
-          <label class="field-label">حقوق العلامة المائية</label>
-          <input type="text" id="watermarkText" class="input" value="@Layla_world" />
-        </div>
-      </div>
-
-      <label style="display:flex; align-items:center; gap:8px; font-weight:800; font-size:14px; margin:10px 0; cursor:pointer;">
-        <input type="checkbox" id="sendToPhoneCheck" checked style="width:18px; height:18px;" />
-        <span>إرسال الستيكر المتحرك + الصوت لرقمي فوراً</span>
-      </label>
-
-      <button type="button" id="publishBtn" class="btn-primary" onclick="publishSticker()">🚀 معالجة ونشر الستيكر</button>
-    </div>
-  </section>
-
-  <!-- TAB 3: WHATSAPP CONNECTION (Independent Page) -->
-  <section class="page-section" id="view-connect" style="display:none;">
-    <div class="card-panel">
-      <h2 style="margin:0 0 14px; font-size:18px; font-weight:900;">🔗 ربط بوت الواتساب</h2>
-
-      <div class="field-group" id="connectAuthBox">
-        <label class="field-label">كلمة مرور الإدارة</label>
-        <div style="display:flex; gap:8px;">
-          <input type="password" id="connectPassInput" class="input" placeholder="أدخلي كلمة المرور..." />
-          <button type="button" class="btn-accent" onclick="saveAdminPassword('connectPassInput')">تفعيل</button>
-        </div>
-      </div>
-
-      <div style="background:var(--surface-soft); border:1px solid var(--border); border-radius:16px; padding:14px; margin-bottom:14px;">
-        <div style="font-size:14px; font-weight:800; margin-bottom:10px;">
-          حالة الاتصال: <span id="waStatusText">جاري الفحص...</span>
-        </div>
-        <div style="display:flex; gap:8px;">
-          <button type="button" class="btn-secondary" onclick="refreshWaStatus()">🔄 تحديث الحالة</button>
-          <button type="button" class="btn-secondary" onclick="resetWaSession()">♻️ إعادة ضبط الجلسة</button>
-        </div>
-      </div>
-
-      <div id="pairSection">
-        <label class="field-label">رقم الواتساب للربط (مع رمز الدولة بدون +)</label>
-        <div style="display:flex; gap:8px;">
-          <input type="text" id="pairPhoneInput" class="input" value="97339822029" placeholder="97339822029" />
-          <button type="button" class="btn-accent" onclick="requestPairCode()">توليد كود</button>
-        </div>
-        <div id="pairCodeResult" style="margin-top:12px; font-weight:900; color:var(--accent); font-size:18px; text-align:center;"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- TAB 4: STATISTICS (Independent Page) -->
-  <section class="page-section" id="view-stats" style="display:none;">
-    <div class="card-panel">
-      <h2 style="margin:0 0 14px; font-size:18px; font-weight:900;">📊 إحصائيات منصة LAYLA WORLD</h2>
-      <div class="stats-grid">
-        <div class="stat-box">
-          <div class="stat-num" id="statTotalStickers">0</div>
-          <div class="stat-title">إجمالي الستيكرات</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-num" id="statTotalViews">0</div>
-          <div class="stat-title">إجمالي المشاهدات</div>
-        </div>
-      </div>
-      <div id="categoryStatsList" style="display:flex; flex-direction:column; gap:8px;"></div>
-    </div>
-  </section>
-
-  <!-- Preview Modal -->
-  <div id="previewModal" class="preview-modal-backdrop" onclick="if(event.target===this) closePreviewModal()">
-    <div class="preview-modal-card">
-      <h3 id="previewModalTitle" style="margin:0 0 10px; font-size:16px;"></h3>
-      <div class="sticker-thumb-box" style="margin-bottom:12px;">
-        <img id="previewModalImg" src="" alt="sticker" style="width:210px; height:210px; margin:auto;" />
-      </div>
-      <audio id="previewModalAudio" controls style="width:100%; margin-bottom:12px;"></audio>
-      <div style="display:flex; gap:8px;">
-        <a href="https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C" target="_blank" rel="noopener" class="btn-get-channel" style="margin:0; flex:2;">📲 خذه من القناة</a>
-        <button type="button" onclick="shareSticker()" class="btn-card-resend" style="flex:1;">🔗 مشاركة</button>
-        <button type="button" onclick="closePreviewModal()" class="btn-card-view">إغلاق</button>
-      </div>
+  <!-- نافذة التنبيه -->
+  <div class="toast-modal" id="toastModal" onclick="closeToast()">
+    <div class="toast-box" onclick="event.stopPropagation()">
+      <p id="toastMessage"></p>
+      <button class="toast-close" onclick="closeToast()">حسناً</button>
     </div>
   </div>
 
   <script>
-    const WA_CHANNEL_LINK = 'https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C';
-    const MAX_STICKER_SECONDS = 40;
-    const PASS_STORAGE_KEY = 'layla_admin_pass';
-    const THEME_STORAGE_KEY = 'layla_theme_mode';
+    let adminPassword = localStorage.getItem('layla_admin_pass') || '';
+    let currentTempFile = null;
+    let currentAudio = null;
 
-    let allStickers = [];
-    let selectedCategory = 'الكل';
-    let selectedSpeed = 1;
-    let fetchedTempFile = '';
-    let activeAudio = null;
-    let isAdmin = false;
-    let currentShareTitle = '';
-
-    let cropRect = { x: 0, y: 0, w: 1, h: 1 };
-
-    function applyTheme(mode) {
-      const isDark = mode === 'dark';
-      document.body.classList.toggle('dark', isDark);
-      document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
-      document.getElementById('themeLabel').textContent = isDark ? 'نهاري' : 'ليلي';
+    function showToast(msg) {
+      document.getElementById('toastMessage').innerText = msg;
+      document.getElementById('toastModal').style.display = 'flex';
     }
 
-    function initTheme() {
-      const saved = localStorage.getItem(THEME_STORAGE_KEY);
-      if (saved === 'dark' || saved === 'light') {
-        applyTheme(saved);
-      } else {
-        const hour = new Date().getHours();
-        const autoMode = (hour >= 18 || hour < 6) ? 'dark' : 'light';
-        applyTheme(autoMode);
-      }
+    function closeToast() {
+      document.getElementById('toastModal').style.display = 'none';
     }
 
     function toggleTheme() {
-      const next = document.body.classList.contains('dark') ? 'light' : 'dark';
-      localStorage.setItem(THEME_STORAGE_KEY, next);
-      applyTheme(next);
+      document.body.classList.toggle('light-mode');
+      const isLight = document.body.classList.contains('light-mode');
+      document.getElementById('themeToggle').innerText = isLight ? '🌙 ليلي' : '☀️ نهاري';
     }
 
-    function getSavedPassword() {
-      return localStorage.getItem(PASS_STORAGE_KEY) || '';
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-item[data-tab]').forEach(n => n.classList.remove('active'));
+      const target = document.getElementById('tab-' + tabName);
+      if (target) target.classList.add('active');
+      const nav = document.querySelector(`.nav-item[data-tab="${tabName}"]`);
+      if (nav) nav.classList.add('active');
+
+      if (tabName === 'gallery' || tabName === 'stats') loadStickers();
+      if (tabName === 'link') refreshWaStatus();
     }
 
-    async function verifyAndSetAdmin(pass, silent = false) {
-      if (!pass) return false;
+    async function verifyAdmin(silent = false) {
+      const pass = silent ? adminPassword : document.getElementById('adminPassInput').value.trim();
+      if (!pass) return;
       try {
         const res = await fetch('/api/verify-admin', {
           method: 'POST',
@@ -617,516 +970,283 @@
           body: JSON.stringify({ password: pass })
         });
         if (res.ok) {
-          localStorage.setItem(PASS_STORAGE_KEY, pass);
-          isAdmin = true;
-          document.getElementById('adminSessionBar').style.display = 'block';
-          document.getElementById('studioAuthBox').style.display = 'none';
-          document.getElementById('connectAuthBox').style.display = 'none';
-          renderGallery();
-          return true;
-        } else {
-          localStorage.removeItem(PASS_STORAGE_KEY);
-          if (!silent) alert('كلمة مرور الإدارة غير صحيحة');
-          return false;
+          adminPassword = pass;
+          localStorage.setItem('layla_admin_pass', pass);
+          document.getElementById('adminLoginCard').style.display = 'none';
+          document.getElementById('adminActiveBanner').style.display = 'flex';
+        } else if (!silent) {
+          showToast('كلمة مرور الإدارة غير صحيحة');
         }
+      } catch {}
+    }
+
+    function logoutAdmin() {
+      adminPassword = '';
+      localStorage.removeItem('layla_admin_pass');
+      document.getElementById('adminLoginCard').style.display = 'block';
+      document.getElementById('adminActiveBanner').style.display = 'none';
+    }
+
+    function handleFileSelect(input) {
+      const zone = document.getElementById('fileDropZone');
+      const label = document.getElementById('selectedFileName');
+      if (input.files && input.files[0]) {
+        const file = input.files[0];
+        zone.classList.add('has-file');
+        label.innerText = file.name;
+        currentTempFile = null;
+        const vid = document.getElementById('previewVideo');
+        vid.src = URL.createObjectURL(file);
+        document.getElementById('previewBox').style.display = 'block';
+        vid.onloadedmetadata = () => {
+          document.getElementById('endTime').value = Math.min(40, Math.floor(vid.duration) || 10);
+        };
+      }
+    }
+
+    async function pasteFromClipboard() {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          document.getElementById('socialUrlInput').value = text.trim();
+        }
+      } catch {
+        showToast('اضغطي مطولاً داخل خانة الرابط واختاري "لصق"');
+      }
+    }
+
+    function clearUrlInput() {
+      document.getElementById('socialUrlInput').value = '';
+    }
+
+    // جلب الفيديو: يحاول من السيرفر أولاً، وإذا حظره إنستغرام يجلبه من متصفحكِ مباشرة ويرفعه
+    async function fetchSocialVideo() {
+      const url = document.getElementById('socialUrlInput').value.trim();
+      if (!url) return showToast('يرجى لصق رابط الفيديو أولاً');
+      if (!adminPassword) return showToast('يرجى تسجيل الدخول للإدارة أولاً');
+
+      const btn = document.getElementById('fetchUrlBtn');
+      btn.disabled = true;
+      btn.innerText = 'جاري الجلب...';
+
+      try {
+        const res = await fetch('/api/fetch-url', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url, password: adminPassword })
+        });
+        const data = await res.json();
+
+        if (res.ok && data.success) {
+          currentTempFile = data.tempFileName;
+          document.getElementById('videoFileInput').value = '';
+          const vid = document.getElementById('previewVideo');
+          vid.src = data.previewUrl;
+          document.getElementById('previewBox').style.display = 'block';
+          vid.onloadedmetadata = () => {
+            document.getElementById('endTime').value = Math.min(40, Math.floor(vid.duration) || 10);
+          };
+          showToast('✅ تم جلب الفيديو بنجاح! حددي المدة واضغطي نشر.');
+          return;
+        }
+
+        // محاولة بديلة من متصفح الآيفون مباشرة لتجاوز حظر IP السيرفر
+        const clientFetched = await fetchFromBrowserDirect(url);
+        if (!clientFetched) {
+          throw new Error(data.error || 'تعذر جلب الرابط تلقائياً؛ احفظي المقطع وارفعيه من الأعلى.');
+        }
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'جلب';
+      }
+    }
+
+    async function fetchFromBrowserDirect(rawUrl) {
+      try {
+        const cRes = await fetch('https://api.cobalt.tools/', {
+          method: 'POST',
+          headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: rawUrl, videoQuality: '720' })
+        });
+        if (!cRes.ok) return false;
+        const cData = await cRes.json();
+        const mediaUrl = cData?.url || cData?.picker?.[0]?.url;
+        if (!mediaUrl) return false;
+
+        const blobRes = await fetch(mediaUrl);
+        if (!blobRes.ok) return false;
+        const blob = await blobRes.blob();
+        const file = new File([blob], 'social_reel.mp4', { type: 'video/mp4' });
+
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        const fileInput = document.getElementById('videoFileInput');
+        fileInput.files = dt.files;
+        handleFileSelect(fileInput);
+        showToast('✅ تم جلب الفيديو عبر متصفحكِ بنجاح!');
+        return true;
       } catch {
         return false;
       }
     }
 
-    async function saveAdminPassword(inputId) {
-      const val = document.getElementById(inputId).value.trim();
-      if (!val) return alert('أدخلي كلمة المرور');
-      const ok = await verifyAndSetAdmin(val, false);
-      if (ok) alert('تم تفعيل وحفظ وضع الإدارة بنجاح!');
-    }
-
-    function logoutAdmin() {
-      localStorage.removeItem(PASS_STORAGE_KEY);
-      isAdmin = false;
-      document.getElementById('adminSessionBar').style.display = 'none';
-      document.getElementById('studioAuthBox').style.display = 'block';
-      document.getElementById('connectAuthBox').style.display = 'block';
-      renderGallery();
-    }
-
-    function switchTab(tabName) {
-      ['gallery', 'studio', 'connect', 'stats'].forEach((t) => {
-        document.getElementById(`view-${t}`).style.display = t === tabName ? 'block' : 'none';
-        document.getElementById(`tab-${t}`).classList.toggle('active', t === tabName);
-      });
-      if (tabName === 'connect') refreshWaStatus();
-      if (tabName === 'stats') updateStatsView();
-    }
-
-    async function refreshWaStatus() {
-      try {
-        const res = await fetch('/api/wa-info');
-        const data = await res.json();
-        const statusEl = document.getElementById('waStatusText');
-        if (data.status === 'connected') {
-          statusEl.textContent = `✅ متصل (${data.phone || ''})`;
-          statusEl.style.color = '#10B981';
-        } else {
-          statusEl.textContent = '⚠️ غير متصل — اربطي الرقم';
-          statusEl.style.color = '#EF4444';
-        }
-      } catch {}
-    }
-
-    async function requestPairCode() {
-      const password = getSavedPassword() || document.getElementById('connectPassInput').value;
-      const phone = document.getElementById('pairPhoneInput').value;
-      if (!password || !phone) return alert('أدخلي كلمة مرور الإدارة ورقم الهاتف');
-      const res = await fetch('/api/pair-phone', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password, phone })
-      });
-      const data = await res.json();
-      if (!res.ok) return alert(data.error || 'خطأ');
-      document.getElementById('pairCodeResult').textContent = `كود الربط: ${data.code}`;
-    }
-
-    async function resetWaSession() {
-      const password = getSavedPassword() || document.getElementById('connectPassInput').value;
-      if (!password) return alert('أدخلي كلمة مرور الإدارة أولاً');
-      await fetch('/api/wa-reset', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password })
-      });
-      setTimeout(refreshWaStatus, 1500);
-    }
-
-    function syncCropBoxVisual() {
-      const box = document.getElementById('cropBox');
-      box.style.left = `${cropRect.x * 100}%`;
-      box.style.top = `${cropRect.y * 100}%`;
-      box.style.width = `${cropRect.w * 100}%`;
-      box.style.height = `${cropRect.h * 100}%`;
-    }
-
-    function applyAspectPreset(mode) {
-      document.querySelectorAll('.aspect-btn').forEach((b) => b.classList.remove('active'));
-      document.getElementById(`asp-${mode}`).classList.add('active');
-
-      const video = document.getElementById('editorVideo');
-      const vw = video.videoWidth || 1;
-      const vh = video.videoHeight || 1;
-      const videoRatio = vw / vh;
-
-      if (mode === 'full') {
-        cropRect = { x: 0, y: 0, w: 1, h: 1 };
-      } else if (mode === 'square') {
-        if (videoRatio > 1) {
-          const w = 1 / videoRatio;
-          cropRect = { x: (1 - w) / 2, y: 0, w, h: 1 };
-        } else {
-          const h = videoRatio;
-          cropRect = { x: 0, y: (1 - h) / 2, w: 1, h };
-        }
-      } else if (mode === 'smart') {
-        const targetRatio = 0.8;
-        if (videoRatio > targetRatio) {
-          const w = targetRatio / videoRatio;
-          cropRect = { x: (1 - w) / 2, y: 0, w, h: 1 };
-        } else {
-          const h = videoRatio / targetRatio;
-          cropRect = { x: 0, y: (1 - h) / 2, w: 1, h };
-        }
-      }
-      syncCropBoxVisual();
-    }
-
-    (function initCropDrag() {
-      const container = document.getElementById('cropContainer');
-      const box = document.getElementById('cropBox');
-      let dragType = null;
-      let startX = 0, startY = 0;
-      let startRect = null;
-
-      function onDown(e) {
-        const target = e.target;
-        if (target.classList.contains('crop-handle')) {
-          dragType = target.dataset.dir;
-        } else if (target === box || box.contains(target)) {
-          dragType = 'move';
-        } else {
-          return;
-        }
-        e.preventDefault();
-        const pt = e.touches ? e.touches[0] : e;
-        startX = pt.clientX;
-        startY = pt.clientY;
-        startRect = { ...cropRect };
-      }
-
-      function onMove(e) {
-        if (!dragType || !startRect) return;
-        const pt = e.touches ? e.touches[0] : e;
-        const rect = container.getBoundingClientRect();
-        const dx = (pt.clientX - startX) / rect.width;
-        const dy = (pt.clientY - startY) / rect.height;
-
-        if (dragType === 'move') {
-          cropRect.x = Math.max(0, Math.min(1 - startRect.w, startRect.x + dx));
-          cropRect.y = Math.max(0, Math.min(1 - startRect.h, startRect.y + dy));
-        } else {
-          let { x, y, w, h } = startRect;
-          if (dragType.includes('e')) {
-            const newX = Math.max(0, Math.min(x + w - 0.15, x + dx));
-            w += x - newX;
-            x = newX;
-          }
-          if (dragType.includes('w')) {
-            w = Math.max(0.15, Math.min(1 - x, w + dx));
-          }
-          if (dragType.includes('n')) {
-            const newY = Math.max(0, Math.min(y + h - 0.15, y + dy));
-            h += y - newY;
-            y = newY;
-          }
-          if (dragType.includes('s')) {
-            h = Math.max(0.15, Math.min(1 - y, h + dy));
-          }
-          cropRect = { x, y, w, h };
-        }
-        syncCropBoxVisual();
-      }
-
-      function onUp() {
-        dragType = null;
-      }
-
-      box.addEventListener('mousedown', onDown);
-      box.addEventListener('touchstart', onDown, { passive: false });
-      window.addEventListener('mousemove', onMove);
-      window.addEventListener('touchmove', onMove, { passive: false });
-      window.addEventListener('mouseup', onUp);
-      window.addEventListener('touchend', onUp);
-    })();
-
-    function setupVideoSource(srcUrl) {
-      const video = document.getElementById('editorVideo');
-      document.getElementById('cropEditorWrap').style.display = 'block';
-      document.getElementById('cropContainer').style.display = 'block';
-      document.getElementById('trimControls').style.display = 'block';
-      video.src = srcUrl;
-      video.onloadedmetadata = () => {
-        const dur = video.duration || 10;
-        const startR = document.getElementById('startRange');
-        const endR = document.getElementById('endRange');
-        startR.max = dur.toFixed(1);
-        endR.max = dur.toFixed(1);
-        startR.value = 0;
-        endR.value = Math.min(dur, MAX_STICKER_SECONDS).toFixed(1);
-        applyAspectPreset('full');
-        updateTrimUI();
-      };
-    }
-
-    function handleLocalVideo(input) {
-      if (input.files && input.files[0]) {
-        fetchedTempFile = '';
-        setupVideoSource(URL.createObjectURL(input.files[0]));
-      }
-    }
-
-    async function fetchSocialVideo() {
-      const password = getSavedPassword() || document.getElementById('studioPassInput').value;
-      const url = document.getElementById('socialUrl').value.trim();
-      if (!password || !url) return alert('أدخلي كلمة المرور والرابط');
-      const res = await fetch('/api/fetch-url', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password, url })
-      });
-      const data = await res.json();
-      if (!res.ok) return alert(data.error || 'تعذر جلب الفيديو');
-      fetchedTempFile = data.tempFileName;
-      document.getElementById('videoFile').value = '';
-      setupVideoSource(data.previewUrl);
-    }
-
-    function setSpeed(btn) {
-      document.querySelectorAll('.spd-btn').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      selectedSpeed = parseFloat(btn.dataset.spd) || 1;
-      updateTrimUI();
-    }
-
-    function updateTrimUI() {
-      const startR = document.getElementById('startRange');
-      const endR = document.getElementById('endRange');
-      let s = parseFloat(startR.value) || 0;
-      let e = parseFloat(endR.value) || 0.5;
-      if (e <= s + 0.5) {
-        e = Math.min(parseFloat(endR.max), s + 0.5);
-        endR.value = e.toFixed(1);
-      }
-      const maxRaw = MAX_STICKER_SECONDS * selectedSpeed;
-      if (e - s > maxRaw) {
-        e = s + maxRaw;
-        endR.value = e.toFixed(1);
-      }
-      const finalDur = ((e - s) / selectedSpeed).toFixed(1);
-      document.getElementById('startLabel').textContent = s.toFixed(1);
-      document.getElementById('endLabel').textContent = e.toFixed(1);
-      document.getElementById('durationInfo').textContent =
-        `المدة النهائية للستيكر: ${finalDur}ث (الحد الأقصى ${MAX_STICKER_SECONDS}ث)`;
-    }
-
     async function publishSticker() {
-      const password = getSavedPassword() || document.getElementById('studioPassInput').value;
-      if (!password) return alert('أدخلي كلمة مرور الإدارة');
+      if (!adminPassword) return showToast('يرجى تسجيل الدخول للإدارة أولاً');
+      const fileInput = document.getElementById('videoFileInput');
+      const socialUrl = document.getElementById('socialUrlInput').value.trim();
 
-      const fileInput = document.getElementById('videoFile');
-      const socialUrl = document.getElementById('socialUrl').value.trim();
-      if (!fileInput.files[0] && !fetchedTempFile && !socialUrl) {
-        return alert('يرجى اختيار فيديو أو وضع رابط أولاً');
+      if (!fileInput.files[0] && !currentTempFile && !socialUrl) {
+        return showToast('يرجى اختيار فيديو من الجهاز أو لصق رابط أولاً');
       }
 
       const btn = document.getElementById('publishBtn');
       btn.disabled = true;
-      btn.textContent = '⏳ جاري المعالجة والنشر...';
+      btn.innerText = '⏳ جاري المعالجة والنشر...';
 
       try {
         const fd = new FormData();
-        fd.append('password', password);
+        fd.append('password', adminPassword);
         fd.append('title', document.getElementById('stickerTitle').value);
         fd.append('category', document.getElementById('stickerCategory').value);
-        fd.append('publishToChannel', document.getElementById('sendToPhoneCheck').checked ? 'true' : 'false');
-        fd.append('startTime', document.getElementById('startRange').value);
-        fd.append('endTime', document.getElementById('endRange').value);
-        fd.append('speed', String(selectedSpeed));
-        fd.append('cropX', String(cropRect.x));
-        fd.append('cropY', String(cropRect.y));
-        fd.append('cropW', String(cropRect.w));
-        fd.append('cropH', String(cropRect.h));
         fd.append('overlayText', document.getElementById('overlayText').value);
         fd.append('watermarkText', document.getElementById('watermarkText').value);
+        fd.append('startTime', document.getElementById('startTime').value);
+        fd.append('endTime', document.getElementById('endTime').value);
+        fd.append('speed', document.getElementById('speedInput').value);
+        fd.append('publishToChannel', document.getElementById('publishToChannel').checked);
 
         if (fileInput.files[0]) {
           fd.append('video', fileInput.files[0]);
-        } else if (fetchedTempFile) {
-          fd.append('tempFileName', fetchedTempFile);
+        } else if (currentTempFile) {
+          fd.append('tempFileName', currentTempFile);
         } else {
           fd.append('socialUrl', socialUrl);
         }
 
         const res = await fetch('/api/publish', { method: 'POST', body: fd });
         const data = await res.json();
-        if (!res.ok) {
-          alert(data.error || 'حدث خطأ');
-        } else {
-          await verifyAndSetAdmin(password, true);
-          alert('تم النشر في الموقع!' + (data.channelNote || ''));
-          await loadStickers();
-          switchTab('gallery');
-        }
-      } catch {
-        alert('تعذر الاتصال بالسيرفر');
+        if (!res.ok) throw new Error(data.error || 'حدث خطأ أثناء المعالجة');
+
+        currentTempFile = null;
+        showToast('🎉 تم إنشاء الستيكر الصوتي بنجاح!' + (data.channelNote || ''));
+      } catch (err) {
+        showToast(err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = '🚀 معالجة ونشر الستيكر';
+        btn.innerText = '🚀 معالجة ونشر الستيكر';
       }
     }
 
-    function selectCategory(btn) {
-      document.querySelectorAll('.cat-btn').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      selectedCategory = btn.dataset.cat;
-      renderGallery();
+    async function refreshWaStatus() {
+      try {
+        const res = await fetch('/api/wa-info');
+        const data = await res.json();
+        const badge = document.getElementById('waStatusBadge');
+        if (data.status === 'connected') {
+          badge.className = 'status-pill connected';
+          badge.innerText = `✅ متصل (${data.phone || 'نشط'})`;
+        } else {
+          badge.className = 'status-pill disconnected';
+          badge.innerText = '⚠️ غير متصل — اربطي الرقم';
+        }
+      } catch {}
     }
 
-    function renderCardHTML(item) {
-      const shortCode = String(item.id || '').slice(-4).toUpperCase();
-      const displayTitle = item.title && item.title !== 'ستيكر صوتي'
-        ? `${item.title} #${shortCode}`
-        : `${item.category || 'ستيكر صوتي'} #${shortCode}`;
+    async function requestPairCode() {
+      if (!adminPassword) return showToast('سجّلي الدخول للإدارة أولاً');
+      const phone = document.getElementById('pairPhoneInput').value.trim();
+      if (!phone) return showToast('أدخلي رقم الواتساب');
 
-      const adminButtons = isAdmin ? `
-        <button type="button" class="btn-card-resend" title="إعادة إرسال لرقمي" onclick="resendSticker('${item.id}')">📤</button>
-        <button type="button" class="btn-card-delete" onclick="deleteSticker('${item.id}')">حذف</button>
-      ` : '';
+      const btn = document.getElementById('pairBtn');
+      btn.disabled = true;
+      btn.innerText = 'جاري...';
 
-      return `
-        <div class="sticker-card" id="card-${item.id}">
-          <div>
-            <div class="sticker-thumb-box">
-              <img src="${item.stickerUrl}" alt="${displayTitle}" loading="lazy" />
-              <button type="button" class="play-fab" onclick="playCardAudio('${item.audioUrl}')" title="تشغيل الصوت">▶</button>
-            </div>
-
-            <h3 style="margin:10px 0 4px; font-size:14.5px; font-weight:800; text-align:center; line-height:1.4;">
-              ${displayTitle}
-            </h3>
-
-            <div style="font-size:11.5px; color:var(--muted); text-align:center; margin-bottom:4px;">
-              ${item.category || 'منوعات'} • 👁️ <span id="views-${item.id}">${item.views || 0}</span> • ⏱️ ${item.duration || 5}ث
-            </div>
-          </div>
-
-          <div>
-            <div class="card-badge-status">
-              <span>✅</span>
-              <span>منشور على القناة والموقع</span>
-            </div>
-
-            <a href="${WA_CHANNEL_LINK}" target="_blank" rel="noopener" class="btn-get-channel">
-              <span>📲</span>
-              <span>خذه من القناة</span>
-            </a>
-
-            <div class="card-bottom-actions">
-              <button type="button" class="btn-card-view" onclick="openPreviewModal('${item.id}', '${displayTitle.replace(/'/g, '')}', '${item.stickerUrl}', '${item.audioUrl}')">
-                عرض
-              </button>
-              ${adminButtons}
-            </div>
-          </div>
-        </div>
-      `;
+      try {
+        const res = await fetch('/api/pair-phone', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: adminPassword, phone })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        document.getElementById('pairCodeValue').innerText = data.code;
+        document.getElementById('pairCodeBox').style.display = 'block';
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'توليد كود';
+      }
     }
 
-    function renderGallery() {
-      const q = document.getElementById('searchInput').value.trim().toLowerCase();
-      const sortMode = document.getElementById('sortSelect').value;
+    function copyPairCode() {
+      const code = document.getElementById('pairCodeValue').innerText;
+      navigator.clipboard?.writeText(code.replace('-', ''));
+      showToast('تم نسخ الكود!');
+    }
 
-      let filtered = allStickers.filter((s) => {
-        const matchCat = selectedCategory === 'الكل' || s.category === selectedCategory;
-        const matchQ = !q || (s.title || '').toLowerCase().includes(q) || (s.category || '').toLowerCase().includes(q);
-        return matchCat && matchQ;
+    async function resetWaSession() {
+      if (!adminPassword) return showToast('سجّلي الدخول للإدارة أولاً');
+      await fetch('/api/wa-reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: adminPassword })
       });
-
-      if (sortMode === 'popular') {
-        filtered = [...filtered].sort((a, b) => (b.views || 0) - (a.views || 0));
-      }
-
-      document.getElementById('stickersGrid').innerHTML = filtered.map(renderCardHTML).join('');
+      showToast('تمت إعادة ضبط الجلسة، يمكنكِ توليد كود جديد الآن.');
+      refreshWaStatus();
     }
 
     async function loadStickers() {
       try {
         const res = await fetch('/api/stickers');
-        allStickers = await res.json();
-        renderGallery();
-        updateStatsView();
+        const list = await res.json();
+        document.getElementById('statTotal').innerText = list.length;
+        document.getElementById('statLikes').innerText = list.reduce((a, b) => a + (b.likes || 0), 0);
+
+        const grid = document.getElementById('stickersGrid');
+        grid.innerHTML = list.map(s => `
+          <div class="sticker-card">
+            <img src="${s.stickerUrl}" loading="lazy" onclick="playAudio('${s.audioUrl}')" />
+            <div class="sticker-title">${s.title}</div>
+            <div class="sticker-actions">
+              <button class="small-pill-btn" onclick="playAudio('${s.audioUrl}')">🔊 استماع</button>
+              ${adminPassword ? `<button class="small-pill-btn" onclick="resendSticker('${s.id}')">📤 إرسال</button>` : ''}
+              ${adminPassword ? `<button class="small-pill-btn" style="color:#fca5a5;" onclick="deleteSticker('${s.id}')">🗑️</button>` : ''}
+            </div>
+          </div>
+        `).join('');
       } catch {}
     }
 
-    function updateStatsView() {
-      document.getElementById('statTotalStickers').textContent = allStickers.length;
-      const totalViews = allStickers.reduce((sum, s) => sum + (s.views || 0), 0);
-      document.getElementById('statTotalViews').textContent = totalViews;
-
-      const cats = ['صباحيات', 'ديني', 'شعر', 'منوعات'];
-      document.getElementById('categoryStatsList').innerHTML = cats.map((c) => {
-        const count = allStickers.filter((s) => s.category === c).length;
-        return `
-          <div style="display:flex; justify-content:space-between; background:var(--surface-soft); padding:10px 14px; border-radius:12px; border:1px solid var(--border); font-weight:800; font-size:13.5px;">
-            <span>${c}</span>
-            <span style="color:var(--accent);">${count} ستيكر</span>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function playCardAudio(audioUrl) {
-      if (activeAudio) {
-        activeAudio.pause();
-        activeAudio = null;
-      }
-      activeAudio = new Audio(audioUrl);
-      activeAudio.play().catch(() => {});
-    }
-
-    function openPreviewModal(id, title, stickerUrl, audioUrl) {
-      currentShareTitle = title;
-      fetch(`/api/view/${id}`, { method: 'POST' })
-        .then((r) => r.json())
-        .then((d) => {
-          if (d.views !== undefined) {
-            const item = allStickers.find((s) => s.id === id);
-            if (item) item.views = d.views;
-            const el = document.getElementById(`views-${id}`);
-            if (el) el.textContent = d.views;
-          }
-        }).catch(() => {});
-
-      document.getElementById('previewModalTitle').textContent = title;
-      document.getElementById('previewModalImg').src = stickerUrl;
-      const audioEl = document.getElementById('previewModalAudio');
-      audioEl.src = audioUrl;
-      document.getElementById('previewModal').style.display = 'flex';
-      audioEl.play().catch(() => {});
-    }
-
-    function closePreviewModal() {
-      const audioEl = document.getElementById('previewModalAudio');
-      audioEl.pause();
-      document.getElementById('previewModal').style.display = 'none';
-    }
-
-    function shareSticker() {
-      const shareData = {
-        title: `LAYLA WORLD - ${currentShareTitle}`,
-        text: `استمع وحمّل ستيكر "${currentShareTitle}" من منصة LAYLA WORLD:`,
-        url: window.location.origin
-      };
-      if (navigator.share) {
-        navigator.share(shareData).catch(() => {});
-      } else {
-        navigator.clipboard?.writeText(`${shareData.text} ${shareData.url}`);
-        alert('تم نسخ رابط المشاركة!');
-      }
+    function playAudio(url) {
+      if (currentAudio) currentAudio.pause();
+      currentAudio = new Audio(url);
+      currentAudio.play();
     }
 
     async function resendSticker(id) {
-      const password = getSavedPassword();
-      if (!password) return;
-      try {
-        const res = await fetch(`/api/resend/${id}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ password })
-        });
-        const data = await res.json();
-        if (!res.ok) return alert(data.error || 'تعذر الإرسال');
-        alert('✅ تم إعادة إرسال الستيكر الصوتي لرقمكِ!');
-      } catch {
-        alert('حدث خطأ أثناء الاتصال بالسيرفر');
-      }
+      const res = await fetch(`/api/resend/${id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: adminPassword })
+      });
+      const data = await res.json();
+      showToast(res.ok ? '✅ تم إعادة الإرسال!' : data.error);
     }
 
     async function deleteSticker(id) {
-      const password = getSavedPassword();
-      if (!password) return;
-      if (!confirm('هل أنتِ متأكدة من حذف هذا الستيكر نهائياً؟')) return;
-
-      try {
-        const res = await fetch(`/api/delete/${id}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ password })
-        });
-        const data = await res.json();
-        if (!res.ok) return alert(data.error || 'تعذر الحذف');
-        allStickers = allStickers.filter((s) => s.id !== id);
-        renderGallery();
-        updateStatsView();
-      } catch {
-        alert('حدث خطأ أثناء الاتصال بالسيرفر');
-      }
+      await fetch(`/api/delete/${id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: adminPassword })
+      });
+      loadStickers();
     }
 
-    initTheme();
-    (async () => {
-      const savedPass = getSavedPassword();
-      if (savedPass) await verifyAndSetAdmin(savedPass, true);
-      await loadStickers();
-    })();
+    if (adminPassword) verifyAdmin(true);
+    refreshWaStatus();
   </script>
 </body>
 </html>
