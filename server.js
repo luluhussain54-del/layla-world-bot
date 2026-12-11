@@ -83,29 +83,31 @@ async function resolveAndCleanUrl(rawUrl) {
       const headRes = await fetch(target, {
         method: 'GET',
         redirect: 'follow',
-        headers: { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15' }
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+        }
       });
       if (headRes.url) target = headRes.url;
     }
     const u = new URL(target);
-    if (u.hostname.includes('instagram.com')) {
-      const match = u.pathname.match(/\/(reel|reels|p|tv)\/([A-Za-z0-9_-]+)/);
-      if (match && match[2]) return `https://www.instagram.com/reel/${match[2]}/`;
-      return `${u.origin}${u.pathname}`;
-    }
-    return target;
+    ['igsh', 'igshid', 'hvrq', 'utm_source', 'utm_medium', 'utm_campaign', 'fbclid', 'si'].forEach((p) => {
+      u.searchParams.delete(p);
+    });
+    return u.toString();
   } catch {
     return target;
   }
 }
 
 async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
-  const mobileUA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1';
-  const botUA = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';
+  const desktopUA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
+  // 1. تيك توك عبر TikWM
   if (cleanedUrl.includes('tiktok.com')) {
     try {
-      const tikRes = await fetch(`https://www.tikwm.com/api/?url=${encodeURIComponent(cleanedUrl)}`);
+      const tikRes = await fetch(`https://www.tikwm.com/api/?url=${encodeURIComponent(cleanedUrl)}`, {
+        headers: { 'User-Agent': desktopUA }
+      });
       if (tikRes.ok) {
         const tikData = await tikRes.json();
         const videoUrl = tikData?.data?.play || tikData?.data?.hdplay;
@@ -120,36 +122,61 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
     } catch {}
   }
 
+  // 2. إنستغرام: واجهة Embed + مرايا التحميل المباشر بدون كوكيز
   if (cleanedUrl.includes('instagram.com')) {
     const shortcodeMatch = cleanedUrl.match(/\/(reel|reels|p|tv)\/([A-Za-z0-9_-]+)/);
     const shortcode = shortcodeMatch ? shortcodeMatch[2] : null;
+
     if (shortcode) {
-      const targetPages = [
-        `https://www.instagram.com/reel/${shortcode}/`,
-        `https://www.instagram.com/p/${shortcode}/embed/captioned/`,
-        `https://ddinstagram.com/reel/${shortcode}/`
+      try {
+        const embedRes = await fetch(`https://www.instagram.com/p/${shortcode}/embed/captioned/`, {
+          headers: {
+            'User-Agent': desktopUA,
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'Accept-Language': 'en-US,en;q=0.9',
+            'Sec-Fetch-Dest': 'iframe',
+            'Sec-Fetch-Mode': 'navigate',
+            'Sec-Fetch-Site': 'cross-site'
+          }
+        });
+        if (embedRes.ok) {
+          const html = await embedRes.text();
+          const videoMatch =
+            html.match(/"video_url":"([^"]+)"/) ||
+            html.match(/class="EmbeddedMediaImage"[^>]+src="([^"]+\.mp4[^"]*)"/) ||
+            html.match(/https:\\\/\\\/[^"'\s]+\.mp4[^"'\s]*/);
+
+          if (videoMatch) {
+            const rawLink = (videoMatch[1] || videoMatch[0])
+              .replace(/\\u0026/g, '&')
+              .replace(/\\\//g, '/')
+              .replace(/&amp;/g, '&');
+            const vidRes = await fetch(rawLink, { headers: { 'User-Agent': desktopUA } });
+            if (vidRes.ok) {
+              const buf = Buffer.from(await vidRes.arrayBuffer());
+              if (buf.length > 10000) {
+                fs.writeFileSync(rawDownloadPath, buf);
+                return true;
+              }
+            }
+          }
+        }
+      } catch {}
+
+      const igMirrors = [
+        `https://d.ddinstagram.com/reel/${shortcode}/`,
+        `https://g.ddinstagram.com/reel/${shortcode}/`
       ];
-      for (const pageUrl of targetPages) {
+      for (const mirrorUrl of igMirrors) {
         try {
-          const res = await fetch(pageUrl, {
-            headers: {
-              'User-Agent': pageUrl.includes('ddinstagram') ? 'TelegramBot (like TwitterBot)' : botUA,
-              'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
-            },
+          const mRes = await fetch(mirrorUrl, {
+            headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)' },
             redirect: 'follow'
           });
-          if (!res.ok) continue;
-          const html = await res.text();
-          const ogMatch =
-            html.match(/<meta[^>]+property="og:video"[^>]+content="([^"]+)"/i) ||
-            html.match(/<meta[^>]+content="([^"]+)"[^>]+property="og:video"/i) ||
-            html.match(/"video_url":"([^"]+)"/) ||
-            html.match(/src="(https:\/\/[^"]+\.mp4[^"]*)"/);
-          if (ogMatch && ogMatch[1]) {
-            const directMp4 = ogMatch[1].replace(/&amp;/g, '&').replace(/\\u0026/g, '&').replace(/\\\//g, '/');
-            const vidRes = await fetch(directMp4, { headers: { 'User-Agent': mobileUA } });
-            if (vidRes.ok && (vidRes.headers.get('content-type') || '').includes('video')) {
-              fs.writeFileSync(rawDownloadPath, Buffer.from(await vidRes.arrayBuffer()));
+          if (mRes.ok && (mRes.headers.get('content-type') || '').includes('video')) {
+            const buf = Buffer.from(await mRes.arrayBuffer());
+            if (buf.length > 10000) {
+              fs.writeFileSync(rawDownloadPath, buf);
               return true;
             }
           }
@@ -158,30 +185,44 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
     }
   }
 
-  const cobaltNodes = [
+  // 3. بوابات Cobalt المحدّثة
+  const cobaltEndpoints = [
     'https://api.cobalt.tools/',
     'https://cobalt-api.kwiatekmiki.com/',
-    'https://cobalt.canine.tools/'
+    'https://cobalt.canine.tools/',
+    'https://co.eepy.today/'
   ];
-  for (const nodeUrl of cobaltNodes) {
+  for (const endpoint of cobaltEndpoints) {
     try {
-      const cRes = await fetch(nodeUrl, {
+      const cRes = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'User-Agent': mobileUA },
-        body: JSON.stringify({ url: cleanedUrl, videoQuality: '480' })
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'User-Agent': desktopUA
+        },
+        body: JSON.stringify({
+          url: cleanedUrl,
+          videoQuality: '720',
+          filenameStyle: 'basic'
+        })
       });
       if (!cRes.ok) continue;
       const cData = await cRes.json();
       const mediaLink = cData?.url || cData?.picker?.[0]?.url;
       if (mediaLink) {
-        const vidRes = await fetch(mediaLink);
+        const vidRes = await fetch(mediaLink, { headers: { 'User-Agent': desktopUA } });
         if (vidRes.ok) {
-          fs.writeFileSync(rawDownloadPath, Buffer.from(await vidRes.arrayBuffer()));
-          return true;
+          const buf = Buffer.from(await vidRes.arrayBuffer());
+          if (buf.length > 10000) {
+            fs.writeFileSync(rawDownloadPath, buf);
+            return true;
+          }
         }
       }
     } catch {}
   }
+
   return false;
 }
 
