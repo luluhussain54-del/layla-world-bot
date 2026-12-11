@@ -109,9 +109,9 @@ async function resolveAndCleanUrl(rawUrl) {
   }
 }
 
-// جلب رابط الفيديو المباشر للحسابات العامة عبر عدة واجهات بديلة
+// جلب رابط الفيديو المباشر للحسابات العامة عبر واجهات خارجية لا تتأثر بحظر Railway
 async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
-  // 1. روابط تيك توك عبر واجهة TikWM المباشرة
+  // 1. روابط تيك توك عبر TikWM
   if (cleanedUrl.includes('tiktok.com')) {
     try {
       const tikRes = await fetch(`https://www.tikwm.com/api/?url=${encodeURIComponent(cleanedUrl)}`);
@@ -129,11 +129,69 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
     } catch {}
   }
 
-  // 2. واجهات Cobalt المفتوحة
+  // 2. واجهات Instagram Downloader APIs المفتوحة (تعمل من خارج IP السيرفر)
+  if (cleanedUrl.includes('instagram.com')) {
+    // محاولة أ: واجهة v3.saveig
+    try {
+      const formBody = new URLSearchParams({ q: cleanedUrl, t: 'media', lang: 'en' });
+      const igRes = await fetch('https://v3.saveig.app/api/ajaxSearch', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+          'Origin': 'https://saveig.app',
+          'Referer': 'https://saveig.app/',
+          'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
+        },
+        body: formBody.toString()
+      });
+
+      if (igRes.ok) {
+        const igJson = await igRes.json();
+        const htmlData = igJson?.data || '';
+        const hrefMatches = [...htmlData.matchAll(/href="(https:\/\/[^"]+)"/g)].map(m => m[1]);
+        const videoLink = hrefMatches.find(u => u.includes('.mp4') || u.includes('dl.snapcdn') || u.includes('scontent'));
+        if (videoLink) {
+          const cleanLink = videoLink.replace(/&amp;/g, '&');
+          const vidRes = await fetch(cleanLink);
+          if (vidRes.ok) {
+            fs.writeFileSync(rawDownloadPath, Buffer.from(await vidRes.arrayBuffer()));
+            return true;
+          }
+        }
+      }
+    } catch {}
+
+    // محاولة ب: استخراج عبر صفحة التضمين المباشرة
+    try {
+      const shortcodeMatch = cleanedUrl.match(/\/(reel|reels|p|tv)\/([A-Za-z0-9_-]+)/);
+      if (shortcodeMatch && shortcodeMatch[2]) {
+        const embedUrl = `https://www.instagram.com/p/${shortcodeMatch[2]}/embed/captioned/`;
+        const htmlRes = await fetch(embedUrl, {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+          }
+        });
+        if (htmlRes.ok) {
+          const html = await htmlRes.text();
+          const match = html.match(/"video_url":"([^"]+)"/) || html.match(/src="(https:\/\/[^"]+\.mp4[^"]*)"/);
+          if (match && match[1]) {
+            const directMp4 = match[1].replace(/\\u0026/g, '&').replace(/\\\//g, '/');
+            const vidRes = await fetch(directMp4);
+            if (vidRes.ok) {
+              fs.writeFileSync(rawDownloadPath, Buffer.from(await vidRes.arrayBuffer()));
+              return true;
+            }
+          }
+        }
+      }
+    } catch {}
+  }
+
+  // 3. واجهات Cobalt الحديثة
   const cobaltInstances = [
     'https://api.cobalt.tools/',
-    'https://cobalt-api.kwiatekmiki.com/',
-    'https://cobalt.api.timelessnesses.me/'
+    'https://cobalt-api.kwiatekmiki.com/'
   ];
 
   for (const apiUrl of cobaltInstances) {
@@ -142,16 +200,10 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
         method: 'POST',
         headers: {
           'Accept': 'application/json',
-          'Content-Type': 'application/json',
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+          'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-          url: cleanedUrl,
-          videoQuality: '720',
-          filenameStyle: 'basic'
-        })
+        body: JSON.stringify({ url: cleanedUrl, videoQuality: '720' })
       });
-
       if (!response.ok) continue;
       const data = await response.json();
       const mediaUrl = data?.url || data?.picker?.[0]?.url;
@@ -161,57 +213,6 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
       if (!fileRes.ok) continue;
       fs.writeFileSync(rawDownloadPath, Buffer.from(await fileRes.arrayBuffer()));
       return true;
-    } catch {}
-  }
-
-  // 3. استخراج رابط إنستغرام المباشر عبر GraphQL العام للريلز
-  if (cleanedUrl.includes('instagram.com')) {
-    try {
-      const shortcodeMatch = cleanedUrl.match(/\/(reel|reels|p|tv)\/([A-Za-z0-9_-]+)/);
-      if (shortcodeMatch && shortcodeMatch[2]) {
-        const shortcode = shortcodeMatch[2];
-        const gqlUrl = `https://www.instagram.com/graphql/query/?query_hash=b3055c01b4b222b8a47dc12b090e4e64&variables=${encodeURIComponent(JSON.stringify({ shortcode }))}`;
-        const gqlRes = await fetch(gqlUrl, {
-          headers: {
-            'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
-            'X-IG-App-ID': '936619743392459',
-            'Accept': '*/*'
-          }
-        });
-        if (gqlRes.ok) {
-          const gqlData = await gqlRes.json();
-          const videoUrl = gqlData?.data?.shortcode_media?.video_url;
-          if (videoUrl) {
-            const vidRes = await fetch(videoUrl);
-            if (vidRes.ok) {
-              fs.writeFileSync(rawDownloadPath, Buffer.from(await vidRes.arrayBuffer()));
-              return true;
-            }
-          }
-        }
-      }
-    } catch {}
-
-    // 4. محاولة صفحة التضمين (Embed) لإنستغرام
-    try {
-      const embedUrl = cleanedUrl.replace(/\/$/, '') + '/embed/captioned/';
-      const htmlRes = await fetch(embedUrl, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
-        }
-      });
-      if (htmlRes.ok) {
-        const html = await htmlRes.text();
-        const match = html.match(/"video_url":"([^"]+)"/) || html.match(/src="(https:\/\/[^"]+\.mp4[^"]*)"/);
-        if (match && match[1]) {
-          const directMp4 = match[1].replace(/\\u0026/g, '&').replace(/\\\//g, '/');
-          const vidRes = await fetch(directMp4);
-          if (vidRes.ok) {
-            fs.writeFileSync(rawDownloadPath, Buffer.from(await vidRes.arrayBuffer()));
-            return true;
-          }
-        }
-      }
     } catch {}
   }
 
@@ -750,7 +751,6 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     let attempt = 0;
 
     while (attempt < 6) {
-      // قص الفيديو وملء المربع 1:1 بالكامل دون أي فراغ جانبي ضيق
       const filterSteps = [
         `crop=iw*${cw}:ih*${ch}:iw*${cx}:ih*${cy}`,
         `setpts=${(1 / spd).toFixed(4)}*PTS`,
