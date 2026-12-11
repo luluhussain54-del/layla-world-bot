@@ -257,7 +257,7 @@
       margin-bottom: 8px;
     }
 
-    /* تحسين خانة اختيار الملف */
+    /* خانة اختيار الملف المطورة */
     .file-drop-zone {
       position: relative;
       display: flex;
@@ -337,7 +337,7 @@
       box-shadow: 0 4px 12px rgba(147, 51, 234, 0.35);
     }
 
-    /* تحسين خانة الرابط وزر جلب / رقم الواتساب وزر توليد كود */
+    /* كبسولة الرابط وزر جلب + المحمل السريع */
     .unified-input-group {
       display: flex;
       align-items: center;
@@ -345,7 +345,7 @@
       border: 1.5px solid var(--border-subtle);
       border-radius: 18px;
       padding: 5px;
-      gap: 6px;
+      gap: 5px;
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
@@ -363,22 +363,22 @@
       color: var(--text-main);
       font-size: 14px;
       font-weight: 600;
-      padding: 10px 10px;
+      padding: 10px 8px;
       direction: ltr;
       text-align: left;
     }
 
     .unified-input-group input::placeholder {
       color: var(--text-muted);
-      font-size: 12.5px;
+      font-size: 12px;
       direction: rtl;
       text-align: right;
     }
 
     .mini-icon-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 12px;
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
       border: none;
       background: rgba(255, 255, 255, 0.07);
       color: var(--text-muted);
@@ -401,8 +401,8 @@
       color: #fff;
       border: none;
       border-radius: 14px;
-      padding: 11px 18px;
-      font-size: 13.5px;
+      padding: 10px 15px;
+      font-size: 13px;
       font-weight: 800;
       cursor: pointer;
       white-space: nowrap;
@@ -418,6 +418,45 @@
     .group-action-btn:disabled {
       opacity: 0.65;
       cursor: wait;
+    }
+
+    /* شريط المحمل السريع الذكي */
+    .quick-downloader-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 10px 14px;
+      background: rgba(168, 85, 247, 0.1);
+      border: 1px solid rgba(192, 132, 252, 0.25);
+      border-radius: 16px;
+    }
+
+    .quick-dl-text {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .quick-dl-btn {
+      background: rgba(192, 132, 252, 0.2);
+      border: 1px solid rgba(192, 132, 252, 0.45);
+      color: #e9d5ff;
+      padding: 8px 13px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+
+    .quick-dl-btn:hover {
+      background: var(--primary);
+      color: #fff;
     }
 
     /* شبكة الحقول السفلية */
@@ -537,7 +576,7 @@
       transform: scale(0.98);
     }
 
-    /* تحسين بطاقة حالة الاتصال في تبويب الربط */
+    /* بطاقة حالة الاتصال في تبويب الربط */
     .status-panel {
       background: var(--bg-input);
       border: 1px solid var(--border-subtle);
@@ -672,7 +711,7 @@
     .tab-section { display: none; }
     .tab-section.active { display: block; }
 
-    /* نافذة التنبيه الأنيقة */
+    /* نافذة التنبيه الذكية */
     .toast-modal {
       position: fixed;
       inset: 0;
@@ -698,18 +737,36 @@
 
     .toast-box p {
       margin: 0 0 18px;
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 700;
       line-height: 1.6;
     }
 
-    .toast-close {
-      background: var(--primary-gradient);
+    .toast-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .toast-fast-btn {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
       color: #fff;
       border: none;
       border-radius: 14px;
-      padding: 10px 28px;
+      padding: 12px 18px;
       font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35);
+    }
+
+    .toast-close {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 10px 24px;
+      font-size: 13.5px;
       font-weight: 800;
       cursor: pointer;
     }
@@ -794,12 +851,18 @@
           <span class="file-action-pill">تصفح</span>
         </label>
 
-        <!-- خانة الرابط الموحدة مع زر لصق ومسح وجلب -->
+        <!-- خانة الرابط الموحدة -->
         <div class="unified-input-group">
           <input type="url" id="socialUrlInput" placeholder="الصقي رابط ريل إنستغرام أو تيك توك..." />
           <button type="button" class="mini-icon-btn" title="لصق من الحافظة" onclick="pasteFromClipboard()">📋</button>
           <button type="button" class="mini-icon-btn" title="مسح الرابط" onclick="clearUrlInput()">✕</button>
           <button type="button" class="group-action-btn" id="fetchUrlBtn" onclick="fetchSocialVideo()">جلب</button>
+        </div>
+
+        <!-- الزر الذكي للتحميل السريع -->
+        <div class="quick-downloader-bar">
+          <span class="quick-dl-text">لروابط إنستغرام المحمية: ينسخ الرابط ويفتح المحمّل السريع فوراً</span>
+          <button type="button" class="quick-dl-btn" onclick="openFastDownloader()">⚡ محمّل سريع</button>
         </div>
 
         <!-- معاينة الفيديو والقص -->
@@ -920,11 +983,14 @@
     </section>
   </main>
 
-  <!-- نافذة التنبيه -->
+  <!-- نافذة التنبيه الذكية -->
   <div class="toast-modal" id="toastModal" onclick="closeToast()">
     <div class="toast-box" onclick="event.stopPropagation()">
       <p id="toastMessage"></p>
-      <button class="toast-close" onclick="closeToast()">حسناً</button>
+      <div class="toast-actions">
+        <button class="toast-fast-btn" id="toastFastBtn" style="display:none;" onclick="openFastDownloader(); closeToast();">⚡ فتح المحمّل السريع (الرابط منسوخ)</button>
+        <button class="toast-close" onclick="closeToast()">حسناً</button>
+      </div>
     </div>
   </div>
 
@@ -933,8 +999,9 @@
     let currentTempFile = null;
     let currentAudio = null;
 
-    function showToast(msg) {
+    function showToast(msg, showFastDl = false) {
       document.getElementById('toastMessage').innerText = msg;
+      document.getElementById('toastFastBtn').style.display = showFastDl ? 'block' : 'none';
       document.getElementById('toastModal').style.display = 'flex';
     }
 
@@ -1019,7 +1086,21 @@
       document.getElementById('socialUrlInput').value = '';
     }
 
-    // جلب الفيديو: يحاول من السيرفر أولاً، وإذا حظره إنستغرام يجلبه من متصفحكِ مباشرة ويرفعه
+    // الزر الذكي: ينسخ الرابط تلقائياً ويفتح المحمّل السريع المناسب للمنصة
+    async function openFastDownloader() {
+      const rawUrl = document.getElementById('socialUrlInput').value.trim();
+      if (rawUrl && navigator.clipboard) {
+        try { await navigator.clipboard.writeText(rawUrl); } catch {}
+      }
+      let targetDownloader = 'https://fastdl.app/en';
+      if (rawUrl.includes('tiktok.com')) {
+        targetDownloader = 'https://snaptik.app/en';
+      } else if (rawUrl.includes('youtube.com') || rawUrl.includes('youtu.be')) {
+        targetDownloader = 'https://ssyoutube.com/';
+      }
+      window.open(targetDownloader, '_blank');
+    }
+
     async function fetchSocialVideo() {
       const url = document.getElementById('socialUrlInput').value.trim();
       if (!url) return showToast('يرجى لصق رابط الفيديو أولاً');
@@ -1027,7 +1108,7 @@
 
       const btn = document.getElementById('fetchUrlBtn');
       btn.disabled = true;
-      btn.innerText = 'جاري الجلب...';
+      btn.innerText = 'جاري...';
 
       try {
         const res = await fetch('/api/fetch-url', {
@@ -1050,45 +1131,19 @@
           return;
         }
 
-        // محاولة بديلة من متصفح الآيفون مباشرة لتجاوز حظر IP السيرفر
-        const clientFetched = await fetchFromBrowserDirect(url);
-        if (!clientFetched) {
-          throw new Error(data.error || 'تعذر جلب الرابط تلقائياً؛ احفظي المقطع وارفعيه من الأعلى.');
+        // نسخ الرابط تلقائياً للحافظة وعرض زر المحمّل السريع
+        if (navigator.clipboard) {
+          try { await navigator.clipboard.writeText(url); } catch {}
         }
+        showToast('إنستغرام يقيّد الجلب المباشر من السيرفر؛ تم نسخ رابطكِ تلقائياً، اضغطي الزر الأخضر بالأسفل لتحميله في ثوانٍ ثم ارفعيه من الأعلى:', true);
       } catch (err) {
-        showToast(err.message);
+        if (navigator.clipboard) {
+          try { await navigator.clipboard.writeText(url); } catch {}
+        }
+        showToast('تعذر الجلب التلقائي؛ تم نسخ رابطكِ، اضغطي الزر الأخضر بالأسفل لتحميله فوراً:', true);
       } finally {
         btn.disabled = false;
         btn.innerText = 'جلب';
-      }
-    }
-
-    async function fetchFromBrowserDirect(rawUrl) {
-      try {
-        const cRes = await fetch('https://api.cobalt.tools/', {
-          method: 'POST',
-          headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: rawUrl, videoQuality: '720' })
-        });
-        if (!cRes.ok) return false;
-        const cData = await cRes.json();
-        const mediaUrl = cData?.url || cData?.picker?.[0]?.url;
-        if (!mediaUrl) return false;
-
-        const blobRes = await fetch(mediaUrl);
-        if (!blobRes.ok) return false;
-        const blob = await blobRes.blob();
-        const file = new File([blob], 'social_reel.mp4', { type: 'video/mp4' });
-
-        const dt = new DataTransfer();
-        dt.items.add(file);
-        const fileInput = document.getElementById('videoFileInput');
-        fileInput.files = dt.files;
-        handleFileSelect(fileInput);
-        showToast('✅ تم جلب الفيديو عبر متصفحكِ بنجاح!');
-        return true;
-      } catch {
-        return false;
       }
     }
 
