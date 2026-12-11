@@ -85,20 +85,31 @@ async function resolveChannelJid(sockInstance) {
   return null;
 }
 
-// تنظيف روابط إنستغرام وتيك توك من معاملات التتبع
-function cleanSocialUrl(rawUrl) {
+// فك الروابط المختصرة (/share/reel/) وتنظيف معاملات التتبع
+async function resolveAndCleanUrl(rawUrl) {
+  let target = rawUrl.trim();
   try {
-    const u = new URL(rawUrl.trim());
+    if (target.includes('/share/') || target.includes('vm.tiktok.com') || target.includes('vt.tiktok.com')) {
+      const headRes = await fetch(target, {
+        method: 'GET',
+        redirect: 'follow',
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
+        }
+      });
+      if (headRes.url) target = headRes.url;
+    }
+    const u = new URL(target);
     if (u.hostname.includes('instagram.com')) {
       return `${u.origin}${u.pathname}`;
     }
-    return rawUrl.trim();
+    return target;
   } catch {
-    return rawUrl.trim();
+    return target;
   }
 }
 
-// جلب رابط الفيديو المباشر عبر عدة واجهات بديلة لتجاوز حظر السيرفرات
+// جلب رابط الفيديو المباشر للحسابات العامة عبر عدة واجهات بديلة
 async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
   // 1. روابط تيك توك عبر واجهة TikWM المباشرة
   if (cleanedUrl.includes('tiktok.com')) {
@@ -119,12 +130,13 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
   }
 
   // 2. واجهات Cobalt المفتوحة
-  const cobaltEndpoints = [
+  const cobaltInstances = [
     'https://api.cobalt.tools/',
-    'https://co.wuk.sh/api/json'
+    'https://cobalt-api.kwiatekmiki.com/',
+    'https://cobalt.api.timelessnesses.me/'
   ];
 
-  for (const apiUrl of cobaltEndpoints) {
+  for (const apiUrl of cobaltInstances) {
     try {
       const response = await fetch(apiUrl, {
         method: 'POST',
@@ -135,7 +147,8 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
         },
         body: JSON.stringify({
           url: cleanedUrl,
-          videoQuality: '720'
+          videoQuality: '720',
+          filenameStyle: 'basic'
         })
       });
 
@@ -151,14 +164,40 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
     } catch {}
   }
 
-  // 3. جلب فيديو إنستغرام المباشر عبر صفحة التضمين (Embed)
+  // 3. استخراج رابط إنستغرام المباشر عبر GraphQL العام للريلز
   if (cleanedUrl.includes('instagram.com')) {
+    try {
+      const shortcodeMatch = cleanedUrl.match(/\/(reel|reels|p|tv)\/([A-Za-z0-9_-]+)/);
+      if (shortcodeMatch && shortcodeMatch[2]) {
+        const shortcode = shortcodeMatch[2];
+        const gqlUrl = `https://www.instagram.com/graphql/query/?query_hash=b3055c01b4b222b8a47dc12b090e4e64&variables=${encodeURIComponent(JSON.stringify({ shortcode }))}`;
+        const gqlRes = await fetch(gqlUrl, {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+            'X-IG-App-ID': '936619743392459',
+            'Accept': '*/*'
+          }
+        });
+        if (gqlRes.ok) {
+          const gqlData = await gqlRes.json();
+          const videoUrl = gqlData?.data?.shortcode_media?.video_url;
+          if (videoUrl) {
+            const vidRes = await fetch(videoUrl);
+            if (vidRes.ok) {
+              fs.writeFileSync(rawDownloadPath, Buffer.from(await vidRes.arrayBuffer()));
+              return true;
+            }
+          }
+        }
+      }
+    } catch {}
+
+    // 4. محاولة صفحة التضمين (Embed) لإنستغرام
     try {
       const embedUrl = cleanedUrl.replace(/\/$/, '') + '/embed/captioned/';
       const htmlRes = await fetch(embedUrl, {
         headers: {
-          'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
-          'Accept-Language': 'en-US,en;q=0.9'
+          'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
         }
       });
       if (htmlRes.ok) {
@@ -181,7 +220,7 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
 
 // تنزيل الفيديو من الروابط بصيغة MP4 متوافقة 100% مع الآيفون والمتصفح
 async function downloadCompatibleSocialVideo(url, outPath) {
-  const cleanedUrl = cleanSocialUrl(url);
+  const cleanedUrl = await resolveAndCleanUrl(url);
   const rawDownload = outPath + '.raw.mp4';
   let downloaded = false;
 
