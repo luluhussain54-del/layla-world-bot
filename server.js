@@ -23,7 +23,6 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const DEFAULT_TARGET_PHONE = '97339822029';
 const CHANNEL_URL = 'https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C';
-const CHANNEL_INVITE_CODE = '0029VbEePbSHbFVCxcFCn00C';
 
 const DATA_DIR = process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, 'data');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
@@ -51,7 +50,6 @@ let sock = null;
 let waStatus = 'disconnected';
 let currentQR = null;
 let connectedPhone = null;
-let cachedChannelJid = process.env.CHANNEL_JID || null;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'layla2026';
 
 function readDB() {
@@ -62,18 +60,9 @@ function writeDB(data) {
   fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2));
 }
 
-async function resolveChannelJid(sockInstance) {
-  if (cachedChannelJid) return cachedChannelJid;
-  try {
-    const meta = await sockInstance.newsletterMetadata('invite', CHANNEL_INVITE_CODE);
-    if (meta?.id) {
-      cachedChannelJid = meta.id;
-      return cachedChannelJid;
-    }
-  } catch (err) {
-    console.error('Channel JID lookup error:', err.message);
-  }
-  return null;
+function getPersonalTargetJid() {
+  const targetPhone = (process.env.TARGET_PHONE || DEFAULT_TARGET_PHONE).replace(/[^0-9]/g, '');
+  return `${targetPhone}@s.whatsapp.net`;
 }
 
 async function resolveAndCleanUrl(rawUrl) {
@@ -102,7 +91,6 @@ async function resolveAndCleanUrl(rawUrl) {
 async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
   const desktopUA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
-  // 1. تيك توك عبر TikWM
   if (cleanedUrl.includes('tiktok.com')) {
     try {
       const tikRes = await fetch(`https://www.tikwm.com/api/?url=${encodeURIComponent(cleanedUrl)}`, {
@@ -122,12 +110,54 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
     } catch {}
   }
 
-  // 2. إنستغرام: واجهة Embed + مرايا التحميل المباشر بدون كوكيز
   if (cleanedUrl.includes('instagram.com')) {
     const shortcodeMatch = cleanedUrl.match(/\/(reel|reels|p|tv)\/([A-Za-z0-9_-]+)/);
     const shortcode = shortcodeMatch ? shortcodeMatch[2] : null;
 
     if (shortcode) {
+      const igMirrors = [
+        `https://kkinstagram.com/reel/${shortcode}/`,
+        `https://eeinstagram.com/reel/${shortcode}/`,
+        `https://vxinstagram.com/reel/${shortcode}/`,
+        `https://d.ddinstagram.com/reel/${shortcode}/`
+      ];
+
+      for (const mirrorUrl of igMirrors) {
+        try {
+          const mRes = await fetch(mirrorUrl, {
+            headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)' },
+            redirect: 'follow'
+          });
+          if (!mRes.ok) continue;
+          const contentType = mRes.headers.get('content-type') || '';
+          if (contentType.includes('video')) {
+            const buf = Buffer.from(await mRes.arrayBuffer());
+            if (buf.length > 10000) {
+              fs.writeFileSync(rawDownloadPath, buf);
+              return true;
+            }
+          } else {
+            const html = await mRes.text();
+            const ogVid =
+              html.match(/<meta[^>]+property=["']og:video["'][^>]+content=["']([^"']+)["']/i) ||
+              html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:video["']/i) ||
+              html.match(/<source[^>]+src=["']([^"']+\.mp4[^"']*)["']/i);
+            if (ogVid && ogVid[1]) {
+              const vRes = await fetch(ogVid[1].replace(/&amp;/g, '&'), {
+                headers: { 'User-Agent': desktopUA }
+              });
+              if (vRes.ok) {
+                const buf = Buffer.from(await vRes.arrayBuffer());
+                if (buf.length > 10000) {
+                  fs.writeFileSync(rawDownloadPath, buf);
+                  return true;
+                }
+              }
+            }
+          }
+        } catch {}
+      }
+
       try {
         const embedRes = await fetch(`https://www.instagram.com/p/${shortcode}/embed/captioned/`, {
           headers: {
@@ -162,30 +192,9 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
           }
         }
       } catch {}
-
-      const igMirrors = [
-        `https://d.ddinstagram.com/reel/${shortcode}/`,
-        `https://g.ddinstagram.com/reel/${shortcode}/`
-      ];
-      for (const mirrorUrl of igMirrors) {
-        try {
-          const mRes = await fetch(mirrorUrl, {
-            headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)' },
-            redirect: 'follow'
-          });
-          if (mRes.ok && (mRes.headers.get('content-type') || '').includes('video')) {
-            const buf = Buffer.from(await mRes.arrayBuffer());
-            if (buf.length > 10000) {
-              fs.writeFileSync(rawDownloadPath, buf);
-              return true;
-            }
-          }
-        } catch {}
-      }
     }
   }
 
-  // 3. بوابات Cobalt المحدّثة
   const cobaltEndpoints = [
     'https://api.cobalt.tools/',
     'https://cobalt-api.kwiatekmiki.com/',
@@ -321,18 +330,15 @@ async function addStickerExif(webpPath, packName = 'LAYLA WORLD', author = '@Lay
 }
 
 async function sendNativeAudioSticker(sockInstance, targetJid, webpPath, oggPath, durationSec = 5) {
-  const isNewsletter = targetJid.endsWith('@newsletter');
-  const cleanTarget = isNewsletter ? targetJid : jidNormalizedUser(targetJid);
+  const cleanTarget = jidNormalizedUser(targetJid);
   const myCleanJid = jidNormalizedUser(sockInstance.user.id);
   let verifiedJid = cleanTarget;
-  if (!isNewsletter) {
-    try {
-      if (!cleanTarget.endsWith('@lid')) {
-        const [result] = await sockInstance.onWhatsApp(cleanTarget.split('@')[0]);
-        if (result?.exists && result?.jid) verifiedJid = result.jid;
-      }
-    } catch {}
-  }
+  try {
+    if (!cleanTarget.endsWith('@lid')) {
+      const [result] = await sockInstance.onWhatsApp(cleanTarget.split('@')[0]);
+      if (result?.exists && result?.jid) verifiedJid = result.jid;
+    }
+  } catch {}
 
   const [stickerMedia, audioMedia] = await Promise.all([
     prepareWAMessageMedia({ sticker: { url: webpPath }, isAnimated: true }, { upload: sockInstance.waUploadToServer }),
@@ -446,7 +452,6 @@ async function connectToWhatsApp() {
         waStatus = 'connected';
         currentQR = null;
         connectedPhone = sock.user?.id?.split(':')[0] || null;
-        resolveChannelJid(sock).catch(() => {});
       }
     });
   } catch (err) {
@@ -490,7 +495,6 @@ app.post('/api/wa-reset', async (req, res) => {
   waStatus = 'disconnected';
   currentQR = null;
   connectedPhone = null;
-  cachedChannelJid = null;
   connectToWhatsApp();
   res.json({ success: true });
 });
@@ -563,13 +567,7 @@ app.post('/api/resend/:id', async (req, res) => {
   const oPath = path.join(AUDIO_DIR, `${item.id}.ogg`);
   if (!fs.existsSync(sPath) || !fs.existsSync(oPath)) return res.status(404).json({ error: 'ملفات الستيكر غير موجودة' });
   try {
-    const channelJid = await resolveChannelJid(sock);
-    if (channelJid) {
-      await sendNativeAudioSticker(sock, channelJid, sPath, oPath, item.duration || 5);
-      return res.json({ success: true, target: 'channel' });
-    }
-    const targetPhone = (process.env.TARGET_PHONE || DEFAULT_TARGET_PHONE).replace(/[^0-9]/g, '');
-    await sendNativeAudioSticker(sock, `${targetPhone}@s.whatsapp.net`, sPath, oPath, item.duration || 5);
+    await sendNativeAudioSticker(sock, getPersonalTargetJid(), sPath, oPath, item.duration || 5);
     res.json({ success: true, target: 'phone' });
   } catch (err) {
     res.status(500).json({ error: 'فشل الإرسال: ' + err.message });
@@ -705,24 +703,14 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     let channelNote = '';
     if (publishToChannel === 'true') {
       if (sock && waStatus === 'connected' && sock.user?.id) {
-        const channelJid = await resolveChannelJid(sock);
-        const targetPhone = (process.env.TARGET_PHONE || DEFAULT_TARGET_PHONE).replace(/[^0-9]/g, '');
-        const fallbackJid = `${targetPhone}@s.whatsapp.net`;
         try {
-          if (channelJid) {
-            await sendNativeAudioSticker(sock, channelJid, stickerPath, oggPath, item.duration);
-            channelNote = `\n✅ تم نشر الستيكر الصوتي (${item.duration}ث) مباشرة في القناة!`;
-          } else throw new Error('لم يتم العثور على معرف القناة');
-        } catch (channelErr) {
-          try {
-            await sendNativeAudioSticker(sock, fallbackJid, stickerPath, oggPath, item.duration);
-            channelNote = `\n⚠️ تعذر النشر المباشر بالقناة (${channelErr.message}) — تم إرساله لرقمكِ الخاص!`;
-          } catch (sendErr) {
-            channelNote = `\n${sendErr.message}`;
-          }
+          await sendNativeAudioSticker(sock, getPersonalTargetJid(), stickerPath, oggPath, item.duration);
+          channelNote = `\n✅ تم إرسال الستيكر الصوتي (${item.duration}ث) إلى واتسابكِ فوراً!`;
+        } catch (sendErr) {
+          channelNote = `\n⚠️ تعذر الإرسال للواتساب: ${sendErr.message}`;
         }
       } else {
-        channelNote = '\n(تم الحفظ في المعرض — اربطي الواتساب أولاً للنشر التلقائي)';
+        channelNote = '\n(تم الحفظ في المعرض — اربطي الواتساب أولاً للإرسال التلقائي)';
       }
     }
 
