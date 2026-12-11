@@ -45,25 +45,17 @@ app.use('/stickers', express.static(STICKERS_DIR));
 app.use('/audio', express.static(AUDIO_DIR));
 app.use('/temp', express.static(UPLOADS_DIR));
 
-const upload = multer({
-  dest: UPLOADS_DIR,
-  limits: { fileSize: 100 * 1024 * 1024 }
-});
+const upload = multer({ dest: UPLOADS_DIR, limits: { fileSize: 100 * 1024 * 1024 } });
 
 let sock = null;
 let waStatus = 'disconnected';
 let currentQR = null;
 let connectedPhone = null;
 let cachedChannelJid = process.env.CHANNEL_JID || null;
-
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'layla2026';
 
 function readDB() {
-  try {
-    return JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
-  } catch {
-    return [];
-  }
+  try { return JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); } catch { return []; }
 }
 
 function writeDB(data) {
@@ -76,7 +68,6 @@ async function resolveChannelJid(sockInstance) {
     const meta = await sockInstance.newsletterMetadata('invite', CHANNEL_INVITE_CODE);
     if (meta?.id) {
       cachedChannelJid = meta.id;
-      console.log('Resolved Channel JID:', cachedChannelJid);
       return cachedChannelJid;
     }
   } catch (err) {
@@ -85,7 +76,6 @@ async function resolveChannelJid(sockInstance) {
   return null;
 }
 
-// تنظيف الرابط واستخراج رمز الريل وحذف المعاملات الزائدة
 async function resolveAndCleanUrl(rawUrl) {
   let target = rawUrl.trim();
   try {
@@ -93,18 +83,14 @@ async function resolveAndCleanUrl(rawUrl) {
       const headRes = await fetch(target, {
         method: 'GET',
         redirect: 'follow',
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1'
-        }
+        headers: { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15' }
       });
       if (headRes.url) target = headRes.url;
     }
     const u = new URL(target);
     if (u.hostname.includes('instagram.com')) {
       const match = u.pathname.match(/\/(reel|reels|p|tv)\/([A-Za-z0-9_-]+)/);
-      if (match && match[2]) {
-        return `https://www.instagram.com/reel/${match[2]}/`;
-      }
+      if (match && match[2]) return `https://www.instagram.com/reel/${match[2]}/`;
       return `${u.origin}${u.pathname}`;
     }
     return target;
@@ -113,12 +99,10 @@ async function resolveAndCleanUrl(rawUrl) {
   }
 }
 
-// جلب رابط الفيديو المباشر عبر بوابات متعددة (يوتيوب، تيك توك، إنستغرام)
 async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
   const mobileUA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1';
   const botUA = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';
 
-  // 1. روابط تيك توك
   if (cleanedUrl.includes('tiktok.com')) {
     try {
       const tikRes = await fetch(`https://www.tikwm.com/api/?url=${encodeURIComponent(cleanedUrl)}`);
@@ -136,25 +120,21 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
     } catch {}
   }
 
-  // 2. روابط إنستغرام
   if (cleanedUrl.includes('instagram.com')) {
     const shortcodeMatch = cleanedUrl.match(/\/(reel|reels|p|tv)\/([A-Za-z0-9_-]+)/);
     const shortcode = shortcodeMatch ? shortcodeMatch[2] : null;
-
     if (shortcode) {
       const targetPages = [
         `https://www.instagram.com/reel/${shortcode}/`,
         `https://www.instagram.com/p/${shortcode}/embed/captioned/`,
         `https://ddinstagram.com/reel/${shortcode}/`
       ];
-
       for (const pageUrl of targetPages) {
         try {
           const res = await fetch(pageUrl, {
             headers: {
               'User-Agent': pageUrl.includes('ddinstagram') ? 'TelegramBot (like TwitterBot)' : botUA,
-              'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-              'Accept-Language': 'en-US,en;q=0.9'
+              'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
             },
             redirect: 'follow'
           });
@@ -165,12 +145,8 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
             html.match(/<meta[^>]+content="([^"]+)"[^>]+property="og:video"/i) ||
             html.match(/"video_url":"([^"]+)"/) ||
             html.match(/src="(https:\/\/[^"]+\.mp4[^"]*)"/);
-
           if (ogMatch && ogMatch[1]) {
-            const directMp4 = ogMatch[1]
-              .replace(/&amp;/g, '&')
-              .replace(/\\u0026/g, '&')
-              .replace(/\\\//g, '/');
+            const directMp4 = ogMatch[1].replace(/&amp;/g, '&').replace(/\\u0026/g, '&').replace(/\\\//g, '/');
             const vidRes = await fetch(directMp4, { headers: { 'User-Agent': mobileUA } });
             if (vidRes.ok && (vidRes.headers.get('content-type') || '').includes('video')) {
               fs.writeFileSync(rawDownloadPath, Buffer.from(await vidRes.arrayBuffer()));
@@ -179,41 +155,9 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
           }
         } catch {}
       }
-
-      try {
-        const variables = JSON.stringify({
-          shortcode,
-          fetch_tagged_user_count: null,
-          hoisted_comment_id: null,
-          hoisted_reply_id: null
-        });
-        const gqlRes = await fetch('https://www.instagram.com/graphql/query', {
-          method: 'POST',
-          headers: {
-            'User-Agent': mobileUA,
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'X-IG-App-ID': '936619743392459',
-            'X-FB-Friendly-Name': 'PolarisPostActionLoadPostQueryQuery'
-          },
-          body: new URLSearchParams({ doc_id: '8845758582119845', variables }).toString()
-        });
-        if (gqlRes.ok) {
-          const gqlJson = await gqlRes.json();
-          const media = gqlJson?.data?.xdt_shortcode_media;
-          const videoUrl = media?.video_url || media?.video_versions?.[0]?.url;
-          if (videoUrl) {
-            const vidRes = await fetch(videoUrl, { headers: { 'User-Agent': mobileUA } });
-            if (vidRes.ok) {
-              fs.writeFileSync(rawDownloadPath, Buffer.from(await vidRes.arrayBuffer()));
-              return true;
-            }
-          }
-        }
-      } catch {}
     }
   }
 
-  // 3. واجهات Cobalt العامة (تعمل مع يوتيوب وإنستغرام وتيك توك)
   const cobaltNodes = [
     'https://api.cobalt.tools/',
     'https://cobalt-api.kwiatekmiki.com/',
@@ -223,11 +167,7 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
     try {
       const cRes = await fetch(nodeUrl, {
         method: 'POST',
-        headers: {
-          'Accept': 'application/json',
-          'Content-Type': 'application/json',
-          'User-Agent': mobileUA
-        },
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'User-Agent': mobileUA },
         body: JSON.stringify({ url: cleanedUrl, videoQuality: '480' })
       });
       if (!cRes.ok) continue;
@@ -242,20 +182,14 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
       }
     } catch {}
   }
-
   return false;
 }
 
-// تنزيل الفيديو من الروابط بصيغة MP4 متوافقة 100% مع الآيفون والمتصفح
 async function downloadCompatibleSocialVideo(url, outPath) {
   const cleanedUrl = await resolveAndCleanUrl(url);
   const rawDownload = outPath + '.raw.mp4';
-  let downloaded = false;
+  let downloaded = await fetchViaFallbackApi(cleanedUrl, rawDownload);
 
-  // أولاً: المحاولة عبر البوابات السريعة
-  downloaded = await fetchViaFallbackApi(cleanedUrl, rawDownload);
-
-  // ثانياً: المحاولة عبر yt-dlp المحدّث
   if (!downloaded) {
     try {
       const ytArgs = [
@@ -266,13 +200,11 @@ async function downloadCompatibleSocialVideo(url, outPath) {
         '--merge-output-format', 'mp4',
         '-o', rawDownload
       ];
-
       if (process.env.SOCIAL_COOKIES) {
         const cookiePath = path.join(DATA_DIR, 'cookies.txt');
         fs.writeFileSync(cookiePath, process.env.SOCIAL_COOKIES, 'utf8');
         ytArgs.push('--cookies', cookiePath);
       }
-
       ytArgs.push(cleanedUrl);
       await execFileAsync('yt-dlp', ytArgs);
       downloaded = fs.existsSync(rawDownload);
@@ -288,19 +220,13 @@ async function downloadCompatibleSocialVideo(url, outPath) {
     '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart',
     outPath
   ]);
-
   if (fs.existsSync(rawDownload)) fs.unlinkSync(rawDownload);
 }
 
-// فحص وجود مسار صوتي في الفيديو
 async function videoHasAudio(filePath) {
   try {
     const { stdout } = await execFileAsync('ffprobe', [
-      '-v', 'error',
-      '-select_streams', 'a',
-      '-show_entries', 'stream=codec_type',
-      '-of', 'csv=p=0',
-      filePath
+      '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', filePath
     ]);
     return stdout.trim().length > 0;
   } catch {
@@ -319,7 +245,6 @@ function computeSidecar(encryptedFileBuffer, mediaKeyBuffer, mediaTypeLabel) {
   }
   const iv = okm.subarray(0, 16);
   const macKey = okm.subarray(48, 80);
-
   const chunks = [];
   const chunkSize = 64 * 1024;
   for (let offset = 0; offset < encryptedFileBuffer.length; offset += chunkSize) {
@@ -358,28 +283,19 @@ async function sendNativeAudioSticker(sockInstance, targetJid, webpPath, oggPath
   const isNewsletter = targetJid.endsWith('@newsletter');
   const cleanTarget = isNewsletter ? targetJid : jidNormalizedUser(targetJid);
   const myCleanJid = jidNormalizedUser(sockInstance.user.id);
-
   let verifiedJid = cleanTarget;
   if (!isNewsletter) {
     try {
       if (!cleanTarget.endsWith('@lid')) {
         const [result] = await sockInstance.onWhatsApp(cleanTarget.split('@')[0]);
-        if (result?.exists && result?.jid) {
-          verifiedJid = result.jid;
-        }
+        if (result?.exists && result?.jid) verifiedJid = result.jid;
       }
     } catch {}
   }
 
   const [stickerMedia, audioMedia] = await Promise.all([
-    prepareWAMessageMedia(
-      { sticker: { url: webpPath }, isAnimated: true },
-      { upload: sockInstance.waUploadToServer }
-    ),
-    prepareWAMessageMedia(
-      { audio: { url: oggPath }, mimetype: 'audio/ogg; codecs=opus', ptt: false },
-      { upload: sockInstance.waUploadToServer }
-    )
+    prepareWAMessageMedia({ sticker: { url: webpPath }, isAnimated: true }, { upload: sockInstance.waUploadToServer }),
+    prepareWAMessageMedia({ audio: { url: oggPath }, mimetype: 'audio/ogg; codecs=opus', ptt: false }, { upload: sockInstance.waUploadToServer })
   ]);
 
   const stickerMsg = stickerMedia.stickerMessage;
@@ -408,54 +324,28 @@ async function sendNativeAudioSticker(sockInstance, targetJid, webpPath, oggPath
     fileEncSha256: audioMsg.fileEncSha256,
     directPath: audioMsg.directPath,
     mediaKeyTimestamp: stickerMsg.mediaKeyTimestamp || nowSec,
-    contextInfo: {
-      mediaDomainInfo: {
-        mediaKeyDomain: 'MEDIA_KEY_DOMAIN_E2EE',
-        e2EeMediaKey: audioMsg.mediaKey
-      }
-    }
+    contextInfo: { mediaDomainInfo: { mediaKeyDomain: 'MEDIA_KEY_DOMAIN_E2EE', e2EeMediaKey: audioMsg.mediaKey } }
   };
-
-  if (sidecarBuf && sidecarBuf.length > 0) {
-    cleanAudioMsg.streamingSidecar = sidecarBuf;
-  }
+  if (sidecarBuf && sidecarBuf.length > 0) cleanAudioMsg.streamingSidecar = sidecarBuf;
 
   stickerMsg.isAnimated = true;
   stickerMsg.stickerSentTs = Date.now().toString();
   stickerMsg.audioMessage = cleanAudioMsg;
 
-  const nativePayload = {
-    audioStickerMessage: {
-      message: {
-        stickerMessage: stickerMsg
-      }
-    }
-  };
-
   const waMessage = generateWAMessageFromContent(
     verifiedJid,
-    nativePayload,
+    { audioStickerMessage: { message: { stickerMessage: stickerMsg } } },
     { userJid: myCleanJid }
   );
-
-  await sockInstance.relayMessage(verifiedJid, waMessage.message, {
-    messageId: waMessage.key.id
-  });
-
+  await sockInstance.relayMessage(verifiedJid, waMessage.message, { messageId: waMessage.key.id });
   return waMessage;
 }
 
 async function connectToWhatsApp() {
   try {
-    if (sock) {
-      try {
-        sock.ev.removeAllListeners();
-      } catch {}
-    }
-
+    if (sock) { try { sock.ev.removeAllListeners(); } catch {} }
     const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
     const { version } = await fetchLatestBaileysVersion();
-
     sock = makeWASocket({
       version,
       logger: pino({ level: 'silent' }),
@@ -464,7 +354,6 @@ async function connectToWhatsApp() {
       browser: Browsers.ubuntu('Chrome'),
       syncFullHistory: false
     });
-
     sock.ev.on('creds.update', saveCreds);
 
     sock.ev.on('messages.upsert', async ({ messages }) => {
@@ -472,15 +361,7 @@ async function connectToWhatsApp() {
         if (!msg.message) continue;
         const rawFrom = msg.key.remoteJid;
         const replyJid = msg.key.remoteJidAlt || rawFrom;
-
-        if (
-          !rawFrom ||
-          rawFrom.endsWith('@g.us') ||
-          rawFrom.endsWith('@newsletter') ||
-          rawFrom === 'status@broadcast'
-        ) {
-          continue;
-        }
+        if (!rawFrom || rawFrom.endsWith('@g.us') || rawFrom.endsWith('@newsletter') || rawFrom === 'status@broadcast') continue;
 
         const innerMsg =
           msg.message.deviceSentMessage?.message ||
@@ -489,23 +370,13 @@ async function connectToWhatsApp() {
           msg.message.viewOnceMessageV2?.message ||
           msg.message.viewOnceMessageV2Extension?.message ||
           msg.message;
-
-        const text = (
-          innerMsg?.conversation ||
-          innerMsg?.extendedTextMessage?.text ||
-          ''
-        ).trim();
-
+        const text = (innerMsg?.conversation || innerMsg?.extendedTextMessage?.text || '').trim();
         if (!text) continue;
 
         if (text === 'اخر' || text === 'آخر' || text.toLowerCase() === 'last') {
           const db = readDB();
           if (!db.length) {
-            await sock.sendMessage(
-              replyJid,
-              { text: 'لا توجد ستيكرات محفوظة في الموقع بعد.' },
-              { quoted: msg }
-            );
+            await sock.sendMessage(replyJid, { text: 'لا توجد ستيكرات محفوظة في الموقع بعد.' }, { quoted: msg });
             continue;
           }
           const targetItem = db[db.length - 1];
@@ -524,23 +395,16 @@ async function connectToWhatsApp() {
 
     sock.ev.on('connection.update', (update) => {
       const { connection, lastDisconnect, qr } = update;
-      if (qr) {
-        currentQR = qr;
-        waStatus = 'qr';
-      }
+      if (qr) { currentQR = qr; waStatus = 'qr'; }
       if (connection === 'close') {
         const statusCode = lastDisconnect?.error?.output?.statusCode;
-        const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
         waStatus = 'disconnected';
         currentQR = null;
-        if (shouldReconnect) {
-          setTimeout(() => connectToWhatsApp(), 4000);
-        }
+        if (statusCode !== DisconnectReason.loggedOut) setTimeout(() => connectToWhatsApp(), 4000);
       } else if (connection === 'open') {
         waStatus = 'connected';
         currentQR = null;
         connectedPhone = sock.user?.id?.split(':')[0] || null;
-        console.log('WhatsApp Connected:', connectedPhone);
         resolveChannelJid(sock).catch(() => {});
       }
     });
@@ -553,20 +417,12 @@ async function connectToWhatsApp() {
 connectToWhatsApp();
 
 app.post('/api/verify-admin', (req, res) => {
-  const { password } = req.body;
-  if (password === ADMIN_PASSWORD) {
-    return res.json({ success: true });
-  }
+  if (req.body.password === ADMIN_PASSWORD) return res.json({ success: true });
   return res.status(401).json({ error: 'كلمة مرور الإدارة غير صحيحة' });
 });
 
-app.get('/api/wa-info', async (req, res) => {
-  res.json({
-    status: waStatus,
-    qr: currentQR,
-    phone: connectedPhone,
-    channelUrl: CHANNEL_URL
-  });
+app.get('/api/wa-info', (req, res) => {
+  res.json({ status: waStatus, qr: currentQR, phone: connectedPhone, channelUrl: CHANNEL_URL });
 });
 
 app.post('/api/pair-phone', async (req, res) => {
@@ -574,27 +430,20 @@ app.post('/api/pair-phone', async (req, res) => {
     const { password, phone } = req.body;
     if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
     if (!phone) return res.status(400).json({ error: 'أدخلي رقم الهاتف' });
-
     if (!sock) await connectToWhatsApp();
     await new Promise((r) => setTimeout(r, 2000));
-
     const cleanPhone = phone.replace(/[^0-9]/g, '');
     const rawCode = await sock.requestPairingCode(cleanPhone);
     const formattedCode = rawCode?.match(/.{1,4}/g)?.join('-') || rawCode;
-
     res.json({ success: true, code: formattedCode });
   } catch (err) {
-    console.error('Pair error:', err);
     res.status(500).json({ error: 'تعذر توليد الكود: ' + err.message });
   }
 });
 
 app.post('/api/wa-reset', async (req, res) => {
-  const { password } = req.body;
-  if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
-  try {
-    if (sock) await sock.logout();
-  } catch {}
+  if (req.body.password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
+  try { if (sock) await sock.logout(); } catch {}
   fs.rmSync(AUTH_DIR, { recursive: true, force: true });
   fs.mkdirSync(AUTH_DIR, { recursive: true });
   waStatus = 'disconnected';
@@ -615,7 +464,6 @@ app.post('/api/fetch-url', async (req, res) => {
     await downloadCompatibleSocialVideo(url, outPath);
     res.json({ success: true, tempFileName, previewUrl: `/temp/${tempFileName}` });
   } catch (err) {
-    console.error('Fetch URL Error:', err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -625,37 +473,26 @@ app.post('/api/save-direct-video', async (req, res) => {
     const { videoUrl, password } = req.body;
     if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
     if (!videoUrl) return res.status(400).json({ error: 'الرابط غير صالح' });
-
     const tempFileName = `${Date.now()}_direct.mp4`;
     const rawPath = path.join(UPLOADS_DIR, tempFileName + '.raw.mp4');
     const outPath = path.join(UPLOADS_DIR, tempFileName);
-
     const vidRes = await fetch(videoUrl, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15'
-      }
+      headers: { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15' }
     });
     if (!vidRes.ok) throw new Error('تعذر تنزيل ملف الفيديو');
-
     fs.writeFileSync(rawPath, Buffer.from(await vidRes.arrayBuffer()));
-
     await execFileAsync('ffmpeg', [
-      '-y', '-i', rawPath,
-      '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '26', '-pix_fmt', 'yuv420p',
-      '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart',
-      outPath
+      '-y', '-i', rawPath, '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '26', '-pix_fmt', 'yuv420p',
+      '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', outPath
     ]);
     if (fs.existsSync(rawPath)) fs.unlinkSync(rawPath);
-
     res.json({ success: true, tempFileName, previewUrl: `/temp/${tempFileName}` });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-app.get('/api/stickers', (req, res) => {
-  res.json(readDB().reverse());
-});
+app.get('/api/stickers', (req, res) => res.json(readDB().reverse()));
 
 app.post('/api/like/:id', (req, res) => {
   const db = readDB();
@@ -676,24 +513,14 @@ app.post('/api/view/:id', (req, res) => {
 });
 
 app.post('/api/resend/:id', async (req, res) => {
-  const { password } = req.body;
-  if (password !== ADMIN_PASSWORD) {
-    return res.status(401).json({ error: 'كلمة مرور الإدارة غير صحيحة' });
-  }
+  if (req.body.password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة مرور الإدارة غير صحيحة' });
   const db = readDB();
   const item = db.find((s) => s.id === req.params.id);
   if (!item) return res.status(404).json({ error: 'الستيكر غير موجود' });
-
-  if (!sock || waStatus !== 'connected' || !sock.user?.id) {
-    return res.status(400).json({ error: 'البوت غير متصل بالواتساب حالياً' });
-  }
-
+  if (!sock || waStatus !== 'connected' || !sock.user?.id) return res.status(400).json({ error: 'البوت غير متصل بالواتساب حالياً' });
   const sPath = path.join(STICKERS_DIR, `${item.id}.webp`);
   const oPath = path.join(AUDIO_DIR, `${item.id}.ogg`);
-  if (!fs.existsSync(sPath) || !fs.existsSync(oPath)) {
-    return res.status(404).json({ error: 'ملفات الستيكر غير موجودة على السيرفر' });
-  }
-
+  if (!fs.existsSync(sPath) || !fs.existsSync(oPath)) return res.status(404).json({ error: 'ملفات الستيكر غير موجودة' });
   try {
     const channelJid = await resolveChannelJid(sock);
     if (channelJid) {
@@ -701,8 +528,7 @@ app.post('/api/resend/:id', async (req, res) => {
       return res.json({ success: true, target: 'channel' });
     }
     const targetPhone = (process.env.TARGET_PHONE || DEFAULT_TARGET_PHONE).replace(/[^0-9]/g, '');
-    const receiverJid = `${targetPhone}@s.whatsapp.net`;
-    await sendNativeAudioSticker(sock, receiverJid, sPath, oPath, item.duration || 5);
+    await sendNativeAudioSticker(sock, `${targetPhone}@s.whatsapp.net`, sPath, oPath, item.duration || 5);
     res.json({ success: true, target: 'phone' });
   } catch (err) {
     res.status(500).json({ error: 'فشل الإرسال: ' + err.message });
@@ -710,39 +536,23 @@ app.post('/api/resend/:id', async (req, res) => {
 });
 
 app.post('/api/delete/:id', (req, res) => {
-  const { password } = req.body;
-  if (password !== ADMIN_PASSWORD) {
-    return res.status(401).json({ error: 'كلمة مرور الإدارة غير صحيحة' });
-  }
+  if (req.body.password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة مرور الإدارة غير صحيحة' });
   const db = readDB();
   const index = db.findIndex((s) => s.id === req.params.id);
   if (index === -1) return res.status(404).json({ error: 'الستيكر غير موجود' });
-
   const [removed] = db.splice(index, 1);
   writeDB(db);
-
-  [
-    path.join(STICKERS_DIR, `${removed.id}.webp`),
-    path.join(AUDIO_DIR, `${removed.id}.ogg`),
-    path.join(AUDIO_DIR, `${removed.id}.m4a`)
-  ].forEach((filePath) => {
-    try {
-      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-    } catch {}
-  });
-
+  [path.join(STICKERS_DIR, `${removed.id}.webp`), path.join(AUDIO_DIR, `${removed.id}.ogg`), path.join(AUDIO_DIR, `${removed.id}.m4a`)]
+    .forEach((p) => { try { if (fs.existsSync(p)) fs.unlinkSync(p); } catch {} });
   res.json({ success: true });
 });
 
 app.post('/api/publish', upload.single('video'), async (req, res) => {
   try {
     const {
-      password, title, category, publishToChannel,
-      startTime, endTime, speed,
-      cropX, cropY, cropW, cropH,
-      overlayText, textColor, textX, textY,
-      showWatermark, watermarkText,
-      tempFileName, socialUrl
+      password, title, category, publishToChannel, startTime, endTime, speed,
+      cropX, cropY, cropW, cropH, overlayText, textColor, textX, textY,
+      showWatermark, watermarkText, tempFileName, socialUrl
     } = req.body;
 
     if (password !== ADMIN_PASSWORD) {
@@ -752,17 +562,12 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
 
     const id = Date.now().toString();
     let inputVideoPath = null;
-
-    if (req.file) {
-      inputVideoPath = req.file.path;
-    } else if (tempFileName) {
-      inputVideoPath = path.join(UPLOADS_DIR, path.basename(tempFileName));
-    } else if (socialUrl) {
+    if (req.file) inputVideoPath = req.file.path;
+    else if (tempFileName) inputVideoPath = path.join(UPLOADS_DIR, path.basename(tempFileName));
+    else if (socialUrl) {
       inputVideoPath = path.join(UPLOADS_DIR, `${id}_url.mp4`);
       await downloadCompatibleSocialVideo(socialUrl, inputVideoPath);
-    } else {
-      return res.status(400).json({ error: 'يرجى اختيار فيديو أو إدخال رابط' });
-    }
+    } else return res.status(400).json({ error: 'يرجى اختيار فيديو أو إدخال رابط' });
 
     const start = Math.max(0, parseFloat(startTime) || 0);
     const end = Math.max(start + 0.5, parseFloat(endTime) || 10);
@@ -778,31 +583,15 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     const stickerFilename = `${id}.webp`;
     const oggFilename = `${id}.ogg`;
     const m4aFilename = `${id}.m4a`;
-
     const stickerPath = path.join(STICKERS_DIR, stickerFilename);
     const oggPath = path.join(AUDIO_DIR, oggFilename);
     const m4aPath = path.join(AUDIO_DIR, m4aFilename);
 
-    let targetFps = 14;
-    let targetQuality = 58;
-    let targetSize = 448;
-    if (finalDuration > 30) {
-      targetFps = 5;
-      targetQuality = 28;
-      targetSize = 256;
-    } else if (finalDuration > 20) {
-      targetFps = 6;
-      targetQuality = 32;
-      targetSize = 300;
-    } else if (finalDuration > 12) {
-      targetFps = 8;
-      targetQuality = 38;
-      targetSize = 350;
-    } else if (finalDuration > 7) {
-      targetFps = 10;
-      targetQuality = 46;
-      targetSize = 400;
-    }
+    let targetFps = 14, targetQuality = 58, targetSize = 448;
+    if (finalDuration > 30) { targetFps = 5; targetQuality = 28; targetSize = 256; }
+    else if (finalDuration > 20) { targetFps = 6; targetQuality = 32; targetSize = 300; }
+    else if (finalDuration > 12) { targetFps = 8; targetQuality = 38; targetSize = 350; }
+    else if (finalDuration > 7) { targetFps = 10; targetQuality = 46; targetSize = 400; }
 
     const MAX_WEBP_BYTES = 475 * 1024;
     let attempt = 0;
@@ -815,13 +604,10 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
         `crop=${targetSize}:${targetSize}`
       ];
 
-      const wmEnabled = showWatermark !== 'false';
-      if (wmEnabled) {
+      if (showWatermark !== 'false') {
         const wmLabel = (watermarkText || '@Layla_world').trim().replace(/[:'\\]/g, '');
         const wmFontSize = Math.max(12, Math.round(targetSize * 0.04));
-        filterSteps.push(
-          `drawtext=text='${wmLabel}':fontcolor=white@0.92:fontsize=${wmFontSize}:box=1:boxcolor=black@0.45:boxborderw=4:x=w-text_w-8:y=h-text_h-8`
-        );
+        filterSteps.push(`drawtext=text='${wmLabel}':fontcolor=white@0.92:fontsize=${wmFontSize}:box=1:boxcolor=black@0.45:boxborderw=4:x=w-text_w-8:y=h-text_h-8`);
       }
 
       if (overlayText && overlayText.trim()) {
@@ -831,31 +617,17 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
         const ty = Math.max(0.05, Math.min(0.95, parseFloat(textY) || 0.82));
         const safeText = overlayText.trim().replace(/[:'\\]/g, ' ');
         const textFontSize = Math.max(16, Math.round(targetSize * 0.058));
-        filterSteps.push(
-          `drawtext=text='${safeText}':fontcolor=${fontColor}:fontsize=${textFontSize}:borderw=2:bordercolor=black:x=(w*${tx})-(text_w/2):y=(h*${ty})-(text_h/2)`
-        );
+        filterSteps.push(`drawtext=text='${safeText}':fontcolor=${fontColor}:fontsize=${textFontSize}:borderw=2:bordercolor=black:x=(w*${tx})-(text_w/2):y=(h*${ty})-(text_h/2)`);
       }
 
-      filterSteps.push(
-        `format=rgba`,
-        `fps=${targetFps}`
-      );
-
-      const vf = filterSteps.join(',');
-
+      filterSteps.push('format=rgba', `fps=${targetFps}`);
       await execFileAsync('ffmpeg', [
         '-y', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath,
-        '-t', String(finalDuration), '-vf', vf, '-vcodec', 'libwebp', '-lossless', '0',
+        '-t', String(finalDuration), '-vf', filterSteps.join(','), '-vcodec', 'libwebp', '-lossless', '0',
         '-compression_level', '6', '-q:v', String(targetQuality), '-loop', '0', '-preset', 'default', '-an', stickerPath
       ]);
-
       await addStickerExif(stickerPath);
-
-      const fileSize = fs.statSync(stickerPath).size;
-      if (fileSize <= MAX_WEBP_BYTES) {
-        break;
-      }
-
+      if (fs.statSync(stickerPath).size <= MAX_WEBP_BYTES) break;
       targetSize = Math.max(180, Math.round(targetSize * 0.82));
       targetQuality = Math.max(18, targetQuality - 8);
       targetFps = Math.max(4, targetFps - 2);
@@ -863,29 +635,12 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     }
 
     const hasAudio = await videoHasAudio(inputVideoPath);
-
     if (hasAudio) {
-      await execFileAsync('ffmpeg', [
-        '-y', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath,
-        '-vn', '-af', `atempo=${spd},apad=pad_dur=0.25`,
-        '-t', String(finalDuration + 0.25), '-c:a', 'libopus',
-        '-ac', '1', '-b:a', '32k', '-ar', '48000', oggPath
-      ]);
-
-      await execFileAsync('ffmpeg', [
-        '-y', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath,
-        '-vn', '-af', `atempo=${spd}`, '-t', String(finalDuration), '-c:a', 'aac',
-        '-b:a', '96k', m4aPath
-      ]);
+      await execFileAsync('ffmpeg', ['-y', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath, '-vn', '-af', `atempo=${spd},apad=pad_dur=0.25`, '-t', String(finalDuration + 0.25), '-c:a', 'libopus', '-ac', '1', '-b:a', '32k', '-ar', '48000', oggPath]);
+      await execFileAsync('ffmpeg', ['-y', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath, '-vn', '-af', `atempo=${spd}`, '-t', String(finalDuration), '-c:a', 'aac', '-b:a', '96k', m4aPath]);
     } else {
-      await execFileAsync('ffmpeg', [
-        '-y', '-f', 'lavfi', '-i', 'anullsrc=channel_layout=mono:sample_rate=48000',
-        '-t', String(finalDuration + 0.25), '-c:a', 'libopus', '-b:a', '32k', oggPath
-      ]);
-      await execFileAsync('ffmpeg', [
-        '-y', '-f', 'lavfi', '-i', 'anullsrc=channel_layout=mono:sample_rate=44100',
-        '-t', String(finalDuration), '-c:a', 'aac', '-b:a', '96k', m4aPath
-      ]);
+      await execFileAsync('ffmpeg', ['-y', '-f', 'lavfi', '-i', 'anullsrc=channel_layout=mono:sample_rate=48000', '-t', String(finalDuration + 0.25), '-c:a', 'libopus', '-b:a', '32k', oggPath]);
+      await execFileAsync('ffmpeg', ['-y', '-f', 'lavfi', '-i', 'anullsrc=channel_layout=mono:sample_rate=44100', '-t', String(finalDuration), '-c:a', 'aac', '-b:a', '96k', m4aPath]);
     }
 
     if (fs.existsSync(inputVideoPath)) fs.unlinkSync(inputVideoPath);
@@ -906,9 +661,37 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     db.push(item);
     writeDB(db);
 
-    let channelSent = false;
     let channelNote = '';
-
     if (publishToChannel === 'true') {
       if (sock && waStatus === 'connected' && sock.user?.id) {
         const channelJid = await resolveChannelJid(sock);
+        const targetPhone = (process.env.TARGET_PHONE || DEFAULT_TARGET_PHONE).replace(/[^0-9]/g, '');
+        const fallbackJid = `${targetPhone}@s.whatsapp.net`;
+        try {
+          if (channelJid) {
+            await sendNativeAudioSticker(sock, channelJid, stickerPath, oggPath, item.duration);
+            channelNote = `\n✅ تم نشر الستيكر الصوتي (${item.duration}ث) مباشرة في القناة!`;
+          } else throw new Error('لم يتم العثور على معرف القناة');
+        } catch (channelErr) {
+          try {
+            await sendNativeAudioSticker(sock, fallbackJid, stickerPath, oggPath, item.duration);
+            channelNote = `\n⚠️ تعذر النشر المباشر بالقناة (${channelErr.message}) — تم إرساله لرقمكِ الخاص!`;
+          } catch (sendErr) {
+            channelNote = `\n${sendErr.message}`;
+          }
+        }
+      } else {
+        channelNote = '\n(تم الحفظ في المعرض — اربطي الواتساب أولاً للنشر التلقائي)';
+      }
+    }
+
+    res.json({ success: true, item, channelNote });
+  } catch (err) {
+    res.status(500).json({ error: 'حدث خطأ أثناء المعالجة: ' + err.message });
+  }
+});
+
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`LAYLA WORLD server running on port ${PORT}`);
+});
+// END OF SERVER.JS
