@@ -85,7 +85,7 @@ async function resolveChannelJid(sockInstance) {
   return null;
 }
 
-// فك الروابط المختصرة (/share/reel/) وتنظيف معاملات التتبع
+// تنظيف الرابط واستخراج رمز الريل (Shortcode) بدقة وحذف ?hvrq= وأي زوائد
 async function resolveAndCleanUrl(rawUrl) {
   let target = rawUrl.trim();
   try {
@@ -94,13 +94,17 @@ async function resolveAndCleanUrl(rawUrl) {
         method: 'GET',
         redirect: 'follow',
         headers: {
-          'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
+          'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'
         }
       });
       if (headRes.url) target = headRes.url;
     }
     const u = new URL(target);
     if (u.hostname.includes('instagram.com')) {
+      const match = u.pathname.match(/\/(reel|reels|p|tv)\/([A-Za-z0-9_-]+)/);
+      if (match && match[2]) {
+        return `https://www.instagram.com/reel/${match[2]}/`;
+      }
       return `${u.origin}${u.pathname}`;
     }
     return target;
@@ -109,9 +113,15 @@ async function resolveAndCleanUrl(rawUrl) {
   }
 }
 
-// جلب رابط الفيديو المباشر للحسابات العامة عبر واجهات خارجية لا تتأثر بحظر Railway
+// جلب رابط الفيديو المباشر عبر عدة بوابات ومراوغة حظر IP الخاص بـ Railway
 async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
-  // 1. روابط تيك توك عبر TikWM
+  const randomUA = [
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15'
+  ][Math.floor(Math.random() * 3)];
+
+  // 1. روابط تيك توك
   if (cleanedUrl.includes('tiktok.com')) {
     try {
       const tikRes = await fetch(`https://www.tikwm.com/api/?url=${encodeURIComponent(cleanedUrl)}`);
@@ -129,91 +139,105 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
     } catch {}
   }
 
-  // 2. واجهات Instagram Downloader APIs المفتوحة (تعمل من خارج IP السيرفر)
+  // 2. روابط إنستغرام (مثل /reel/DeZu_FROvcf/)
   if (cleanedUrl.includes('instagram.com')) {
-    // محاولة أ: واجهة v3.saveig
-    try {
-      const formBody = new URLSearchParams({ q: cleanedUrl, t: 'media', lang: 'en' });
-      const igRes = await fetch('https://v3.saveig.app/api/ajaxSearch', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-          'Origin': 'https://saveig.app',
-          'Referer': 'https://saveig.app/',
-          'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
-        },
-        body: formBody.toString()
-      });
+    const shortcodeMatch = cleanedUrl.match(/\/(reel|reels|p|tv)\/([A-Za-z0-9_-]+)/);
+    const shortcode = shortcodeMatch ? shortcodeMatch[2] : null;
 
-      if (igRes.ok) {
-        const igJson = await igRes.json();
-        const htmlData = igJson?.data || '';
-        const hrefMatches = [...htmlData.matchAll(/href="(https:\/\/[^"]+)"/g)].map(m => m[1]);
-        const videoLink = hrefMatches.find(u => u.includes('.mp4') || u.includes('dl.snapcdn') || u.includes('scontent'));
-        if (videoLink) {
-          const cleanLink = videoLink.replace(/&amp;/g, '&');
-          const vidRes = await fetch(cleanLink);
-          if (vidRes.ok) {
-            fs.writeFileSync(rawDownloadPath, Buffer.from(await vidRes.arrayBuffer()));
-            return true;
-          }
-        }
-      }
-    } catch {}
-
-    // محاولة ب: استخراج عبر صفحة التضمين المباشرة
-    try {
-      const shortcodeMatch = cleanedUrl.match(/\/(reel|reels|p|tv)\/([A-Za-z0-9_-]+)/);
-      if (shortcodeMatch && shortcodeMatch[2]) {
-        const embedUrl = `https://www.instagram.com/p/${shortcodeMatch[2]}/embed/captioned/`;
-        const htmlRes = await fetch(embedUrl, {
-          headers: {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
-          }
+    // البوابة أ: واجهة GraphQL الرسمية لتضمين إنستغرام
+    if (shortcode) {
+      try {
+        const docId = '8845758582119845';
+        const variables = JSON.stringify({
+          shortcode,
+          fetch_tagged_user_count: null,
+          hoisted_comment_id: null,
+          hoisted_reply_id: null
         });
-        if (htmlRes.ok) {
-          const html = await htmlRes.text();
-          const match = html.match(/"video_url":"([^"]+)"/) || html.match(/src="(https:\/\/[^"]+\.mp4[^"]*)"/);
-          if (match && match[1]) {
-            const directMp4 = match[1].replace(/\\u0026/g, '&').replace(/\\\//g, '/');
-            const vidRes = await fetch(directMp4);
+        const gqlRes = await fetch('https://www.instagram.com/graphql/query', {
+          method: 'POST',
+          headers: {
+            'User-Agent': randomUA,
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-IG-App-ID': '936619743392459',
+            'X-FB-Friendly-Name': 'PolarisPostActionLoadPostQueryQuery'
+          },
+          body: new URLSearchParams({ doc_id: docId, variables }).toString()
+        });
+        if (gqlRes.ok) {
+          const gqlJson = await gqlRes.json();
+          const media = gqlJson?.data?.xdt_shortcode_media;
+          const videoUrl = media?.video_url || media?.video_versions?.[0]?.url;
+          if (videoUrl) {
+            const vidRes = await fetch(videoUrl, { headers: { 'User-Agent': randomUA } });
             if (vidRes.ok) {
               fs.writeFileSync(rawDownloadPath, Buffer.from(await vidRes.arrayBuffer()));
               return true;
             }
           }
         }
+      } catch {}
+
+      // البوابة ب: صفحة التضمين عبر عدة بروكسيات لتجاوز حظر IP
+      const embedTarget = `https://www.instagram.com/p/${shortcode}/embed/captioned/`;
+      const proxies = [
+        embedTarget,
+        `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(embedTarget)}`,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(embedTarget)}`
+      ];
+
+      for (const targetUrl of proxies) {
+        try {
+          const res = await fetch(targetUrl, { headers: { 'User-Agent': randomUA } });
+          if (!res.ok) continue;
+          const html = await res.text();
+          const match = html.match(/"video_url":"([^"]+)"/) || html.match(/src="(https:\/\/[^"]+\.mp4[^"]*)"/);
+          if (match && match[1]) {
+            const directMp4 = match[1].replace(/\\u0026/g, '&').replace(/\\\//g, '/');
+            const vidRes = await fetch(directMp4, { headers: { 'User-Agent': randomUA } });
+            if (vidRes.ok) {
+              fs.writeFileSync(rawDownloadPath, Buffer.from(await vidRes.arrayBuffer()));
+              return true;
+            }
+          }
+        } catch {}
       }
-    } catch {}
-  }
+    }
 
-  // 3. واجهات Cobalt الحديثة
-  const cobaltInstances = [
-    'https://api.cobalt.tools/',
-    'https://cobalt-api.kwiatekmiki.com/'
-  ];
+    // البوابة ج: محركات التحميل السحابية (SaveIG / FastDL / SnapInsta)
+    const downloaders = [
+      { api: 'https://v3.saveig.app/api/ajaxSearch', origin: 'https://saveig.app' },
+      { api: 'https://v3.fastdl.app/api/ajaxSearch', origin: 'https://fastdl.app' },
+      { api: 'https://snapinsta.app/api/ajaxSearch', origin: 'https://snapinsta.app' }
+    ];
 
-  for (const apiUrl of cobaltInstances) {
-    try {
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: {
-          'Accept': 'application/json',
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ url: cleanedUrl, videoQuality: '720' })
-      });
-      if (!response.ok) continue;
-      const data = await response.json();
-      const mediaUrl = data?.url || data?.picker?.[0]?.url;
-      if (!mediaUrl) continue;
-
-      const fileRes = await fetch(mediaUrl);
-      if (!fileRes.ok) continue;
-      fs.writeFileSync(rawDownloadPath, Buffer.from(await fileRes.arrayBuffer()));
-      return true;
-    } catch {}
+    for (const dl of downloaders) {
+      try {
+        const body = new URLSearchParams({ q: cleanedUrl, t: 'media', lang: 'en' });
+        const dlRes = await fetch(dl.api, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+            'Origin': dl.origin,
+            'Referer': `${dl.origin}/`,
+            'User-Agent': randomUA
+          },
+          body: body.toString()
+        });
+        if (!dlRes.ok) continue;
+        const json = await dlRes.json();
+        const htmlData = json?.data || '';
+        const links = [...htmlData.matchAll(/href="(https:\/\/[^"]+)"/g)].map(m => m[1]);
+        const mp4Link = links.find(u => u.includes('.mp4') || u.includes('snapcdn') || u.includes('scontent'));
+        if (mp4Link) {
+          const vidRes = await fetch(mp4Link.replace(/&amp;/g, '&'));
+          if (vidRes.ok) {
+            fs.writeFileSync(rawDownloadPath, Buffer.from(await vidRes.arrayBuffer()));
+            return true;
+          }
+        }
+      } catch {}
+    }
   }
 
   return false;
@@ -233,7 +257,7 @@ async function downloadCompatibleSocialVideo(url, outPath) {
     try {
       const ytArgs = [
         '--no-playlist',
-        '--user-agent', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+        '--user-agent', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
         '-f', 'bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b',
         '--merge-output-format', 'mp4',
         '-o', rawDownload
