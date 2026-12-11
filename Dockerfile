@@ -1,20 +1,18 @@
 FROM node:20-slim
 
 RUN apt-get update && apt-get install -y \
-    git \
-    python3 \
-    python3-pip \
     ffmpeg \
-    && pip3 install --break-system-packages yt-dlp \
-    && apt-get clean \
+    python3 \
+    curl \
+    ca-certificates \
+    && curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp \
+    && chmod a+rx /usr/local/bin/yt-dlp \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-
 COPY package*.json ./
-RUN npm install --legacy-peer-deps
-
+RUN npm install --production
 COPY . .
 
-EXPOSE 3000
+EXPOSE 8080
 CMD ["npm", "start"]
