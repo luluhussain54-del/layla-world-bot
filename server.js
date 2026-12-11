@@ -23,6 +23,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const DEFAULT_TARGET_PHONE = '97339822029';
 const CHANNEL_URL = 'https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C';
+const CHANNEL_INVITE_CODE = '0029VbEePbSHbFVCxcFCn00C';
 
 const DATA_DIR = process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, 'data');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
@@ -53,6 +54,7 @@ let sock = null;
 let waStatus = 'disconnected';
 let currentQR = null;
 let connectedPhone = null;
+let cachedChannelJid = process.env.CHANNEL_JID || null;
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'layla2026';
 
@@ -66,6 +68,59 @@ function readDB() {
 
 function writeDB(data) {
   fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2));
+}
+
+async function resolveChannelJid(sockInstance) {
+  if (cachedChannelJid) return cachedChannelJid;
+  try {
+    const meta = await sockInstance.newsletterMetadata('invite', CHANNEL_INVITE_CODE);
+    if (meta?.id) {
+      cachedChannelJid = meta.id;
+      console.log('Resolved Channel JID:', cachedChannelJid);
+      return cachedChannelJid;
+    }
+  } catch (err) {
+    console.error('Channel JID lookup error:', err.message);
+  }
+  return null;
+}
+
+// تنزيل الفيديو من الروابط بصيغة MP4 متوافقة 100% مع الآيفون والمتصفح
+async function downloadCompatibleSocialVideo(url, outPath) {
+  const rawDownload = outPath + '.raw.mp4';
+  await execFileAsync('yt-dlp', [
+    '--no-playlist',
+    '-f', 'bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b',
+    '--merge-output-format', 'mp4',
+    '-o', rawDownload,
+    url.trim()
+  ]);
+
+  // إعادة تغليف/تحويل سريع لترميز H.264 + AAC لضمان عمله في Safari على الآيفون
+  await execFileAsync('ffmpeg', [
+    '-y', '-i', rawDownload,
+    '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '26', '-pix_fmt', 'yuv420p',
+    '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart',
+    outPath
+  ]);
+
+  if (fs.existsSync(rawDownload)) fs.unlinkSync(rawDownload);
+}
+
+// فحص وجود مسار صوتي في الفيديو
+async function videoHasAudio(filePath) {
+  try {
+    const { stdout } = await execFileAsync('ffprobe', [
+      '-v', 'error',
+      '-select_streams', 'a',
+      '-show_entries', 'stream=codec_type',
+      '-of', 'csv=p=0',
+      filePath
+    ]);
+    return stdout.trim().length > 0;
+  } catch {
+    return false;
+  }
 }
 
 function computeSidecar(encryptedFileBuffer, mediaKeyBuffer, mediaTypeLabel) {
@@ -115,18 +170,21 @@ async function addStickerExif(webpPath, packName = 'LAYLA WORLD', author = '@Lay
 }
 
 async function sendNativeAudioSticker(sockInstance, targetJid, webpPath, oggPath, durationSec = 5) {
-  const cleanTarget = jidNormalizedUser(targetJid);
+  const isNewsletter = targetJid.endsWith('@newsletter');
+  const cleanTarget = isNewsletter ? targetJid : jidNormalizedUser(targetJid);
   const myCleanJid = jidNormalizedUser(sockInstance.user.id);
 
   let verifiedJid = cleanTarget;
-  try {
-    if (!cleanTarget.endsWith('@lid')) {
-      const [result] = await sockInstance.onWhatsApp(cleanTarget.split('@')[0]);
-      if (result?.exists && result?.jid) {
-        verifiedJid = result.jid;
+  if (!isNewsletter) {
+    try {
+      if (!cleanTarget.endsWith('@lid')) {
+        const [result] = await sockInstance.onWhatsApp(cleanTarget.split('@')[0]);
+        if (result?.exists && result?.jid) {
+          verifiedJid = result.jid;
+        }
       }
-    }
-  } catch {}
+    } catch {}
+  }
 
   const [stickerMedia, audioMedia] = await Promise.all([
     prepareWAMessageMedia(
@@ -298,6 +356,7 @@ async function connectToWhatsApp() {
         currentQR = null;
         connectedPhone = sock.user?.id?.split(':')[0] || null;
         console.log('WhatsApp Connected:', connectedPhone);
+        resolveChannelJid(sock).catch(() => {});
       }
     });
   } catch (err) {
@@ -356,6 +415,7 @@ app.post('/api/wa-reset', async (req, res) => {
   waStatus = 'disconnected';
   currentQR = null;
   connectedPhone = null;
+  cachedChannelJid = null;
   connectToWhatsApp();
   res.json({ success: true });
 });
@@ -367,14 +427,11 @@ app.post('/api/fetch-url', async (req, res) => {
     if (!url) return res.status(400).json({ error: 'أدخلي الرابط' });
     const tempFileName = `${Date.now()}_social.mp4`;
     const outPath = path.join(UPLOADS_DIR, tempFileName);
-    await execFileAsync('yt-dlp', [
-      '-f', 'best[ext=mp4][height<=720]/best[ext=mp4]',
-      '-o', outPath,
-      url.trim()
-    ]);
+    await downloadCompatibleSocialVideo(url, outPath);
     res.json({ success: true, tempFileName, previewUrl: `/temp/${tempFileName}` });
   } catch (err) {
-    res.status(500).json({ error: 'تعذر جلب الفيديو من الرابط' });
+    console.error('Fetch URL Error:', err);
+    res.status(500).json({ error: 'تعذر جلب الفيديو من الرابط: ' + err.message });
   }
 });
 
@@ -420,10 +477,15 @@ app.post('/api/resend/:id', async (req, res) => {
   }
 
   try {
+    const channelJid = await resolveChannelJid(sock);
+    if (channelJid) {
+      await sendNativeAudioSticker(sock, channelJid, sPath, oPath, item.duration || 5);
+      return res.json({ success: true, target: 'channel' });
+    }
     const targetPhone = (process.env.TARGET_PHONE || DEFAULT_TARGET_PHONE).replace(/[^0-9]/g, '');
     const receiverJid = `${targetPhone}@s.whatsapp.net`;
     await sendNativeAudioSticker(sock, receiverJid, sPath, oPath, item.duration || 5);
-    res.json({ success: true });
+    res.json({ success: true, target: 'phone' });
   } catch (err) {
     res.status(500).json({ error: 'فشل الإرسال: ' + err.message });
   }
@@ -479,11 +541,7 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
       inputVideoPath = path.join(UPLOADS_DIR, path.basename(tempFileName));
     } else if (socialUrl) {
       inputVideoPath = path.join(UPLOADS_DIR, `${id}_url.mp4`);
-      await execFileAsync('yt-dlp', [
-        '-f', 'best[ext=mp4][height<=720]/best[ext=mp4]',
-        '-o', inputVideoPath,
-        socialUrl.trim()
-      ]);
+      await downloadCompatibleSocialVideo(socialUrl, inputVideoPath);
     } else {
       return res.status(400).json({ error: 'يرجى اختيار فيديو أو إدخال رابط' });
     }
@@ -586,18 +644,32 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
       attempt++;
     }
 
-    await execFileAsync('ffmpeg', [
-      '-y', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath,
-      '-vn', '-af', `atempo=${spd},apad=pad_dur=0.25`,
-      '-t', String(finalDuration + 0.25), '-c:a', 'libopus',
-      '-ac', '1', '-b:a', '32k', '-ar', '48000', oggPath
-    ]);
+    const hasAudio = await videoHasAudio(inputVideoPath);
 
-    await execFileAsync('ffmpeg', [
-      '-y', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath,
-      '-vn', '-af', `atempo=${spd}`, '-t', String(finalDuration), '-c:a', 'aac',
-      '-b:a', '96k', m4aPath
-    ]);
+    if (hasAudio) {
+      await execFileAsync('ffmpeg', [
+        '-y', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath,
+        '-vn', '-af', `atempo=${spd},apad=pad_dur=0.25`,
+        '-t', String(finalDuration + 0.25), '-c:a', 'libopus',
+        '-ac', '1', '-b:a', '32k', '-ar', '48000', oggPath
+      ]);
+
+      await execFileAsync('ffmpeg', [
+        '-y', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath,
+        '-vn', '-af', `atempo=${spd}`, '-t', String(finalDuration), '-c:a', 'aac',
+        '-b:a', '96k', m4aPath
+      ]);
+    } else {
+      // في حال كان الفيديو صامتاً، ننشئ مسار صوتي صامت حتى لا يفشل ffmpeg
+      await execFileAsync('ffmpeg', [
+        '-y', '-f', 'lavfi', '-i', 'anullsrc=channel_layout=mono:sample_rate=48000',
+        '-t', String(finalDuration + 0.25), '-c:a', 'libopus', '-b:a', '32k', oggPath
+      ]);
+      await execFileAsync('ffmpeg', [
+        '-y', '-f', 'lavfi', '-i', 'anullsrc=channel_layout=mono:sample_rate=44100',
+        '-t', String(finalDuration), '-c:a', 'aac', '-b:a', '96k', m4aPath
+      ]);
+    }
 
     if (fs.existsSync(inputVideoPath)) fs.unlinkSync(inputVideoPath);
 
@@ -622,17 +694,29 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
 
     if (publishToChannel === 'true') {
       if (sock && waStatus === 'connected' && sock.user?.id) {
+        const channelJid = await resolveChannelJid(sock);
         const targetPhone = (process.env.TARGET_PHONE || DEFAULT_TARGET_PHONE).replace(/[^0-9]/g, '');
-        const receiverJid = `${targetPhone}@s.whatsapp.net`;
+        const fallbackJid = `${targetPhone}@s.whatsapp.net`;
+
         try {
-          await sendNativeAudioSticker(sock, receiverJid, stickerPath, oggPath, item.duration);
-          channelSent = true;
-          channelNote = `\nتم إرسال الستيكر الصوتي (${item.duration}ث) بحجم متوافق لإعادة التوجيه!`;
-        } catch (sendErr) {
-          channelNote = `\n${sendErr.message}`;
+          if (channelJid) {
+            await sendNativeAudioSticker(sock, channelJid, stickerPath, oggPath, item.duration);
+            channelSent = true;
+            channelNote = `\n✅ تم نشر الستيكر الصوتي (${item.duration}ث) مباشرة في القناة!`;
+          } else {
+            throw new Error('لم يتم العثور على معرف القناة');
+          }
+        } catch (channelErr) {
+          try {
+            await sendNativeAudioSticker(sock, fallbackJid, stickerPath, oggPath, item.duration);
+            channelSent = true;
+            channelNote = `\n⚠️ تعذر النشر المباشر بالقناة (${channelErr.message}) — تم إرساله لرقمكِ الخاص!`;
+          } catch (sendErr) {
+            channelNote = `\n${sendErr.message}`;
+          }
         }
       } else {
-        channelNote = '\n(تم الحفظ في المعرض — اربطي الواتساب أولاً للإرسال التلقائي)';
+        channelNote = '\n(تم الحفظ في المعرض — اربطي الواتساب أولاً للنشر التلقائي)';
       }
     }
 
