@@ -1,4 +1,4 @@
-FROM node:20-slim
+FROM node:20-bookworm-slim
 
 RUN apt-get update && apt-get install -y \
     ffmpeg \
@@ -10,9 +10,11 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
+
 COPY package*.json ./
 RUN npm install --production
+
 COPY . .
 
-EXPOSE 8080
-CMD ["npm", "start"]
+EXPOSE 3000
+CMD ["sh", "-c", "yt-dlp -U || true; node server.js"]
