@@ -94,7 +94,7 @@ async function resolveAndCleanUrl(rawUrl) {
         method: 'GET',
         redirect: 'follow',
         headers: {
-          'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'
+          'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1'
         }
       });
       if (headRes.url) target = headRes.url;
@@ -113,13 +113,10 @@ async function resolveAndCleanUrl(rawUrl) {
   }
 }
 
-// جلب رابط الفيديو المباشر عبر عدة بوابات ومراوغة حظر IP الخاص بـ Railway
+// جلب رابط الفيديو المباشر عبر عدة بوابات نشطة بدون كوكيز
 async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
-  const randomUA = [
-    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
-    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
-    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15'
-  ][Math.floor(Math.random() * 3)];
+  const mobileUA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1';
+  const botUA = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';
 
   // 1. روابط تيك توك
   if (cleanedUrl.includes('tiktok.com')) {
@@ -139,15 +136,53 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
     } catch {}
   }
 
-  // 2. روابط إنستغرام (مثل /reel/DeZu_FROvcf/)
+  // 2. روابط إنستغرام
   if (cleanedUrl.includes('instagram.com')) {
     const shortcodeMatch = cleanedUrl.match(/\/(reel|reels|p|tv)\/([A-Za-z0-9_-]+)/);
     const shortcode = shortcodeMatch ? shortcodeMatch[2] : null;
 
-    // البوابة أ: واجهة GraphQL الرسمية لتضمين إنستغرام
     if (shortcode) {
+      // المحاولة 1: جلب صفحة الريل بهوية محرك بحث / متصفح لقراءة og:video أو video_url
+      const targetPages = [
+        `https://www.instagram.com/reel/${shortcode}/`,
+        `https://www.instagram.com/p/${shortcode}/embed/captioned/`,
+        `https://ddinstagram.com/reel/${shortcode}/`
+      ];
+
+      for (const pageUrl of targetPages) {
+        try {
+          const res = await fetch(pageUrl, {
+            headers: {
+              'User-Agent': pageUrl.includes('ddinstagram') ? 'TelegramBot (like TwitterBot)' : botUA,
+              'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+              'Accept-Language': 'en-US,en;q=0.9'
+            },
+            redirect: 'follow'
+          });
+          if (!res.ok) continue;
+          const html = await res.text();
+          const ogMatch =
+            html.match(/<meta[^>]+property="og:video"[^>]+content="([^"]+)"/i) ||
+            html.match(/<meta[^>]+content="([^"]+)"[^>]+property="og:video"/i) ||
+            html.match(/"video_url":"([^"]+)"/) ||
+            html.match(/src="(https:\/\/[^"]+\.mp4[^"]*)"/);
+
+          if (ogMatch && ogMatch[1]) {
+            const directMp4 = ogMatch[1]
+              .replace(/&amp;/g, '&')
+              .replace(/\\u0026/g, '&')
+              .replace(/\\\//g, '/');
+            const vidRes = await fetch(directMp4, { headers: { 'User-Agent': mobileUA } });
+            if (vidRes.ok && (vidRes.headers.get('content-type') || '').includes('video')) {
+              fs.writeFileSync(rawDownloadPath, Buffer.from(await vidRes.arrayBuffer()));
+              return true;
+            }
+          }
+        } catch {}
+      }
+
+      // المحاولة 2: بوابة GraphQL لتضمين إنستغرام
       try {
-        const docId = '8845758582119845';
         const variables = JSON.stringify({
           shortcode,
           fetch_tagged_user_count: null,
@@ -157,19 +192,19 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
         const gqlRes = await fetch('https://www.instagram.com/graphql/query', {
           method: 'POST',
           headers: {
-            'User-Agent': randomUA,
+            'User-Agent': mobileUA,
             'Content-Type': 'application/x-www-form-urlencoded',
             'X-IG-App-ID': '936619743392459',
             'X-FB-Friendly-Name': 'PolarisPostActionLoadPostQueryQuery'
           },
-          body: new URLSearchParams({ doc_id: docId, variables }).toString()
+          body: new URLSearchParams({ doc_id: '8845758582119845', variables }).toString()
         });
         if (gqlRes.ok) {
           const gqlJson = await gqlRes.json();
           const media = gqlJson?.data?.xdt_shortcode_media;
           const videoUrl = media?.video_url || media?.video_versions?.[0]?.url;
           if (videoUrl) {
-            const vidRes = await fetch(videoUrl, { headers: { 'User-Agent': randomUA } });
+            const vidRes = await fetch(videoUrl, { headers: { 'User-Agent': mobileUA } });
             if (vidRes.ok) {
               fs.writeFileSync(rawDownloadPath, Buffer.from(await vidRes.arrayBuffer()));
               return true;
@@ -177,60 +212,29 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
           }
         }
       } catch {}
-
-      // البوابة ب: صفحة التضمين عبر عدة بروكسيات لتجاوز حظر IP
-      const embedTarget = `https://www.instagram.com/p/${shortcode}/embed/captioned/`;
-      const proxies = [
-        embedTarget,
-        `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(embedTarget)}`,
-        `https://api.allorigins.win/raw?url=${encodeURIComponent(embedTarget)}`
-      ];
-
-      for (const targetUrl of proxies) {
-        try {
-          const res = await fetch(targetUrl, { headers: { 'User-Agent': randomUA } });
-          if (!res.ok) continue;
-          const html = await res.text();
-          const match = html.match(/"video_url":"([^"]+)"/) || html.match(/src="(https:\/\/[^"]+\.mp4[^"]*)"/);
-          if (match && match[1]) {
-            const directMp4 = match[1].replace(/\\u0026/g, '&').replace(/\\\//g, '/');
-            const vidRes = await fetch(directMp4, { headers: { 'User-Agent': randomUA } });
-            if (vidRes.ok) {
-              fs.writeFileSync(rawDownloadPath, Buffer.from(await vidRes.arrayBuffer()));
-              return true;
-            }
-          }
-        } catch {}
-      }
     }
 
-    // البوابة ج: محركات التحميل السحابية (SaveIG / FastDL / SnapInsta)
-    const downloaders = [
-      { api: 'https://v3.saveig.app/api/ajaxSearch', origin: 'https://saveig.app' },
-      { api: 'https://v3.fastdl.app/api/ajaxSearch', origin: 'https://fastdl.app' },
-      { api: 'https://snapinsta.app/api/ajaxSearch', origin: 'https://snapinsta.app' }
+    // المحاولة 3: واجهات Cobalt العامة
+    const cobaltNodes = [
+      'https://api.cobalt.tools/',
+      'https://cobalt-api.kwiatekmiki.com/',
+      'https://cobalt.canine.tools/'
     ];
-
-    for (const dl of downloaders) {
+    for (const nodeUrl of cobaltNodes) {
       try {
-        const body = new URLSearchParams({ q: cleanedUrl, t: 'media', lang: 'en' });
-        const dlRes = await fetch(dl.api, {
+        const cRes = await fetch(nodeUrl, {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-            'Origin': dl.origin,
-            'Referer': `${dl.origin}/`,
-            'User-Agent': randomUA
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+            'User-Agent': mobileUA
           },
-          body: body.toString()
+          body: JSON.stringify({ url: cleanedUrl })
         });
-        if (!dlRes.ok) continue;
-        const json = await dlRes.json();
-        const htmlData = json?.data || '';
-        const links = [...htmlData.matchAll(/href="(https:\/\/[^"]+)"/g)].map(m => m[1]);
-        const mp4Link = links.find(u => u.includes('.mp4') || u.includes('snapcdn') || u.includes('scontent'));
-        if (mp4Link) {
-          const vidRes = await fetch(mp4Link.replace(/&amp;/g, '&'));
+        if (!cRes.ok) continue;
+        const cData = await cRes.json();
+        if (cData?.url) {
+          const vidRes = await fetch(cData.url);
           if (vidRes.ok) {
             fs.writeFileSync(rawDownloadPath, Buffer.from(await vidRes.arrayBuffer()));
             return true;
@@ -249,15 +253,18 @@ async function downloadCompatibleSocialVideo(url, outPath) {
   const rawDownload = outPath + '.raw.mp4';
   let downloaded = false;
 
+  // أولاً: المحاولة عبر البوابات السريعة
   if (cleanedUrl.includes('tiktok.com') || cleanedUrl.includes('instagram.com')) {
     downloaded = await fetchViaFallbackApi(cleanedUrl, rawDownload);
   }
 
+  // ثانياً: المحاولة عبر yt-dlp المحدّث
   if (!downloaded) {
     try {
       const ytArgs = [
         '--no-playlist',
-        '--user-agent', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+        '--force-ipv4',
+        '--user-agent', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1',
         '-f', 'bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b',
         '--merge-output-format', 'mp4',
         '-o', rawDownload
@@ -272,13 +279,9 @@ async function downloadCompatibleSocialVideo(url, outPath) {
       ytArgs.push(cleanedUrl);
       await execFileAsync('yt-dlp', ytArgs);
       downloaded = fs.existsSync(rawDownload);
-    } catch {
-      if (!downloaded) {
-        downloaded = await fetchViaFallbackApi(cleanedUrl, rawDownload);
-      }
-      if (!downloaded) {
-        throw new Error('تعذر جلب هذا الرابط تلقائياً بسبب قيود الموقع المصدر؛ يمكنكِ حفظ المقطع ورفعه من "اختيار ملف".');
-      }
+    } catch (ytErr) {
+      const reason = (ytErr.stderr || ytErr.message || '').split('\n').filter(Boolean).slice(-1)[0] || '';
+      throw new Error(`تعذر جلب الفيديو من الرابط (${reason.slice(0, 120)})`);
     }
   }
 
