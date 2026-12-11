@@ -98,20 +98,40 @@ function cleanSocialUrl(rawUrl) {
   }
 }
 
-// جلب رابط الفيديو المباشر عبر واجهة بديلة عند حظر إنستغرام للسيرفر (Error 429)
+// جلب رابط الفيديو المباشر عبر عدة واجهات بديلة لتجاوز حظر السيرفرات
 async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
-  const endpoints = [
+  // 1. روابط تيك توك عبر واجهة TikWM المباشرة
+  if (cleanedUrl.includes('tiktok.com')) {
+    try {
+      const tikRes = await fetch(`https://www.tikwm.com/api/?url=${encodeURIComponent(cleanedUrl)}`);
+      if (tikRes.ok) {
+        const tikData = await tikRes.json();
+        const videoUrl = tikData?.data?.play || tikData?.data?.hdplay;
+        if (videoUrl) {
+          const fRes = await fetch(videoUrl);
+          if (fRes.ok) {
+            fs.writeFileSync(rawDownloadPath, Buffer.from(await fRes.arrayBuffer()));
+            return true;
+          }
+        }
+      }
+    } catch {}
+  }
+
+  // 2. واجهات Cobalt المفتوحة
+  const cobaltEndpoints = [
     'https://api.cobalt.tools/',
-    'https://cobalt-api.kwiatekmiki.com/'
+    'https://co.wuk.sh/api/json'
   ];
 
-  for (const apiUrl of endpoints) {
+  for (const apiUrl of cobaltEndpoints) {
     try {
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers: {
           'Accept': 'application/json',
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
         },
         body: JSON.stringify({
           url: cleanedUrl,
@@ -126,11 +146,36 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
 
       const fileRes = await fetch(mediaUrl);
       if (!fileRes.ok) continue;
-      const buffer = Buffer.from(await fileRes.arrayBuffer());
-      fs.writeFileSync(rawDownloadPath, buffer);
+      fs.writeFileSync(rawDownloadPath, Buffer.from(await fileRes.arrayBuffer()));
       return true;
     } catch {}
   }
+
+  // 3. جلب فيديو إنستغرام المباشر عبر صفحة التضمين (Embed)
+  if (cleanedUrl.includes('instagram.com')) {
+    try {
+      const embedUrl = cleanedUrl.replace(/\/$/, '') + '/embed/captioned/';
+      const htmlRes = await fetch(embedUrl, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+          'Accept-Language': 'en-US,en;q=0.9'
+        }
+      });
+      if (htmlRes.ok) {
+        const html = await htmlRes.text();
+        const match = html.match(/"video_url":"([^"]+)"/) || html.match(/src="(https:\/\/[^"]+\.mp4[^"]*)"/);
+        if (match && match[1]) {
+          const directMp4 = match[1].replace(/\\u0026/g, '&').replace(/\\\//g, '/');
+          const vidRes = await fetch(directMp4);
+          if (vidRes.ok) {
+            fs.writeFileSync(rawDownloadPath, Buffer.from(await vidRes.arrayBuffer()));
+            return true;
+          }
+        }
+      }
+    } catch {}
+  }
+
   return false;
 }
 
@@ -140,24 +185,39 @@ async function downloadCompatibleSocialVideo(url, outPath) {
   const rawDownload = outPath + '.raw.mp4';
   let downloaded = false;
 
-  try {
-    await execFileAsync('yt-dlp', [
-      '--no-playlist',
-      '--user-agent', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
-      '-f', 'bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b',
-      '--merge-output-format', 'mp4',
-      '-o', rawDownload,
-      cleanedUrl
-    ]);
-    downloaded = fs.existsSync(rawDownload);
-  } catch {
+  if (cleanedUrl.includes('tiktok.com') || cleanedUrl.includes('instagram.com')) {
     downloaded = await fetchViaFallbackApi(cleanedUrl, rawDownload);
-    if (!downloaded) {
-      throw new Error('إنستغرام حظر جلب هذا الرابط مؤقتاً من السيرفر؛ يمكنكِ حفظ الفيديو في ألبوم الصور ورفعه مباشرة من "اختيار ملف".');
+  }
+
+  if (!downloaded) {
+    try {
+      const ytArgs = [
+        '--no-playlist',
+        '--user-agent', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+        '-f', 'bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b',
+        '--merge-output-format', 'mp4',
+        '-o', rawDownload
+      ];
+
+      if (process.env.SOCIAL_COOKIES) {
+        const cookiePath = path.join(DATA_DIR, 'cookies.txt');
+        fs.writeFileSync(cookiePath, process.env.SOCIAL_COOKIES, 'utf8');
+        ytArgs.push('--cookies', cookiePath);
+      }
+
+      ytArgs.push(cleanedUrl);
+      await execFileAsync('yt-dlp', ytArgs);
+      downloaded = fs.existsSync(rawDownload);
+    } catch {
+      if (!downloaded) {
+        downloaded = await fetchViaFallbackApi(cleanedUrl, rawDownload);
+      }
+      if (!downloaded) {
+        throw new Error('تعذر جلب هذا الرابط تلقائياً بسبب قيود الموقع المصدر؛ يمكنكِ حفظ المقطع ورفعه من "اختيار ملف".');
+      }
     }
   }
 
-  // إعادة تغليف/تحويل سريع لترميز H.264 + AAC لضمان عمله في Safari على الآيفون
   await execFileAsync('ffmpeg', [
     '-y', '-i', rawDownload,
     '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '26', '-pix_fmt', 'yuv420p',
@@ -651,10 +711,12 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     let attempt = 0;
 
     while (attempt < 6) {
+      // قص الفيديو وملء المربع 1:1 بالكامل دون أي فراغ جانبي ضيق
       const filterSteps = [
         `crop=iw*${cw}:ih*${ch}:iw*${cx}:ih*${cy}`,
         `setpts=${(1 / spd).toFixed(4)}*PTS`,
-        `scale=${targetSize}:${targetSize}:force_original_aspect_ratio=decrease`
+        `scale=${targetSize}:${targetSize}:force_original_aspect_ratio=increase`,
+        `crop=${targetSize}:${targetSize}`
       ];
 
       const wmEnabled = showWatermark !== 'false';
@@ -680,7 +742,6 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
 
       filterSteps.push(
         `format=rgba`,
-        `pad=${targetSize}:${targetSize}:(ow-iw)/2:(oh-ih)/2:color=0x00000000`,
         `fps=${targetFps}`
       );
 
