@@ -575,4 +575,656 @@
 
     .btn-secondary {
       background: rgba(255, 255, 255, 0.06);
-      border: 1px
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      padding: 11px 12px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.2s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(192, 132, 252, 0.16);
+    }
+
+    .pair-code-box {
+      display: none;
+      margin-top: 16px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1.5px dashed rgba(16, 185, 129, 0.45);
+      border-radius: 18px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .pair-code-value {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: #6ee7b7;
+      direction: ltr;
+      margin: 6px 0;
+    }
+
+    .stickers-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .sticker-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .sticker-card img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.2);
+    }
+
+    .sticker-title {
+      font-size: 13px;
+      font-weight: 800;
+      margin: 8px 0 4px;
+    }
+
+    .sticker-actions {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .small-pill-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-section { display: none; }
+    .tab-section.active { display: block; }
+
+    .toast-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 20px;
+    }
+
+    .toast-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-focus);
+      border-radius: 24px;
+      padding: 22px 20px;
+      max-width: 360px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    .toast-box p {
+      margin: 0 0 18px;
+      font-size: 14.5px;
+      font-weight: 700;
+      line-height: 1.6;
+    }
+
+    .toast-close {
+      background: var(--primary-gradient);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 10px 28px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="hero-header">
+    <div class="top-bar">
+      <button class="theme-btn" id="themeToggle" onclick="toggleTheme()">☀️ نهاري</button>
+      <div class="brand-badge">
+        <div class="brand-badge-text">
+          <h4>LAYLA WORLD</h4>
+          <span>@Layla_world</span>
+        </div>
+        <div class="avatar-circle">🎧</div>
+      </div>
+    </div>
+
+    <h1 class="main-title">LAYLA WORLD</h1>
+    <p class="sub-title">Audio Stickers • WhatsApp</p>
+
+    <nav class="nav-tabs">
+      <div class="nav-item" data-tab="gallery" onclick="switchTab('gallery')">
+        <div class="nav-icon">🖼️</div>
+        <span>الستيكرات</span>
+      </div>
+      <div class="nav-item active" data-tab="studio" onclick="switchTab('studio')">
+        <div class="nav-icon">🎬</div>
+        <span>الاستوديو</span>
+      </div>
+      <div class="nav-item" data-tab="link" onclick="switchTab('link')">
+        <div class="nav-icon">🔗</div>
+        <span>الربط</span>
+      </div>
+      <div class="nav-item" data-tab="stats" onclick="switchTab('stats')">
+        <div class="nav-icon">📊</div>
+        <span>إحصائيات</span>
+      </div>
+      <a class="nav-item" href="https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C" target="_blank">
+        <div class="nav-icon">📢</div>
+        <span>القناة</span>
+      </a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="adminLoginCard" class="card" style="text-align:center;">
+      <h3 style="margin-top:0;">🔐 دخول الإدارة</h3>
+      <div class="unified-input-group">
+        <input type="password" id="adminPassInput" placeholder="أدخلي كلمة مرور الاستوديو..." style="text-align:center;" />
+        <button class="group-action-btn" onclick="verifyAdmin()">دخول</button>
+      </div>
+    </div>
+
+    <div id="adminActiveBanner" class="admin-banner" style="display:none;">
+      <div class="admin-banner-text">👑 وضع الإدارة مفعّل (تظهر لكِ أزرار الحذف وإعادة الإرسال)</div>
+      <button class="btn-logout" onclick="logoutAdmin()">تسجيل خروج</button>
+    </div>
+
+    <section id="tab-studio" class="tab-section active">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-icon">🎬</div>
+          <h3>صناعة ستيكر صوتي (حتى 40 ثانية)</h3>
+        </div>
+
+        <label class="section-label">1. اختيار فيديو من الجهاز أو جلب من رابط</label>
+
+        <label class="file-drop-zone" id="fileDropZone">
+          <input type="file" id="videoFileInput" accept="video/*" onchange="handleFileSelect(this)" />
+          <div class="file-info-wrap">
+            <div class="file-icon-box">📁</div>
+            <div class="file-text-details">
+              <div class="file-main-name" id="selectedFileName">اختيار مقطع من ألبوم الصور</div>
+              <div class="file-sub-hint">MP4, MOV • قص تلقائي مربع 1:1</div>
+            </div>
+          </div>
+          <span class="file-action-pill">تصفح</span>
+        </label>
+
+        <div class="unified-input-group">
+          <input type="url" id="socialUrlInput" placeholder="الصقي رابط ريل إنستغرام أو تيك توك أو يوتيوب..." />
+          <button type="button" class="mini-icon-btn" title="لصق من الحافظة" onclick="pasteFromClipboard()">📋</button>
+          <button type="button" class="mini-icon-btn" title="مسح الرابط" onclick="clearUrlInput()">✕</button>
+          <button type="button" class="group-action-btn" id="fetchUrlBtn" onclick="fetchSocialVideo()">جلب</button>
+        </div>
+
+        <div class="preview-box" id="previewBox">
+          <video id="previewVideo" controls playsinline></video>
+          <div class="trim-grid">
+            <div class="trim-item">
+              <label>البداية (ثانية)</label>
+              <input type="number" id="startTime" value="0" min="0" step="0.5" />
+            </div>
+            <div class="trim-item">
+              <label>النهاية (ثانية)</label>
+              <input type="number" id="endTime" value="10" min="1" max="40" step="0.5" />
+            </div>
+            <div class="trim-item">
+              <label>السرعة</label>
+              <input type="number" id="speedInput" value="1" min="0.5" max="2" step="0.1" />
+            </div>
+          </div>
+        </div>
+
+        <div class="fields-grid">
+          <div class="field-box">
+            <label class="section-label">عنوان الستيكر (اختياري)</label>
+            <input type="text" id="stickerTitle" class="styled-input" placeholder="اتركيه فارغاً أو اكتبي اسماً..." />
+          </div>
+          <div class="field-box">
+            <label class="section-label">التصنيف</label>
+            <select id="stickerCategory" class="styled-select">
+              <option value="منوعات">منوعات</option>
+              <option value="شيلات وطرب">شيلات وطرب</option>
+              <option value="أشعار وخواطر">أشعار وخواطر</option>
+              <option value="ريأكشن">ريأكشن</option>
+            </select>
+          </div>
+          <div class="field-box">
+            <label class="section-label">نص إضافي على الستيكر</label>
+            <input type="text" id="overlayText" class="styled-input" placeholder="اكتبي عبارة قصيرة..." />
+          </div>
+          <div class="field-box">
+            <label class="section-label">حقوق العلامة المائية</label>
+            <input type="text" id="watermarkText" class="styled-input ltr-input" value="@Layla_world" />
+          </div>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="publishToChannel" checked />
+          <span>إرسال الستيكر المتحرك + الصوت للقناة فوراً</span>
+        </label>
+
+        <button class="btn-submit-main" id="publishBtn" onclick="publishSticker()">🚀 معالجة ونشر الستيكر</button>
+      </div>
+    </section>
+
+    <section id="tab-link" class="tab-section">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-icon">🔗</div>
+          <h3>ربط بوت الواتساب</h3>
+        </div>
+
+        <div class="status-panel">
+          <div class="status-row">
+            <span style="font-size:13.5px;font-weight:800;">حالة الاتصال:</span>
+            <span id="waStatusBadge" class="status-pill disconnected">⚠️ غير متصل — اربطي الرقم</span>
+          </div>
+          <div class="status-actions">
+            <button class="btn-secondary" onclick="refreshWaStatus()">🔄 تحديث الحالة</button>
+            <button class="btn-secondary" onclick="resetWaSession()">♻️ إعادة ضبط الجلسة</button>
+          </div>
+        </div>
+
+        <label class="section-label">رقم الواتساب للربط (مع رمز الدولة بدون +)</label>
+        <div class="unified-input-group">
+          <input type="tel" id="pairPhoneInput" placeholder="97333661922" value="97333661922" />
+          <button class="group-action-btn" id="pairBtn" onclick="requestPairCode()">توليد كود</button>
+        </div>
+
+        <div class="pair-code-box" id="pairCodeBox">
+          <div style="font-size:12px;color:var(--text-muted);font-weight:700;">أدخلي هذا الكود في الواتساب ← الأجهزة المرتبطة:</div>
+          <div class="pair-code-value" id="pairCodeValue">---- ----</div>
+          <button class="small-pill-btn" onclick="copyPairCode()">📋 نسخ الكود</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-gallery" class="tab-section">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-icon">🖼️</div>
+          <h3>معرض الستيكرات الصوتية</h3>
+        </div>
+        <div id="stickersGrid" class="stickers-grid"></div>
+      </div>
+    </section>
+
+    <section id="tab-stats" class="tab-section">
+      <div class="card" style="text-align:center;">
+        <div class="card-header" style="justify-content:center;">
+          <div class="card-header-icon">📊</div>
+          <h3>إحصائيات الاستوديو</h3>
+        </div>
+        <div class="fields-grid">
+          <div class="status-panel">
+            <div style="font-size:26px;font-weight:900;color:var(--primary-light);" id="statTotal">0</div>
+            <div style="font-size:12px;color:var(--text-muted);font-weight:700;">إجمالي الستيكرات</div>
+          </div>
+          <div class="status-panel">
+            <div style="font-size:26px;font-weight:900;color:#6ee7b7;" id="statLikes">0</div>
+            <div style="font-size:12px;color:var(--text-muted);font-weight:700;">إجمالي الإعجابات</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast-modal" id="toastModal" onclick="closeToast()">
+    <div class="toast-box" onclick="event.stopPropagation()">
+      <p id="toastMessage"></p>
+      <button class="toast-close" onclick="closeToast()">حسناً</button>
+    </div>
+  </div>
+
+  <script>
+    let adminPassword = localStorage.getItem('layla_admin_pass') || '';
+    let currentTempFile = null;
+    let currentAudio = null;
+
+    function showToast(msg) {
+      document.getElementById('toastMessage').innerText = msg;
+      document.getElementById('toastModal').style.display = 'flex';
+    }
+
+    function closeToast() {
+      document.getElementById('toastModal').style.display = 'none';
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle('light-mode');
+      const isLight = document.body.classList.contains('light-mode');
+      document.getElementById('themeToggle').innerText = isLight ? '🌙 ليلي' : '☀️ نهاري';
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-item[data-tab]').forEach(n => n.classList.remove('active'));
+      const target = document.getElementById('tab-' + tabName);
+      if (target) target.classList.add('active');
+      const nav = document.querySelector(`.nav-item[data-tab="${tabName}"]`);
+      if (nav) nav.classList.add('active');
+
+      if (tabName === 'gallery' || tabName === 'stats') loadStickers();
+      if (tabName === 'link') refreshWaStatus();
+    }
+
+    async function verifyAdmin(silent = false) {
+      const pass = silent ? adminPassword : document.getElementById('adminPassInput').value.trim();
+      if (!pass) return;
+      try {
+        const res = await fetch('/api/verify-admin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: pass })
+        });
+        if (res.ok) {
+          adminPassword = pass;
+          localStorage.setItem('layla_admin_pass', pass);
+          document.getElementById('adminLoginCard').style.display = 'none';
+          document.getElementById('adminActiveBanner').style.display = 'flex';
+        } else if (!silent) {
+          showToast('كلمة مرور الإدارة غير صحيحة');
+        }
+      } catch {}
+    }
+
+    function logoutAdmin() {
+      adminPassword = '';
+      localStorage.removeItem('layla_admin_pass');
+      document.getElementById('adminLoginCard').style.display = 'block';
+      document.getElementById('adminActiveBanner').style.display = 'none';
+    }
+
+    function handleFileSelect(input) {
+      const zone = document.getElementById('fileDropZone');
+      const label = document.getElementById('selectedFileName');
+      if (input.files && input.files[0]) {
+        const file = input.files[0];
+        zone.classList.add('has-file');
+        label.innerText = file.name;
+        currentTempFile = null;
+        const vid = document.getElementById('previewVideo');
+        vid.src = URL.createObjectURL(file);
+        document.getElementById('previewBox').style.display = 'block';
+        vid.onloadedmetadata = () => {
+          document.getElementById('endTime').value = Math.min(40, Math.floor(vid.duration) || 10);
+        };
+      }
+    }
+
+    async function pasteFromClipboard() {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          document.getElementById('socialUrlInput').value = text.trim();
+        }
+      } catch {
+        showToast('اضغطي مطولاً داخل خانة الرابط واختاري "لصق"');
+      }
+    }
+
+    function clearUrlInput() {
+      document.getElementById('socialUrlInput').value = '';
+    }
+
+    async function fetchSocialVideo() {
+      const url = document.getElementById('socialUrlInput').value.trim();
+      if (!url) return showToast('يرجى لصق رابط الفيديو أولاً');
+      if (!adminPassword) return showToast('يرجى تسجيل الدخول للإدارة أولاً');
+
+      const btn = document.getElementById('fetchUrlBtn');
+      btn.disabled = true;
+      btn.innerText = 'جاري...';
+
+      const applyVideoPreview = (tempFileName, previewUrl) => {
+        currentTempFile = tempFileName;
+        document.getElementById('videoFileInput').value = '';
+        const vid = document.getElementById('previewVideo');
+        vid.src = previewUrl;
+        document.getElementById('previewBox').style.display = 'block';
+        vid.onloadedmetadata = () => {
+          document.getElementById('endTime').value = Math.min(40, Math.floor(vid.duration) || 10);
+        };
+      };
+
+      try {
+        const res = await fetch('/api/fetch-url', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url, password: adminPassword })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          applyVideoPreview(data.tempFileName, data.previewUrl);
+          return;
+        }
+
+        const extractors = [
+          'https://api.cobalt.tools/',
+          'https://cobalt-api.kwiatekmiki.com/',
+          'https://cobalt.canine.tools/',
+          'https://co.wuk.sh/api/json'
+        ];
+
+        for (const api of extractors) {
+          try {
+            const cRes = await fetch(api, {
+              method: 'POST',
+              headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+              body: JSON.stringify({ url })
+            });
+            if (!cRes.ok) continue;
+            const cData = await cRes.json();
+            const directMp4 = cData?.url || cData?.picker?.[0]?.url;
+            if (directMp4) {
+              const saveRes = await fetch('/api/save-direct-video', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ videoUrl: directMp4, password: adminPassword })
+              });
+              const saveData = await saveRes.json();
+              if (saveRes.ok && saveData.success) {
+                applyVideoPreview(saveData.tempFileName, saveData.previewUrl);
+                return;
+              }
+            }
+          } catch {}
+        }
+
+        throw new Error(data.error || 'تعذر جلب الفيديو من هذا الرابط حالياً');
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'جلب';
+      }
+    }
+
+    async function publishSticker() {
+      if (!adminPassword) return showToast('يرجى تسجيل الدخول للإدارة أولاً');
+      const fileInput = document.getElementById('videoFileInput');
+      const socialUrl = document.getElementById('socialUrlInput').value.trim();
+
+      if (!fileInput.files[0] && !currentTempFile && !socialUrl) {
+        return showToast('يرجى اختيار فيديو من الجهاز أو لصق رابط أولاً');
+      }
+
+      const btn = document.getElementById('publishBtn');
+      btn.disabled = true;
+      btn.innerText = '⏳ جاري المعالجة والنشر...';
+
+      try {
+        const fd = new FormData();
+        fd.append('password', adminPassword);
+        fd.append('title', document.getElementById('stickerTitle').value);
+        fd.append('category', document.getElementById('stickerCategory').value);
+        fd.append('overlayText', document.getElementById('overlayText').value);
+        fd.append('watermarkText', document.getElementById('watermarkText').value);
+        fd.append('startTime', document.getElementById('startTime').value);
+        fd.append('endTime', document.getElementById('endTime').value);
+        fd.append('speed', document.getElementById('speedInput').value);
+        fd.append('publishToChannel', document.getElementById('publishToChannel').checked);
+
+        if (fileInput.files[0]) {
+          fd.append('video', fileInput.files[0]);
+        } else if (currentTempFile) {
+          fd.append('tempFileName', currentTempFile);
+        } else {
+          fd.append('socialUrl', socialUrl);
+        }
+
+        const res = await fetch('/api/publish', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'حدث خطأ أثناء المعالجة');
+
+        currentTempFile = null;
+        showToast('🎉 تم إنشاء الستيكر الصوتي بنجاح!' + (data.channelNote || ''));
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = '🚀 معالجة ونشر الستيكر';
+      }
+    }
+
+    async function refreshWaStatus() {
+      try {
+        const res = await fetch('/api/wa-info');
+        const data = await res.json();
+        const badge = document.getElementById('waStatusBadge');
+        if (data.status === 'connected') {
+          badge.className = 'status-pill connected';
+          badge.innerText = `✅ متصل (${data.phone || 'نشط'})`;
+        } else {
+          badge.className = 'status-pill disconnected';
+          badge.innerText = '⚠️ غير متصل — اربطي الرقم';
+        }
+      } catch {}
+    }
+
+    async function requestPairCode() {
+      if (!adminPassword) return showToast('سجّلي الدخول للإدارة أولاً');
+      const phone = document.getElementById('pairPhoneInput').value.trim();
+      if (!phone) return showToast('أدخلي رقم الواتساب');
+
+      const btn = document.getElementById('pairBtn');
+      btn.disabled = true;
+      btn.innerText = 'جاري...';
+
+      try {
+        const res = await fetch('/api/pair-phone', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: adminPassword, phone })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        document.getElementById('pairCodeValue').innerText = data.code;
+        document.getElementById('pairCodeBox').style.display = 'block';
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'توليد كود';
+      }
+    }
+
+    function copyPairCode() {
+      const code = document.getElementById('pairCodeValue').innerText;
+      navigator.clipboard?.writeText(code.replace('-', ''));
+      showToast('تم نسخ الكود!');
+    }
+
+    async function resetWaSession() {
+      if (!adminPassword) return showToast('سجّلي الدخول للإدارة أولاً');
+      await fetch('/api/wa-reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: adminPassword })
+      });
+      showToast('تمت إعادة ضبط الجلسة، يمكنكِ توليد كود جديد الآن.');
+      refreshWaStatus();
+    }
+
+    async function loadStickers() {
+      try {
+        const res = await fetch('/api/stickers');
+        const list = await res.json();
+        document.getElementById('statTotal').innerText = list.length;
+        document.getElementById('statLikes').innerText = list.reduce((a, b) => a + (b.likes || 0), 0);
+
+        const grid = document.getElementById('stickersGrid');
+        grid.innerHTML = list.map(s => `
+          <div class="sticker-card">
+            <img src="${s.stickerUrl}" loading="lazy" onclick="playAudio('${s.audioUrl}')" />
+            <div class="sticker-title">${s.title}</div>
+            <div class="sticker-actions">
+              <button class="small-pill-btn" onclick="playAudio('${s.audioUrl}')">🔊 استماع</button>
+              ${adminPassword ? `<button class="small-pill-btn" onclick="resendSticker('${s.id}')">📤 إرسال</button>` : ''}
+              ${adminPassword ? `<button class="small-pill-btn" style="color:#fca5a5;" onclick="deleteSticker('${s.id}')">🗑️</button>` : ''}
+            </div>
+          </div>
+        `).join('');
+      } catch {}
+    }
+
+    function playAudio(url) {
+      if (currentAudio) currentAudio.pause();
+      currentAudio = new Audio(url);
+      currentAudio.play();
+    }
+
+    async function resendSticker(id) {
+      const res = await fetch(`/api/resend/${id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: adminPassword })
+      });
+      const data = await res.json();
+      showToast(res.ok ? '✅ تم إعادة الإرسال!' : data.error);
+    }
+
+    async function deleteSticker(id) {
+      await fetch(`/api/delete/${id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: adminPassword })
+      });
+      loadStickers();
+    }
+
+    if (adminPassword) verifyAdmin(true);
+    refreshWaStatus();
+  </script>
+</body>
+</html>
