@@ -439,6 +439,123 @@ async function videoHasAudio(filePath) {
   }
 }
 
+
+/* ===== إطار الستيكر: احتواء كامل / قصّ يدوي / حجم وموضع يدوي =====
+   frameMode: crop (افتراضي، مربع كامل) | fit-blur | fit-white
+   frameZoom: 0.5–2 (1 = احتواء كامل داخل المربع، أكبر = تقريب وقصّ الحواف)
+   frameX/frameY: 0–1 موضع المحاذاة (0.5 = المنتصف)
+   frameBg: blur | white | pink  (خلفية المنطقة الفارغة)
+   cropX/cropY/cropW/cropH: مستطيل القصّ اليدوي المُطبَّع من الاستوديو.
+   بعد قصّ المستطيل يُحتوى داخل المربع دون قصّ إضافي (إلا إذا كبّرت المستخدمة الحجم). */
+function clampNum(v, lo, hi, fallback) {
+  const n = parseFloat(v);
+  return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : fallback;
+}
+function parseFrameParams(body = {}) {
+  const mode = ['fit-blur', 'fit-white', 'crop'].includes(body.frameMode) ? body.frameMode : 'crop'; // الافتراضي: مربع كامل العرض، لا شريط طويل ضيّق
+  let bg = ['blur', 'white', 'pink'].includes(body.frameBg) ? body.frameBg : null;
+  if (!bg) bg = mode === 'fit-white' ? 'white' : 'blur';
+  let zoom = null;
+  if (body.frameZoom !== undefined && body.frameZoom !== null && body.frameZoom !== '') {
+    zoom = parseFloat(body.frameZoom);
+    if (!Number.isFinite(zoom)) zoom = null;
+    else {
+      if (zoom > 2.5) zoom = zoom / 100; // قبول النسبة المئوية أيضًا (50–200)
+      zoom = Math.max(0.5, Math.min(2, zoom));
+    }
+  }
+  return {
+    mode,
+    bg,
+    zoom, // null = يُحسب من الوضع (احتواء=1، قصّ=ملء الإطار)
+    x: clampNum(body.frameX, 0, 1, 0.5),
+    y: clampNum(body.frameY, 0, 1, 0.5)
+  };
+}
+// هندسة الإطار: أبعاد الجزء المقصوص داخل المربع وموضعه
+function computeFrameGeometry({ targetSize, srcW, srcH, cropW = 1, cropH = 1, zoom = 1, x = 0.5, y = 0.5 }) {
+  const effW = Math.max(2, srcW * cropW);
+  const effH = Math.max(2, srcH * cropH);
+  const fitScale = Math.min(targetSize / effW, targetSize / effH);
+  const dw = Math.max(2, Math.round(effW * fitScale * zoom));
+  const dh = Math.max(2, Math.round(effH * fitScale * zoom));
+  return {
+    effW, effH, dw, dh,
+    dx: Math.round((targetSize - dw) * x),
+    dy: Math.round((targetSize - dh) * y),
+    coverZoom: Math.max(effW, effH) / Math.min(effW, effH)
+  };
+}
+async function getVideoDimensions(filePath) {
+  try {
+    const { stdout } = await execFileAsync('ffprobe', [
+      '-v', 'error', '-select_streams', 'v:0',
+      '-show_entries', 'stream=width,height:stream_side_data=rotation',
+      '-of', 'json', filePath
+    ]);
+    const stream = (JSON.parse(stdout).streams || [])[0] || {};
+    let w = stream.width || 0;
+    let h = stream.height || 0;
+    const rotation = Math.abs(((stream.side_data_list || []).find((d) => d.rotation !== undefined) || {}).rotation || 0);
+    if ((rotation === 90 || rotation === 270) && w && h) [w, h] = [h, w];
+    if (w > 0 && h > 0) return { width: w, height: h };
+  } catch {}
+  return { width: 540, height: 960 };
+}
+// بناء رسم ffmpeg: قصّ المستطيل ← احتواء داخل المربع بالحجم والموضع المطلوبين فوق الخلفية
+function buildStickerFilterGraph(opts) {
+  const {
+    targetSize, targetFps, spd, srcW, srcH,
+    cx, cy, cw, ch, frame,
+    showWatermark, watermarkText, overlayText, textColor, textX, textY
+  } = opts;
+  const probe = computeFrameGeometry({ targetSize, srcW, srcH, cropW: cw, cropH: ch, zoom: 1 });
+  const zoom = frame.zoom !== null && frame.zoom !== undefined
+    ? frame.zoom
+    : (frame.mode === 'crop' ? probe.coverZoom : 1);
+  const geo = computeFrameGeometry({ targetSize, srcW, srcH, cropW: cw, cropH: ch, zoom, x: frame.x, y: frame.y });
+  const S = targetSize;
+  const parts = [
+    `[0:v]crop=iw*${cw}:ih*${ch}:iw*${cx}:ih*${cy},setpts=${(1 / spd).toFixed(4)}*PTS,setsar=1[base]`
+  ];
+  if (frame.bg === 'blur') {
+    const sigma = Math.max(8, Math.round(S * 0.04));
+    parts.push(
+      `[base]split=2[bgsrc][fgsrc]`,
+      `[bgsrc]scale=${S}:${S}:force_original_aspect_ratio=increase:flags=lanczos,crop=${S}:${S},gblur=sigma=${sigma},eq=brightness=-0.04:saturation=1.15[bg]`,
+      `[fgsrc]scale=${geo.dw}:${geo.dh}:flags=lanczos[fg]`
+    );
+  } else if (frame.bg === 'pink') {
+    parts.push(
+      `gradients=s=${S}x${S}:c0=0xfbcfe8:c1=0xddd6fe:x0=0:y0=0:x1=${S}:y1=${S}:duration=60[bg]`,
+      `[base]scale=${geo.dw}:${geo.dh}:flags=lanczos[fg]`
+    );
+  } else {
+    parts.push(
+      `color=c=white:s=${S}x${S}:duration=60[bg]`,
+      `[base]scale=${geo.dw}:${geo.dh}:flags=lanczos[fg]`
+    );
+  }
+  const tail = [`[bg][fg]overlay=${geo.dx}:${geo.dy}:shortest=1`];
+  if (showWatermark !== 'false') {
+    const wmLabel = (watermarkText || '@Layla_world').trim().replace(/[:'\\]/g, '');
+    const wmFontSize = Math.max(12, Math.round(S * 0.04));
+    tail.push(`drawtext=text='${wmLabel}':fontcolor=white@0.92:fontsize=${wmFontSize}:box=1:boxcolor=black@0.45:boxborderw=4:x=w-text_w-8:y=h-text_h-8`);
+  }
+  if (overlayText && overlayText.trim()) {
+    const colorMap = { white: 'white', yellow: '#FACC15', red: '#EF4444', green: '#10B981', pink: '#EC4899' };
+    const fontColor = colorMap[textColor] || 'white';
+    const tx = clampNum(textX, 0.05, 0.95, 0.5);
+    const ty = clampNum(textY, 0.05, 0.95, 0.82);
+    const safeText = overlayText.trim().replace(/[:'\\]/g, ' ');
+    const textFontSize = Math.max(16, Math.round(S * 0.058));
+    tail.push(`drawtext=text='${safeText}':fontcolor=${fontColor}:fontsize=${textFontSize}:borderw=2:bordercolor=black:x=(w*${tx})-(text_w/2):y=(h*${ty})-(text_h/2)`);
+  }
+  tail.push('unsharp=5:5:0.5:5:5:0', 'format=rgba', `fps=${targetFps}`);
+  parts.push(tail.join(',') + '[out]');
+  return { graph: parts.join(';'), geometry: geo, zoom };
+}
+
 function computeSidecar(encryptedFileBuffer, mediaKeyBuffer, mediaTypeLabel) {
   const info = Buffer.from(`WhatsApp ${mediaTypeLabel} Keys`);
   const prk = crypto.createHmac('sha256', Buffer.alloc(32, 0)).update(mediaKeyBuffer).digest();
@@ -839,6 +956,7 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     const {
       password, title, category, publishToChannel, sendToPhone, sendToChannel, startTime, endTime, speed,
       cropX, cropY, cropW, cropH, overlayText, textColor, textX, textY,
+      frameMode, frameZoom, frameX, frameY, frameBg,
       showWatermark, watermarkText, tempFileName, socialUrl
     } = req.body;
 
@@ -880,50 +998,37 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     const oggPath = path.join(AUDIO_DIR, oggFilename);
     const m4aPath = path.join(AUDIO_DIR, m4aFilename);
 
-    let targetFps = 14, targetQuality = 58, targetSize = 448;
-    if (finalDuration > 30) { targetFps = 5; targetQuality = 28; targetSize = 256; }
-    else if (finalDuration > 20) { targetFps = 6; targetQuality = 32; targetSize = 300; }
-    else if (finalDuration > 12) { targetFps = 8; targetQuality = 38; targetSize = 350; }
-    else if (finalDuration > 7) { targetFps = 10; targetQuality = 46; targetSize = 400; }
+    // جودة عالية: نبدأ 512×512 دائمًا، والمحاولات تخفّض الجودة ثم الإطارات قبل الأبعاد
+    let targetFps = 18, targetQuality = 72, targetSize = 512;
+    if (finalDuration > 30) { targetFps = 8; targetQuality = 38; }
+    else if (finalDuration > 20) { targetFps = 10; targetQuality = 45; }
+    else if (finalDuration > 12) { targetFps = 12; targetQuality = 55; }
+    else if (finalDuration > 7) { targetFps = 15; targetQuality = 64; }
+
+    const frame = parseFrameParams({ frameMode, frameZoom, frameX, frameY, frameBg });
+    const srcDims = await getVideoDimensions(inputVideoPath);
 
     const MAX_WEBP_BYTES = 475 * 1024;
     let attempt = 0;
 
-    while (attempt < 6) {
-      const filterSteps = [
-        `crop=iw*${cw}:ih*${ch}:iw*${cx}:ih*${cy}`,
-        `setpts=${(1 / spd).toFixed(4)}*PTS`,
-        `scale=${targetSize}:${targetSize}:force_original_aspect_ratio=increase`,
-        `crop=${targetSize}:${targetSize}`
-      ];
-
-      if (showWatermark !== 'false') {
-        const wmLabel = (watermarkText || '@Layla_world').trim().replace(/[:'\\]/g, '');
-        const wmFontSize = Math.max(12, Math.round(targetSize * 0.04));
-        filterSteps.push(`drawtext=text='${wmLabel}':fontcolor=white@0.92:fontsize=${wmFontSize}:box=1:boxcolor=black@0.45:boxborderw=4:x=w-text_w-8:y=h-text_h-8`);
-      }
-
-      if (overlayText && overlayText.trim()) {
-        const colorMap = { white: 'white', yellow: '#FACC15', red: '#EF4444', green: '#10B981' };
-        const fontColor = colorMap[textColor] || 'white';
-        const tx = Math.max(0.05, Math.min(0.95, parseFloat(textX) || 0.5));
-        const ty = Math.max(0.05, Math.min(0.95, parseFloat(textY) || 0.82));
-        const safeText = overlayText.trim().replace(/[:'\\]/g, ' ');
-        const textFontSize = Math.max(16, Math.round(targetSize * 0.058));
-        filterSteps.push(`drawtext=text='${safeText}':fontcolor=${fontColor}:fontsize=${textFontSize}:borderw=2:bordercolor=black:x=(w*${tx})-(text_w/2):y=(h*${ty})-(text_h/2)`);
-      }
-
-      filterSteps.push('format=rgba', `fps=${targetFps}`);
+    while (attempt < 9) {
+      const { graph } = buildStickerFilterGraph({
+        targetSize, targetFps, spd,
+        srcW: srcDims.width, srcH: srcDims.height,
+        cx, cy, cw, ch, frame,
+        showWatermark, watermarkText, overlayText, textColor, textX, textY
+      });
       await execFileAsync('ffmpeg', [
         '-y', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath,
-        '-t', String(finalDuration), '-vf', filterSteps.join(','), '-vcodec', 'libwebp', '-lossless', '0',
+        '-t', String(finalDuration), '-filter_complex', graph, '-map', '[out]', '-vcodec', 'libwebp', '-lossless', '0',
         '-compression_level', '6', '-q:v', String(targetQuality), '-loop', '0', '-preset', 'default', '-an', stickerPath
       ]);
       await addStickerExif(stickerPath);
       if (fs.statSync(stickerPath).size <= MAX_WEBP_BYTES) break;
-      targetSize = Math.max(180, Math.round(targetSize * 0.82));
-      targetQuality = Math.max(18, targetQuality - 8);
-      targetFps = Math.max(4, targetFps - 2);
+      // نخفّض الجودة أولًا، ثم عدد الإطارات، والأبعاد آخر حل حفاظًا على الوضوح
+      if (targetQuality > 34) targetQuality = Math.max(34, targetQuality - 10);
+      else if (targetFps > 6) targetFps = Math.max(6, targetFps - 3);
+      else targetSize = Math.max(256, Math.round(targetSize * 0.85));
       attempt++;
     }
 
@@ -989,6 +1094,10 @@ module.exports = {
   sendNativeAudioSticker,
   waitForNewsletterAck,
   destinationsNote,
+  parseFrameParams,
+  computeFrameGeometry,
+  buildStickerFilterGraph,
+  getVideoDimensions,
   DATA_DIR,
   DB_FILE,
   AUTH_DIR,

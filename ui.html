@@ -107,7 +107,40 @@ body.dark-mode .nav-item.active{background:#4a044e;color:#f9a8d4}
 .file-zone b{display:block;font-size:14.5px}
 .file-zone small{color:var(--muted);font-weight:700}
 .preview-box{display:none;margin-top:16px}
-.preview-box video{width:100%;max-height:380px;border-radius:20px;background:#000;aspect-ratio:1;object-fit:contain}
+.frame-editor{position:relative;margin:0 auto;width:100%;max-width:420px;aspect-ratio:9/16;max-height:520px;border-radius:20px;overflow:hidden;background:#000;touch-action:none}
+.frame-editor video{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block}
+.crop-frame{position:absolute;border:3px solid #ec4899;border-radius:14px;box-shadow:0 0 0 9999px rgba(59,16,50,.45);cursor:move;touch-action:none;z-index:3}
+.crop-frame .handle{position:absolute;width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid #ec4899;box-shadow:0 2px 8px rgba(219,39,119,.45);touch-action:none;z-index:4}
+.crop-frame .handle.tl{top:-14px;left:-14px;cursor:nwse-resize}
+.crop-frame .handle.tr{top:-14px;right:-14px;cursor:nesw-resize}
+.crop-frame .handle.bl{bottom:-14px;left:-14px;cursor:nesw-resize}
+.crop-frame .handle.br{bottom:-14px;right:-14px;cursor:nwse-resize}
+.frame-modes{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.frame-modes .chip{flex:1;text-align:center}
+.frame-hint{color:var(--muted);font-weight:700;font-size:13px;text-align:center;margin:10px 0 0}
+.final-stage{position:relative;margin:12px auto 0;width:min(100%,320px);aspect-ratio:1;border-radius:20px;overflow:hidden;background:#fff;border:1.5px solid var(--border);touch-action:none}
+.final-stage video{position:absolute;display:block}
+#finalBgVideo{inset:0;width:100%;height:100%;object-fit:cover;filter:blur(16px) saturate(1.2);transform:scale(1.15)}
+.final-stage.bg-white{background:#fff}
+.final-stage.bg-pink{background:linear-gradient(135deg,#fbcfe8,#ddd6fe)}
+.final-wm{position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,.45);color:#fff;font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;z-index:3;pointer-events:none}
+.final-text{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:20px;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.7);cursor:move;z-index:4;touch-action:none;white-space:nowrap;padding:6px}
+.frame-controls{margin-top:14px;display:grid;gap:10px}
+.frame-controls .ctl{display:grid;grid-template-columns:110px 1fr 52px;align-items:center;gap:10px;font-weight:800;font-size:13.5px}
+.frame-controls input[type=range]{direction:ltr;width:100%;accent-color:var(--pink);padding:0;border:none;background:none}
+.frame-controls .val{text-align:center;color:var(--pink2);direction:ltr}
+.bg-choices{display:flex;gap:8px;flex-wrap:wrap}
+.bg-choices .chip{flex:1;text-align:center}
+.trim-sliders{display:grid;gap:12px;margin-top:14px}
+.trim-sliders .ctl{display:grid;grid-template-columns:96px 1fr 56px;align-items:center;gap:10px;font-weight:800;font-size:13.5px}
+.trim-sliders input[type=range]{direction:ltr;width:100%;accent-color:var(--pink);padding:0;border:none;background:none}
+.trim-sliders .val{text-align:center;color:var(--pink2);direction:ltr}
+.speed-btns{display:flex;gap:8px;margin-top:8px}
+.speed-btns .chip{flex:1;text-align:center;direction:ltr}
+.play-row{display:flex;gap:8px;margin-top:12px}
+.play-row .btn{flex:1}
+.color-choices{display:flex;gap:8px;margin-top:8px}
+.color-choices .chip{flex:1;text-align:center}
 .preview-ok{display:none;margin-top:10px;background:#dcfce7;color:#166534;font-weight:900;font-size:13px;padding:10px 14px;border-radius:14px;text-align:center}
 body.dark-mode .preview-ok{background:#052e16;color:#86efac}
 .trim-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
@@ -195,7 +228,7 @@ body.dark-mode .preview-ok{background:#052e16;color:#86efac}
         <label class="file-zone" id="fileDropZone">
           <input type="file" id="videoFileInput" accept="video/*" onchange="handleFileSelect(this)" />
           <span class="ic">📁</span>
-          <span><b id="selectedFileName">اختيار مقطع من ألبوم الصور</b><small>MP4, MOV • قص تلقائي مربع 1:1</small></span>
+          <span><b id="selectedFileName">اختيار مقطع من ألبوم الصور</b><small>MP4, MOV • إطار مربع تتحكمين فيه بنفسك</small></span>
         </label>
         <label class="label">أو الصقي رابطًا ثم اضغطي «جلب» للمعاينة قبل النشر</label>
         <div class="row">
@@ -204,7 +237,45 @@ body.dark-mode .preview-ok{background:#052e16;color:#86efac}
           <button type="button" class="btn" id="fetchUrlBtn" onclick="fetchSocialVideo()">جلب</button>
         </div>
         <div class="preview-box" id="previewBox">
-          <video id="previewVideo" controls playsinline></video>
+          <label class="label">🎀 قصّ ومعاينة الستيكر مباشرة</label>
+          <div class="frame-editor" id="frameEditor">
+            <video id="previewVideo" playsinline loop></video>
+            <div class="crop-frame" id="cropFrame">
+              <span class="handle tl" data-corner="tl"></span>
+              <span class="handle tr" data-corner="tr"></span>
+              <span class="handle bl" data-corner="bl"></span>
+              <span class="handle br" data-corner="br"></span>
+            </div>
+          </div>
+          <p class="frame-hint">اسحبي الإطار الوردي أو زواياه لاختيار ما يظهر في الستيكر • المربع يملأ الستيكر كاملًا</p>
+          <div class="frame-modes">
+            <button type="button" class="chip active" id="modeSmart" onclick="setFrameModeUi('smart')">✨ قص ذكي</button>
+            <button type="button" class="chip" id="modeSquare" onclick="setFrameModeUi('square')">مربع 1:1</button>
+            <button type="button" class="chip" id="modeFull" onclick="setFrameModeUi('full')">🖼️ الفيديو كامل</button>
+          </div>
+          <p class="frame-hint" id="frameModeHint">القص الذكي يضع المربع فوق النص والشخصية ويقصّ الفراغات</p>
+          <div class="play-row">
+            <button type="button" class="btn secondary" id="playToggleBtn" onclick="togglePreviewPlay()">▶️ تشغيل</button>
+            <button type="button" class="btn secondary" id="soundToggleBtn" onclick="togglePreviewSound()">🔊 الصوت يعمل</button>
+          </div>
+          <label class="label" style="margin-top:16px">شكل الستيكر النهائي (مربع كامل)</label>
+          <div class="final-stage" id="finalStage">
+            <video id="finalBgVideo" playsinline muted loop></video>
+            <video id="finalVideo" playsinline muted loop></video>
+            <div class="final-text" id="finalText" style="display:none"></div>
+            <div class="final-wm" id="finalWm">@Layla_world</div>
+          </div>
+          <div class="frame-controls">
+            <div class="ctl"><span>حجم الفيديو</span><input type="range" id="frameZoom" min="50" max="200" step="1" value="100" oninput="onFrameControl()" /><span class="val" id="frameZoomVal">100%</span></div>
+            <div class="ctl"><span>يمين / يسار</span><input type="range" id="frameX" min="0" max="100" step="1" value="50" oninput="onFrameControl()" /><span class="val" id="frameXVal">50%</span></div>
+            <div class="ctl"><span>أعلى / أسفل</span><input type="range" id="frameY" min="0" max="100" step="1" value="50" oninput="onFrameControl()" /><span class="val" id="frameYVal">50%</span></div>
+          </div>
+          <label class="label">خلفية المنطقة الفارغة</label>
+          <div class="bg-choices">
+            <button type="button" class="chip active" data-bg="blur" onclick="setFrameBg('blur')">ضبابية</button>
+            <button type="button" class="chip" data-bg="white" onclick="setFrameBg('white')">بيضاء</button>
+            <button type="button" class="chip" data-bg="pink" onclick="setFrameBg('pink')">وردية</button>
+          </div>
           <div class="preview-ok" id="previewOk">✅ تمت المعاينة — تابعي للقصّ والسرعة</div>
         </div>
         <div class="step-nav">
@@ -214,11 +285,26 @@ body.dark-mode .preview-ok{background:#052e16;color:#86efac}
 
       <div class="step-panel" data-step-panel="2">
         <div class="trim-grid">
-          <div><label class="label">البداية (ثانية)</label><input type="number" id="startTime" value="0" min="0" step="0.5" /></div>
-          <div><label class="label">النهاية (ثانية)</label><input type="number" id="endTime" value="10" min="1" max="40" step="0.5" /></div>
-          <div><label class="label">السرعة</label><input type="number" id="speedInput" value="1" min="0.5" max="2" step="0.1" /></div>
+          <div><label class="label">البداية (ثانية)</label><input type="number" id="startTime" value="0" min="0" step="0.5" oninput="onTrimNumber()" /></div>
+          <div><label class="label">النهاية (ثانية)</label><input type="number" id="endTime" value="10" min="1" max="40" step="0.5" oninput="onTrimNumber()" /></div>
+          <div><label class="label">السرعة</label><input type="number" id="speedInput" value="1" min="0.5" max="2.5" step="0.05" oninput="onSpeedNumber()" /></div>
         </div>
-        <p style="color:var(--muted);font-weight:700;font-size:13px">سيُقصّ المقطع مربعًا 1:1 مثل ستيكر واتساب، حتى 40 ثانية.</p>
+        <div class="trim-sliders">
+          <div class="ctl"><span>بداية القص</span><input type="range" id="startRange" min="0" max="40" step="0.1" value="0" oninput="onTrimRange()" /><span class="val" id="startRangeVal">0.0s</span></div>
+          <div class="ctl"><span>نهاية القص</span><input type="range" id="endRange" min="0" max="40" step="0.1" value="10" oninput="onTrimRange()" /><span class="val" id="endRangeVal">10.0s</span></div>
+        </div>
+        <div class="play-row">
+          <button type="button" class="btn secondary" onclick="togglePreviewPlay()">▶️ / ⏸️ تشغيل وإيقاف</button>
+          <button type="button" class="btn secondary" onclick="togglePreviewSound()">🔊 / 🔇 الصوت</button>
+        </div>
+        <label class="label">السرعة</label>
+        <div class="speed-btns">
+          <button type="button" class="chip active" data-speed="1" onclick="setSpeed(1)">1x</button>
+          <button type="button" class="chip" data-speed="1.25" onclick="setSpeed(1.25)">1.25x</button>
+          <button type="button" class="chip" data-speed="1.5" onclick="setSpeed(1.5)">1.5x</button>
+          <button type="button" class="chip" data-speed="2" onclick="setSpeed(2)">2x</button>
+        </div>
+        <p style="color:var(--muted);font-weight:700;font-size:13px" id="frameHint">الستيكر مربع كامل العرض كما اخترتِه بالإطار الوردي، حتى 40 ثانية. <span id="durationReadout"></span></p>
         <div class="step-nav">
           <button class="btn secondary" onclick="goStep(1)">→ رجوع</button>
           <button class="btn" onclick="goStep(3)">تابعي للمسات ←</button>
@@ -229,8 +315,8 @@ body.dark-mode .preview-ok{background:#052e16;color:#86efac}
         <div class="fields">
           <div><label class="label">عنوان الستيكر (اختياري)</label><input type="text" id="stickerTitle" placeholder="اتركيه فارغاً أو اكتبي اسماً..." oninput="updateSummary()" /></div>
           <div><label class="label">القسم</label><select id="stickerCategory" onchange="updateSummary()"></select></div>
-          <div><label class="label">نص إضافي على الستيكر</label><input type="text" id="overlayText" placeholder="اكتبي عبارة قصيرة..." /></div>
-          <div><label class="label">حقوق العلامة المائية</label><input type="text" id="watermarkText" class="ltr" value="@Layla_world" /></div>
+          <div><label class="label">نص إضافي على الستيكر (اسحبيه في المعاينة)</label><input type="text" id="overlayText" placeholder="اكتبي عبارة قصيرة..." oninput="applyFrame()" /><div class="color-choices"><button type="button" class="chip active" data-tcolor="white" onclick="setTextColor('white')">أبيض</button><button type="button" class="chip" data-tcolor="yellow" onclick="setTextColor('yellow')">أصفر</button><button type="button" class="chip" data-tcolor="pink" onclick="setTextColor('pink')">وردي</button></div></div>
+          <div><label class="label">حقوق العلامة المائية</label><input type="text" id="watermarkText" class="ltr" value="@Layla_world" oninput="applyFrame()" /></div>
         </div>
         <div class="step-nav">
           <button class="btn secondary" onclick="goStep(2)">→ رجوع</button>
@@ -557,19 +643,296 @@ function goStep(n){
 }
 function setPreview(src){
   const vid=document.getElementById('previewVideo');
-  vid.src=src;
+  allPreviewVideos().forEach(v=>{v.src=src;});
   document.getElementById('previewBox').style.display='block';
   document.getElementById('previewOk').style.display='block';
   previewReady=true;
   document.getElementById('toStep2Btn').disabled=false;
-  vid.onloadedmetadata=()=>{document.getElementById('endTime').value=Math.min(40,Math.floor(vid.duration)||10);};
+  resetFrameState();
+  vid.onloadedmetadata=()=>{
+    const dur=vid.duration||10;
+    document.getElementById('endTime').value=Math.min(40,Math.floor(dur)||10);
+    ['startRange','endRange'].forEach(id=>{document.getElementById(id).max=Math.max(1,Math.floor(dur));});
+    const aspect=(vid.videoWidth||540)/(vid.videoHeight||960);
+    const ed=document.getElementById('frameEditor');
+    ed.style.aspectRatio=(vid.videoWidth||540)+' / '+(vid.videoHeight||960);
+    ed.style.width=aspect<1?('min(100%,'+Math.round(520*aspect)+'px)'):'100%';
+    syncTrimUi(); applyFrame();
+    setTimeout(()=>{ if(frameState.mode==='smart') smartFrame(); },350);
+  };
 }
 function clearPreview(){
   previewReady=false;
   currentTempFile=null;
+  allPreviewVideos().forEach(v=>{try{v.pause();}catch{}});
   document.getElementById('previewBox').style.display='none';
   document.getElementById('previewOk').style.display='none';
   document.getElementById('toStep2Btn').disabled=true;
+}
+
+/* ===== إطار الستيكر: قصّ يدوي + حجم وموضع ===== */
+const frameState={mode:'smart',bg:'blur',zoom:1,x:0.5,y:0.5,
+  rect:{x:0,y:0.22,w:1,h:0.5625},textX:0.5,textY:0.82,textColor:'white'};
+function allPreviewVideos(){
+  return ['previewVideo','finalVideo','finalBgVideo'].map(id=>document.getElementById(id)).filter(Boolean);
+}
+function srcDims(){
+  const v=document.getElementById('previewVideo');
+  return {w:v.videoWidth||540,h:v.videoHeight||960};
+}
+function clamp01(v){return Math.max(0,Math.min(1,v));}
+function resetFrameState(){
+  frameState.mode='smart'; frameState.bg='blur'; frameState.zoom=1;
+  frameState.x=0.5; frameState.y=0.5; frameState.textX=0.5; frameState.textY=0.82;
+  const {w,h}=srcDims(); const side=Math.min(w,h);
+  frameState.rect={x:(w-side)/2/w,y:Math.max(0,(h-side)*0.35)/h,w:side/w,h:side/h};
+  document.getElementById('frameZoom').value=100;
+  document.getElementById('frameX').value=50;
+  document.getElementById('frameY').value=50;
+  syncFrameModeButtons(); syncBgButtons(); applyFrame();
+}
+function syncFrameModeButtons(){
+  [['modeSmart','smart'],['modeSquare','square'],['modeFull','full']].forEach(([id,m])=>{
+    document.getElementById(id).classList.toggle('active',frameState.mode===m);
+  });
+  const hints={
+    smart:'القص الذكي يضع المربع فوق النص والشخصية ويقصّ الفراغات — اسحبيه لتعديله',
+    square:'مربع كامل العرض: اسحبي الإطار أو زواياه لاختيار ما يظهر',
+    full:'الفيديو كامل دون قصّ، مع خلفية في الجوانب الفارغة'
+  };
+  document.getElementById('frameModeHint').innerText=hints[frameState.mode];
+}
+function syncBgButtons(){
+  document.querySelectorAll('[data-bg]').forEach(b=>b.classList.toggle('active',b.dataset.bg===frameState.bg));
+}
+function squareRectCentered(){
+  const {w,h}=srcDims(); const side=Math.min(w,h);
+  return {x:(w-side)/2/w,y:Math.max(0,(h-side)*0.35)/h,w:side/w,h:side/h};
+}
+function setFrameModeUi(mode){
+  frameState.mode=mode;
+  if(mode==='full'){ frameState.rect={x:0,y:0,w:1,h:1}; frameState.zoom=1; document.getElementById('frameZoom').value=100; }
+  else if(mode==='square'){ frameState.rect=squareRectCentered(); }
+  else if(mode==='smart'){ smartFrame(); }
+  syncFrameModeButtons(); applyFrame();
+}
+function setFrameBg(bg){ frameState.bg=bg; syncBgButtons(); applyFrame(); }
+function setTextColor(c){
+  frameState.textColor=c;
+  document.querySelectorAll('[data-tcolor]').forEach(b=>b.classList.toggle('active',b.dataset.tcolor===c));
+  applyFrame();
+}
+function onFrameControl(){
+  frameState.zoom=document.getElementById('frameZoom').value/100;
+  frameState.x=document.getElementById('frameX').value/100;
+  frameState.y=document.getElementById('frameY').value/100;
+  applyFrame();
+}
+/* قص ذكي: إيجاد حدود المحتوى غير الفارغ ووضع مربع كامل العرض فوقه */
+function smartFrame(){
+  const vid=document.getElementById('previewVideo');
+  const {w:sw,h:sh}=srcDims();
+  const fallback=()=>{ frameState.rect=squareRectCentered(); applyFrame(); };
+  if(!vid.videoWidth) return fallback();
+  try{
+    const W=108,H=Math.max(2,Math.round(108*sh/sw));
+    const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+    const ctx=cv.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(vid,0,0,W,H);
+    const data=ctx.getImageData(0,0,W,H).data;
+    const px=(x,y)=>{const i=(y*W+x)*4;return [data[i],data[i+1],data[i+2]];};
+    const corners=[px(2,2),px(W-3,2),px(2,H-3),px(W-3,H-3)];
+    const bg=[0,1,2].map(c=>corners.reduce((a,p)=>a+p[c],0)/4);
+    let minX=W,minY=H,maxX=-1,maxY=-1;
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+      const p=px(x,y);
+      if(Math.abs(p[0]-bg[0])+Math.abs(p[1]-bg[1])+Math.abs(p[2]-bg[2])>70){
+        if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y;
+      }
+    }
+    if(maxX<0) return fallback();
+    const bx=minX/W*sw, by=minY/H*sh, bw=(maxX-minX+1)/W*sw, bh=(maxY-minY+1)/H*sh;
+    if(bw*bh>0.97*sw*sh) return fallback();
+    const minSide=Math.min(sw,sh);
+    let side=Math.min(minSide,Math.max(bw,bh)*1.05);
+    side=Math.max(side,minSide*0.55);
+    let left=bx+bw/2-side/2;
+    let top=bh>side? by-side*0.03 : by+bh/2-side/2;
+    left=Math.max(0,Math.min(sw-side,left));
+    top=Math.max(0,Math.min(sh-side,top));
+    frameState.rect={x:left/sw,y:top/sh,w:side/sw,h:side/sh};
+  }catch(e){ return fallback(); }
+  applyFrame();
+}
+function applyFrame(){
+  const r=frameState.rect;
+  const frame=document.getElementById('cropFrame');
+  if(frame){
+    frame.style.left=(r.x*100)+'%'; frame.style.top=(r.y*100)+'%';
+    frame.style.width=(r.w*100)+'%'; frame.style.height=(r.h*100)+'%';
+    frame.querySelectorAll('.handle').forEach(hd=>hd.style.display=frameState.mode==='full'?'none':'block');
+  }
+  const {w:sw,h:sh}=srcDims();
+  const cropAspect=(r.w*sw)/(r.h*sh);
+  let fw=cropAspect>=1?100:cropAspect*100;
+  let fh=cropAspect>=1?100/cropAspect:100;
+  fw*=frameState.zoom; fh*=frameState.zoom;
+  const offX=(100-fw)*frameState.x, offY=(100-fh)*frameState.y;
+  const fv=document.getElementById('finalVideo');
+  if(fv){
+    const wholeW=fw/Math.max(r.w,0.01), wholeH=fh/Math.max(r.h,0.01);
+    fv.style.width=wholeW+'%'; fv.style.height=wholeH+'%';
+    fv.style.left=(offX-r.x*wholeW)+'%'; fv.style.top=(offY-r.y*wholeH)+'%';
+  }
+  const stage=document.getElementById('finalStage');
+  if(stage){
+    stage.className='final-stage'+(frameState.bg==='white'?' bg-white':frameState.bg==='pink'?' bg-pink':'');
+    document.getElementById('finalBgVideo').style.display=frameState.bg==='blur'?'block':'none';
+  }
+  const txt=document.getElementById('overlayText')?document.getElementById('overlayText').value.trim():'';
+  const ft=document.getElementById('finalText');
+  if(ft){
+    ft.style.display=txt?'block':'none'; ft.innerText=txt;
+    ft.style.left=(frameState.textX*100)+'%'; ft.style.top=(frameState.textY*100)+'%';
+    ft.style.color={white:'#fff',yellow:'#FACC15',pink:'#EC4899'}[frameState.textColor]||'#fff';
+  }
+  const wm=document.getElementById('watermarkText');
+  const fwm=document.getElementById('finalWm');
+  if(wm&&fwm) fwm.innerText=wm.value.trim()||'@Layla_world';
+  document.getElementById('frameZoomVal').innerText=Math.round(frameState.zoom*100)+'%';
+  document.getElementById('frameXVal').innerText=Math.round(frameState.x*100)+'%';
+  document.getElementById('frameYVal').innerText=Math.round(frameState.y*100)+'%';
+  updateDurationReadout();
+}
+/* سحب الإطار وزواياه */
+(function initFrameDrag(){
+  const editor=document.getElementById('frameEditor');
+  const frame=document.getElementById('cropFrame');
+  if(!editor||!frame) return;
+  let drag=null;
+  frame.addEventListener('pointerdown',e=>{
+    if(frameState.mode==='full') return;
+    const corner=e.target.dataset?e.target.dataset.corner:null;
+    drag={corner,startX:e.clientX,startY:e.clientY,rect:{...frameState.rect}};
+    frame.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  frame.addEventListener('pointermove',e=>{
+    if(!drag) return;
+    const box=editor.getBoundingClientRect();
+    const {w:sw,h:sh}=srcDims();
+    const dx=(e.clientX-drag.startX)/box.width;
+    const dy=(e.clientY-drag.startY)/box.height;
+    const r={...drag.rect};
+    if(!drag.corner){
+      r.x=clamp01(Math.min(r.x+dx,1-r.w)); if(r.x+dx<0)r.x=0;
+      r.y=clamp01(Math.min(r.y+dy,1-r.h)); if(r.y+dy<0)r.y=0;
+      r.x=Math.max(0,Math.min(1-r.w,drag.rect.x+dx));
+      r.y=Math.max(0,Math.min(1-r.h,drag.rect.y+dy));
+    }else{
+      // تغيير الحجم مع بقاء الإطار مربعًا بالبكسل
+      const anchorX=drag.corner.includes('l')?drag.rect.x+drag.rect.w:drag.rect.x;
+      const anchorY=drag.corner.includes('t')?drag.rect.y+drag.rect.h:drag.rect.y;
+      const curX=drag.corner.includes('l')?drag.rect.x+dx:drag.rect.x+drag.rect.w+dx;
+      const curY=drag.corner.includes('t')?drag.rect.y+dy:drag.rect.y+drag.rect.h+dy;
+      let sidePx=Math.max(Math.abs(curX-anchorX)*sw,Math.abs(curY-anchorY)*sh);
+      sidePx=Math.max(Math.min(sw,sh)*0.25,Math.min(Math.min(sw,sh),sidePx));
+      let nx=drag.corner.includes('l')?anchorX-sidePx/sw:anchorX;
+      let ny=drag.corner.includes('t')?anchorY-sidePx/sh:anchorY;
+      nx=Math.max(0,Math.min(1-sidePx/sw,nx));
+      ny=Math.max(0,Math.min(1-sidePx/sh,ny));
+      r.x=nx; r.y=ny; r.w=sidePx/sw; r.h=sidePx/sh;
+    }
+    frameState.rect=r;
+    if(frameState.mode==='smart'){frameState.mode='square';syncFrameModeButtons();}
+    applyFrame();
+  });
+  const end=()=>{drag=null;};
+  frame.addEventListener('pointerup',end);
+  frame.addEventListener('pointercancel',end);
+  /* سحب النص الإضافي على المعاينة النهائية */
+  const ft=document.getElementById('finalText');
+  const stage=document.getElementById('finalStage');
+  let tdrag=null;
+  ft.addEventListener('pointerdown',e=>{
+    tdrag={startX:e.clientX,startY:e.clientY,x:frameState.textX,y:frameState.textY};
+    ft.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  ft.addEventListener('pointermove',e=>{
+    if(!tdrag) return;
+    const box=stage.getBoundingClientRect();
+    frameState.textX=Math.max(0.05,Math.min(0.95,tdrag.x+(e.clientX-tdrag.startX)/box.width));
+    frameState.textY=Math.max(0.05,Math.min(0.95,tdrag.y+(e.clientY-tdrag.startY)/box.height));
+    applyFrame();
+  });
+  ft.addEventListener('pointerup',()=>{tdrag=null;});
+})();
+/* تشغيل المعاينة ومزامنة النسخ */
+function togglePreviewPlay(){
+  const vid=document.getElementById('previewVideo');
+  const btn=document.getElementById('playToggleBtn');
+  if(vid.paused){
+    const start=parseFloat(document.getElementById('startTime').value)||0;
+    const end=parseFloat(document.getElementById('endTime').value)||10;
+    if(vid.currentTime<start||vid.currentTime>=end) vid.currentTime=start;
+    allPreviewVideos().forEach(v=>{try{v.currentTime=vid.currentTime;v.play();}catch{}});
+    if(btn) btn.innerText='⏸️ إيقاف';
+  }else{
+    allPreviewVideos().forEach(v=>{try{v.pause();}catch{}});
+    if(btn) btn.innerText='▶️ تشغيل';
+  }
+}
+function togglePreviewSound(){
+  const vid=document.getElementById('previewVideo');
+  vid.muted=!vid.muted;
+  const btn=document.getElementById('soundToggleBtn');
+  if(btn) btn.innerText=vid.muted?'🔇 الصوت مكتوم':'🔊 الصوت يعمل';
+}
+document.getElementById('previewVideo').addEventListener('timeupdate',()=>{
+  const vid=document.getElementById('previewVideo');
+  const start=parseFloat(document.getElementById('startTime').value)||0;
+  const end=parseFloat(document.getElementById('endTime').value)||10;
+  if(previewReady&&vid.currentTime>=end&&!vid.paused){
+    allPreviewVideos().forEach(v=>{try{v.currentTime=start;}catch{}});
+  }
+});
+/* قصّ الوقت والسرعة */
+function syncTrimUi(){
+  const st=parseFloat(document.getElementById('startTime').value)||0;
+  const en=parseFloat(document.getElementById('endTime').value)||10;
+  document.getElementById('startRange').value=st;
+  document.getElementById('endRange').value=en;
+  document.getElementById('startRangeVal').innerText=st.toFixed(1)+'s';
+  document.getElementById('endRangeVal').innerText=en.toFixed(1)+'s';
+  updateDurationReadout();
+}
+function onTrimRange(){
+  let st=parseFloat(document.getElementById('startRange').value)||0;
+  let en=parseFloat(document.getElementById('endRange').value)||10;
+  if(en<st+0.5){ en=st+0.5; }
+  document.getElementById('startTime').value=st.toFixed(1);
+  document.getElementById('endTime').value=en.toFixed(1);
+  syncTrimUi();
+}
+function onTrimNumber(){ syncTrimUi(); }
+function setSpeed(v){
+  document.getElementById('speedInput').value=v;
+  document.querySelectorAll('[data-speed]').forEach(b=>b.classList.toggle('active',parseFloat(b.dataset.speed)===v));
+  updateDurationReadout();
+}
+function onSpeedNumber(){
+  const v=parseFloat(document.getElementById('speedInput').value)||1;
+  document.querySelectorAll('[data-speed]').forEach(b=>b.classList.toggle('active',parseFloat(b.dataset.speed)===v));
+  updateDurationReadout();
+}
+function updateDurationReadout(){
+  const el=document.getElementById('durationReadout');
+  if(!el) return;
+  const st=parseFloat(document.getElementById('startTime').value)||0;
+  const en=parseFloat(document.getElementById('endTime').value)||10;
+  const spd=parseFloat(document.getElementById('speedInput').value)||1;
+  const dur=Math.min(40,Math.max(0,(en-st)/spd));
+  el.innerText='مدة الستيكر النهائية: '+dur.toFixed(1)+' ثانية';
 }
 function handleFileSelect(input){
   if(input.files&&input.files[0]){
@@ -613,8 +976,9 @@ function updateSummary(){
   const title=document.getElementById('stickerTitle').value.trim()||'ستيكر صوتي';
   const cat=document.getElementById('stickerCategory').value;
   const dest=[phone?'رقمي':null,channel?'القناة':null].filter(Boolean).join(' + ')||'لا وجهة مختارة ⚠️';
+  const frameLabel=frameState.mode==='full'?'الفيديو كامل مع خلفية':frameState.mode==='smart'?'قص ذكي مربع كامل':'مربع 1:1 من اختيارك';
   document.getElementById('publishSummary').innerHTML=
-    `🎀 <b>${esc(title)}</b> • قسم ${esc(cat)}<br>📤 يصل إلى: <b>${dest}</b> كستيكر صوتي`;
+    `🎀 <b>${esc(title)}</b> • قسم ${esc(cat)}<br>🖼️ الإطار: <b>${frameLabel}</b> • الحجم ${Math.round(frameState.zoom*100)}%<br>📤 يصل إلى: <b>${dest}</b> كستيكر صوتي`;
   document.getElementById('publishBtn').disabled=!(phone||channel)||!previewReady;
 }
 async function publishSticker(){
@@ -633,6 +997,18 @@ async function publishSticker(){
     fd.append('startTime',document.getElementById('startTime').value);
     fd.append('endTime',document.getElementById('endTime').value);
     fd.append('speed',document.getElementById('speedInput').value);
+    fd.append('cropX',frameState.rect.x);
+    fd.append('cropY',frameState.rect.y);
+    fd.append('cropW',frameState.rect.w);
+    fd.append('cropH',frameState.rect.h);
+    fd.append('frameMode',frameState.mode==='full'?(frameState.bg==='white'?'fit-white':'fit-blur'):'crop');
+    fd.append('frameZoom',frameState.zoom);
+    fd.append('frameX',frameState.x);
+    fd.append('frameY',frameState.y);
+    fd.append('frameBg',frameState.bg);
+    fd.append('textX',frameState.textX);
+    fd.append('textY',frameState.textY);
+    fd.append('textColor',frameState.textColor);
     fd.append('sendToPhone',document.getElementById('sendToPhone').checked);
     fd.append('sendToChannel',document.getElementById('sendToChannel').checked);
     if(fileInput.files[0]) fd.append('video',fileInput.files[0]);
@@ -693,6 +1069,8 @@ async function resetWaSession(){
 document.getElementById('stickerCategory').innerHTML=
   CATEGORIES.map(c=>`<option value="${c.name}">${c.icon} ${c.name}</option>`).join('');
 document.getElementById('stickerCategory').value='مضحك';
+applyFrame();
+syncTrimUi();
 checkAdminSession();
 loadStickers();
 refreshWaStatus();
