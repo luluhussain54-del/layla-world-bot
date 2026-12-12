@@ -22,7 +22,9 @@ const execFileAsync = promisify(execFile);
 const app = express();
 const PORT = process.env.PORT || 3000;
 const DEFAULT_TARGET_PHONE = '97339822029';
-const CHANNEL_URL = 'https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C';
+const CHANNEL_URL = process.env.CHANNEL_URL || 'https://whatsapp.com/channel/0029VbEWNvjFSAt2T3ZyCv2c';
+const CHANNEL_NAME = '𝓛𝓪𝔂𝓵𝓪 𝔀𝓸𝓻𝓵𝓭';
+const STICKER_CATEGORIES = ['ديني', 'مضحك', 'رياكتات', 'حب ورومانسية', 'أغاني', 'ترند', 'أنمي', 'مناسبات وأعياد', 'صباحيات ومسائيات'];
 
 const DATA_DIR = process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, 'data');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
@@ -63,6 +65,75 @@ function writeDB(data) {
 function getPersonalTargetJid() {
   const targetPhone = (process.env.TARGET_PHONE || DEFAULT_TARGET_PHONE).replace(/[^0-9]/g, '');
   return `${targetPhone}@s.whatsapp.net`;
+}
+
+function parseBoolean(value) {
+  return value === true || value === 'true' || value === '1' || value === 'on';
+}
+
+// وجهتا الإرسال: رقمها الشخصي وقناة الواتساب.
+// التوافق الخلفي: الحقل القديم publishToChannel كان يرسل فعليًا إلى رقمها.
+function parseDestinations(body = {}) {
+  const hasNewFields = body.sendToPhone !== undefined || body.sendToChannel !== undefined;
+  if (!hasNewFields) {
+    return { phone: parseBoolean(body.publishToChannel), channel: false, explicit: false };
+  }
+  return {
+    phone: parseBoolean(body.sendToPhone),
+    channel: parseBoolean(body.sendToChannel),
+    explicit: true
+  };
+}
+
+let cachedChannelJid = null;
+
+async function resolveChannelJid(sockInstance) {
+  if (cachedChannelJid) return cachedChannelJid;
+  if (!sockInstance || typeof sockInstance.newsletterMetadata !== 'function') {
+    throw new Error('ربط القناة غير متاح في نسخة البوت الحالية');
+  }
+  const inviteCode = new URL(CHANNEL_URL).pathname.split('/').filter(Boolean).pop();
+  if (!inviteCode) throw new Error('رابط القناة غير صالح');
+  const metadata = await sockInstance.newsletterMetadata('invite', inviteCode);
+  let jid = metadata?.id || metadata?.jid || metadata?.newsletterJid;
+  if (jid && /^[0-9]+$/.test(String(jid))) jid = `${jid}@newsletter`;
+  if (!jid || !String(jid).endsWith('@newsletter')) {
+    throw new Error('تعذر التعرف على القناة من رابطها');
+  }
+  cachedChannelJid = String(jid);
+  return cachedChannelJid;
+}
+
+// يرسل الستيكر الصوتي الأصلي نفسه إلى كل وجهة مختارة،
+// ويبلّغ عن نجاح/فشل كل وجهة على حدة دون أن تمنع إحداهما الأخرى.
+async function sendToDestinations(sockInstance, destinations, webpPath, oggPath, durationSec, sendFn = sendNativeAudioSticker) {
+  const results = {};
+  if (destinations.phone) {
+    try {
+      await sendFn(sockInstance, getPersonalTargetJid(), webpPath, oggPath, durationSec);
+      results.phone = { ok: true };
+    } catch (err) {
+      results.phone = { ok: false, error: err.message };
+    }
+  }
+  if (destinations.channel) {
+    try {
+      const channelJid = await resolveChannelJid(sockInstance);
+      await sendFn(sockInstance, channelJid, webpPath, oggPath, durationSec);
+      results.channel = { ok: true };
+    } catch (err) {
+      results.channel = { ok: false, error: err.message };
+    }
+  }
+  return results;
+}
+
+function destinationsNote(results, botConnected) {
+  if (!botConnected) return '\n(تم الحفظ في المعرض — اربطي الواتساب أولاً للإرسال التلقائي)';
+  const lines = [];
+  if (results.phone) lines.push(results.phone.ok ? '✅ وصل الستيكر الصوتي إلى رقمكِ' : `⚠️ تعذر الإرسال إلى رقمكِ: ${results.phone.error}`);
+  if (results.channel) lines.push(results.channel.ok ? `✅ وصل الستيكر الصوتي إلى قناة ${CHANNEL_NAME}` : `⚠️ تعذر الإرسال إلى القناة: ${results.channel.error}`);
+  return lines.length ? '\n' + lines.join('\n') : '';
 }
 
 async function resolveAndCleanUrl(rawUrl) {
@@ -330,11 +401,12 @@ async function addStickerExif(webpPath, packName = 'LAYLA WORLD', author = '@Lay
 }
 
 async function sendNativeAudioSticker(sockInstance, targetJid, webpPath, oggPath, durationSec = 5) {
-  const cleanTarget = jidNormalizedUser(targetJid);
+  const isNewsletter = String(targetJid).endsWith('@newsletter');
+  const cleanTarget = isNewsletter ? String(targetJid) : jidNormalizedUser(targetJid);
   const myCleanJid = jidNormalizedUser(sockInstance.user.id);
   let verifiedJid = cleanTarget;
   try {
-    if (!cleanTarget.endsWith('@lid')) {
+    if (!isNewsletter && !cleanTarget.endsWith('@lid')) {
       const [result] = await sockInstance.onWhatsApp(cleanTarget.split('@')[0]);
       if (result?.exists && result?.jid) verifiedJid = result.jid;
     }
@@ -460,7 +532,6 @@ async function connectToWhatsApp() {
   }
 }
 
-connectToWhatsApp();
 
 app.post('/api/verify-admin', (req, res) => {
   if (req.body.password === ADMIN_PASSWORD) return res.json({ success: true });
@@ -468,7 +539,7 @@ app.post('/api/verify-admin', (req, res) => {
 });
 
 app.get('/api/wa-info', (req, res) => {
-  res.json({ status: waStatus, qr: currentQR, phone: connectedPhone, channelUrl: CHANNEL_URL });
+  res.json({ status: waStatus, qr: currentQR, phone: connectedPhone, channelUrl: CHANNEL_URL, channelName: CHANNEL_NAME });
 });
 
 app.post('/api/pair-phone', async (req, res) => {
@@ -566,9 +637,20 @@ app.post('/api/resend/:id', async (req, res) => {
   const sPath = path.join(STICKERS_DIR, `${item.id}.webp`);
   const oPath = path.join(AUDIO_DIR, `${item.id}.ogg`);
   if (!fs.existsSync(sPath) || !fs.existsSync(oPath)) return res.status(404).json({ error: 'ملفات الستيكر غير موجودة' });
+  const destinations = parseDestinations(req.body);
+  if (destinations.explicit && !destinations.phone && !destinations.channel) {
+    return res.status(400).json({ error: 'اختاري وجهة إرسال واحدة على الأقل: رقمكِ أو القناة' });
+  }
+  if (!destinations.explicit) destinations.phone = true;
   try {
-    await sendNativeAudioSticker(sock, getPersonalTargetJid(), sPath, oPath, item.duration || 5);
-    res.json({ success: true, target: 'phone' });
+    const results = await sendToDestinations(sock, destinations, sPath, oPath, item.duration || 5);
+    const anyOk = Object.values(results).some((r) => r.ok);
+    res.status(anyOk ? 200 : 500).json({
+      success: anyOk,
+      destinations: results,
+      deliveryNote: destinationsNote(results, true).trim(),
+      error: anyOk ? undefined : 'فشل الإرسال إلى كل الوجهات المختارة'
+    });
   } catch (err) {
     res.status(500).json({ error: 'فشل الإرسال: ' + err.message });
   }
@@ -589,7 +671,7 @@ app.post('/api/delete/:id', (req, res) => {
 app.post('/api/publish', upload.single('video'), async (req, res) => {
   try {
     const {
-      password, title, category, publishToChannel, startTime, endTime, speed,
+      password, title, category, publishToChannel, sendToPhone, sendToChannel, startTime, endTime, speed,
       cropX, cropY, cropW, cropH, overlayText, textColor, textX, textY,
       showWatermark, watermarkText, tempFileName, socialUrl
     } = req.body;
@@ -597,6 +679,12 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     if (password !== ADMIN_PASSWORD) {
       if (req.file) fs.unlinkSync(req.file.path);
       return res.status(401).json({ error: 'كلمة مرور الإدارة غير صحيحة' });
+    }
+
+    const destinations = parseDestinations({ publishToChannel, sendToPhone, sendToChannel });
+    if (destinations.explicit && !destinations.phone && !destinations.channel) {
+      if (req.file) fs.unlinkSync(req.file.path);
+      return res.status(400).json({ error: 'اختاري وجهة إرسال واحدة على الأقل: رقمكِ أو القناة' });
     }
 
     const id = Date.now().toString();
@@ -687,7 +775,7 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     const item = {
       id,
       title: (title || 'ستيكر صوتي').trim(),
-      category: (category || 'منوعات').trim(),
+      category: STICKER_CATEGORIES.includes((category || '').trim()) ? category.trim() : 'مضحك',
       stickerUrl: `/stickers/${stickerFilename}`,
       audioUrl: `/audio/${m4aFilename}`,
       duration: Math.max(1, Math.ceil(finalDuration)),
@@ -700,27 +788,39 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     db.push(item);
     writeDB(db);
 
-    let channelNote = '';
-    if (publishToChannel === 'true') {
-      if (sock && waStatus === 'connected' && sock.user?.id) {
-        try {
-          await sendNativeAudioSticker(sock, getPersonalTargetJid(), stickerPath, oggPath, item.duration);
-          channelNote = `\n✅ تم إرسال الستيكر الصوتي (${item.duration}ث) إلى واتسابكِ فوراً!`;
-        } catch (sendErr) {
-          channelNote = `\n⚠️ تعذر الإرسال للواتساب: ${sendErr.message}`;
-        }
-      } else {
-        channelNote = '\n(تم الحفظ في المعرض — اربطي الواتساب أولاً للإرسال التلقائي)';
+    let deliveryResults = {};
+    const botConnected = Boolean(sock && waStatus === 'connected' && sock.user?.id);
+    if (destinations.phone || destinations.channel) {
+      if (botConnected) {
+        deliveryResults = await sendToDestinations(sock, destinations, stickerPath, oggPath, item.duration);
       }
     }
+    const channelNote = (destinations.phone || destinations.channel)
+      ? destinationsNote(deliveryResults, botConnected)
+      : '';
 
-    res.json({ success: true, item, channelNote });
+    res.json({ success: true, item, channelNote, deliveryNote: channelNote, destinations: deliveryResults });
   } catch (err) {
     res.status(500).json({ error: 'حدث خطأ أثناء المعالجة: ' + err.message });
   }
 });
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`LAYLA WORLD server running on port ${PORT}`);
-});
+if (require.main === module) {
+  connectToWhatsApp();
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`LAYLA WORLD server running on port ${PORT}`);
+  });
+}
+
+module.exports = {
+  app,
+  STICKER_CATEGORIES,
+  CHANNEL_URL,
+  CHANNEL_NAME,
+  parseDestinations,
+  resolveChannelJid,
+  sendToDestinations,
+  destinationsNote,
+  _resetChannelCache: () => { cachedChannelJid = null; }
+};
 // END OF SERVER.JS

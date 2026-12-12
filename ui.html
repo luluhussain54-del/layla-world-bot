@@ -1,675 +1,632 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Layla World | Audio Stickers Studio</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
-  <style>
-    body { font-family: 'Tajawal', sans-serif; background: #0b1120; color: #f8fafc; padding-bottom: 85px; }
-    .brand-font { font-family: 'Cinzel', serif; }
-    .glass { background: rgba(23, 33, 54, 0.88); backdrop-filter: blur(14px); border: 1px solid rgba(245, 158, 11, 0.16); }
-    .btn-gold { background: linear-gradient(135deg, #fbbf24, #d97706); color: #0b1120; font-weight: 900; }
-    .active-pill { background: linear-gradient(135deg, #fbbf24, #f59e0b) !important; color: #0b1120 !important; font-weight: 800; }
-    input[type="range"] { accent-color: #f59e0b; }
-    .checker-bg {
-      background-color: #1e293b;
-      background-image: linear-gradient(45deg, #334155 25%, transparent 25%),
-                        linear-gradient(-45deg, #334155 25%, transparent 25%),
-                        linear-gradient(45deg, transparent 75%, #334155 75%),
-                        linear-gradient(-45deg, transparent 75%, #334155 75%);
-      background-size: 20px 20px;
-      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
-    }
-    .crop-handle {
-      width: 22px; height: 22px; border-radius: 9999px;
-      background: #facc15; border: 2px solid #0b1120;
-      position: absolute; touch-action: none; z-index: 20;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.6);
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LAYLA WORLD • ستيكرات صوتية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fff7fb; --bg2:#f3e8ff; --card:#ffffff; --input:#fdf2f8;
+  --border:rgba(219,39,119,.16); --pink:#ec4899; --pink2:#db2777;
+  --lav:#a855f7; --lav2:#7e22ce; --text:#3b1032; --muted:#8a6d84;
+  --green:#25d366; --green2:#128c7e; --danger:#ef4444;
+  --shadow:0 14px 34px rgba(219,39,119,.13);
+  --grad:linear-gradient(135deg,#f9a8d4,#c084fc 55%,#a855f7);
+}
+body.dark-mode{
+  --bg:#190d24; --bg2:#241233; --card:#27163a; --input:#311c49;
+  --border:rgba(216,180,254,.2); --text:#fdf4ff; --muted:#c9a8d8;
+  --shadow:0 14px 34px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;font-family:'Cairo',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:linear-gradient(180deg,var(--bg2),var(--bg) 340px);color:var(--text);padding-bottom:104px;transition:background .3s,color .3s}
+button{cursor:pointer} button:disabled{opacity:.45;cursor:not-allowed}
+a{color:inherit}
+.hero{position:relative;overflow:hidden;text-align:center;padding:18px 16px 26px;border-bottom-left-radius:36px;border-bottom-right-radius:36px;background:linear-gradient(160deg,#fbcfe8,#e9d5ff 55%,#c4b5fd);color:#4a044e}
+body.dark-mode .hero{background:linear-gradient(160deg,#831843,#581c87 60%,#3b0764);color:#fdf4ff}
+.hero .float{position:absolute;font-size:22px;opacity:.75;animation:floaty 5s ease-in-out infinite;pointer-events:none}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-12px) rotate(8deg)}}
+.top-bar{display:flex;justify-content:space-between;align-items:center;max-width:980px;margin:0 auto 10px;position:relative;z-index:1}
+.theme-btn{background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.7);color:#701a4d;padding:6px 14px;border-radius:999px;font-weight:800;font-size:13px}
+body.dark-mode .theme-btn{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.3)}
+.brand{display:flex;align-items:center;gap:10px;text-align:left}
+.brand h4{margin:0;font-size:13px;letter-spacing:.5px}
+.brand span{font-size:11px;opacity:.85;direction:ltr;display:block}
+.avatar{width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:21px;box-shadow:var(--shadow);border:3px solid #fff}
+.hero h1{margin:8px 0 2px;font-size:clamp(28px,6vw,44px);font-weight:900;letter-spacing:1px}
+.hero .tagline{margin:0;font-size:clamp(16px,4vw,22px);font-weight:900;color:var(--pink2)}
+body.dark-mode .hero .tagline{color:#f9a8d4}
+.hero .sub{margin:6px auto 0;max-width:560px;font-size:14px;font-weight:700;opacity:.9}
+.channel-pill{display:inline-flex;gap:8px;align-items:center;margin-top:14px;background:#fff;color:#075e54;text-decoration:none;font-weight:900;font-size:13px;padding:9px 16px;border-radius:999px;box-shadow:var(--shadow)}
+.container{max-width:980px;margin:18px auto 0;padding:0 14px}
+.screen{display:none}.screen.active{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:28px;padding:20px 18px;box-shadow:var(--shadow);margin-bottom:18px}
+.card-head{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.card-head .ic{width:40px;height:40px;border-radius:14px;background:linear-gradient(135deg,#fce7f3,#e9d5ff);display:flex;align-items:center;justify-content:center;font-size:19px}
+.card-head h2,.card-head h3{margin:0;font-size:19px;font-weight:900}
+.section-title{font-size:20px;font-weight:900;margin:22px 4px 12px}
+.label{display:block;font-size:13px;font-weight:800;margin:14px 0 7px;color:var(--muted)}
+input[type=text],input[type=url],input[type=tel],input[type=password],input[type=number],input[type=search],select{
+  width:100%;background:var(--input);border:1.5px solid var(--border);border-radius:16px;padding:12px 14px;color:var(--text);font-size:15px;font-weight:700;outline:none}
+input:focus,select:focus{border-color:var(--pink)}
+.ltr{direction:ltr;text-align:left}
+.row{display:flex;gap:8px;align-items:stretch}.row>*{min-width:0}
+.btn{border:none;border-radius:16px;padding:12px 18px;font-weight:900;font-size:14px;background:var(--grad);color:#fff;box-shadow:0 8px 20px rgba(219,39,119,.3);white-space:nowrap}
+.btn.secondary{background:var(--input);color:var(--text);border:1.5px solid var(--border);box-shadow:none}
+.btn.green{background:linear-gradient(135deg,var(--green),var(--green2))}
+.btn.big{width:100%;padding:16px;font-size:16px;border-radius:20px;margin-top:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1.5px solid var(--border);background:var(--card);color:var(--text);border-radius:999px;padding:8px 15px;font-weight:800;font-size:13px}
+.chip.active{background:var(--grad);color:#fff;border-color:transparent}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+@media(max-width:520px){.grid{grid-template-columns:repeat(2,1fr)}}
+.sticker-card{background:var(--card);border:1px solid var(--border);border-radius:24px;padding:10px;box-shadow:var(--shadow);position:relative}
+.sticker-card .thumb{position:relative;border-radius:18px;overflow:hidden;background:linear-gradient(135deg,#fce7f3,#ede9fe);aspect-ratio:1}
+.sticker-card img{width:100%;height:100%;object-fit:cover;display:block;cursor:pointer}
+.sound-badge{position:absolute;top:8px;inset-inline-start:8px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:900;padding:4px 9px;border-radius:999px}
+.ready{position:absolute;bottom:8px;inset-inline-start:8px;background:rgba(18,140,126,.92);color:#fff;font-size:10.5px;font-weight:900;padding:4px 8px;border-radius:999px}
+.sticker-title{font-weight:900;font-size:14px;margin:9px 2px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sticker-meta{font-size:11.5px;color:var(--muted);font-weight:700;margin:0 2px}
+.card-actions{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.pill{border:1.5px solid var(--border);background:var(--input);color:var(--text);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:800}
+.pill.danger{color:#fca5a5}
+.empty{text-align:center;color:var(--muted);font-weight:800;padding:34px 12px}
+.sections-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+@media(max-width:520px){.sections-grid{grid-template-columns:repeat(2,1fr)}}
+.section-card{border:1px solid var(--border);background:var(--card);border-radius:24px;padding:18px 14px;text-align:center;box-shadow:var(--shadow);color:var(--text)}
+.section-card .ic{font-size:32px}
+.section-card h3{margin:8px 0 3px;font-size:16px;font-weight:900}
+.section-card p{margin:0;font-size:12px;color:var(--muted);font-weight:700}
+.section-card .count{display:inline-block;margin-top:9px;background:#fce7f3;color:var(--pink2);font-size:11.5px;font-weight:900;padding:3px 10px;border-radius:999px}
+body.dark-mode .section-card .count{background:#4a044e;color:#f9a8d4}
+.bottom-nav{position:fixed;bottom:12px;inset-inline:12px;max-width:560px;margin:0 auto;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:26px;box-shadow:var(--shadow);display:flex;justify-content:space-around;padding:9px 6px;z-index:50}
+.nav-item{background:none;border:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:800;padding:5px 8px;border-radius:16px}
+.nav-item .ic{font-size:20px;line-height:1}
+.nav-item.active{color:var(--pink2);background:#fce7f3}
+body.dark-mode .nav-item.active{background:#4a044e;color:#f9a8d4}
+.admin-banner{display:none;justify-content:space-between;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:12px 16px;margin-bottom:16px;box-shadow:var(--shadow);font-size:13px;font-weight:800}
+.steps{display:flex;gap:6px;margin-bottom:18px}
+.step-dot{flex:1;text-align:center;font-size:11.5px;font-weight:900;color:var(--muted);padding:9px 2px;border-radius:14px;background:var(--input);border:1.5px solid var(--border)}
+.step-dot.active{background:var(--grad);color:#fff;border-color:transparent}
+.step-dot.done{color:var(--green2);border-color:var(--green)}
+.step-panel{display:none}.step-panel.active{display:block}
+.file-zone{display:flex;align-items:center;gap:12px;border:2px dashed #f0abfc;background:var(--input);border-radius:20px;padding:16px;cursor:pointer}
+.file-zone input{display:none}
+.file-zone .ic{font-size:28px}
+.file-zone b{display:block;font-size:14.5px}
+.file-zone small{color:var(--muted);font-weight:700}
+.preview-box{display:none;margin-top:16px}
+.preview-box video{width:100%;max-height:380px;border-radius:20px;background:#000;aspect-ratio:1;object-fit:contain}
+.preview-ok{display:none;margin-top:10px;background:#dcfce7;color:#166534;font-weight:900;font-size:13px;padding:10px 14px;border-radius:14px;text-align:center}
+body.dark-mode .preview-ok{background:#052e16;color:#86efac}
+.trim-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.fields{grid-template-columns:1fr}.trim-grid{grid-template-columns:repeat(3,1fr)}}
+.dest{display:flex;align-items:center;gap:12px;border:1.5px solid var(--border);background:var(--input);border-radius:20px;padding:15px;margin-top:12px;cursor:pointer}
+.dest input{width:22px;height:22px;accent-color:var(--pink)}
+.dest b{display:block;font-size:15px}
+.dest small{color:var(--muted);font-weight:700}
+.dest a{color:var(--green2);font-weight:900;text-decoration:none}
+.summary{background:var(--input);border:1.5px dashed #f0abfc;border-radius:18px;padding:14px;font-weight:800;font-size:13.5px;line-height:1.9;margin-top:14px}
+.step-nav{display:flex;gap:10px;margin-top:18px}
+.step-nav .btn{flex:1}
+.status-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.status-pill{font-size:13px;font-weight:900;padding:7px 14px;border-radius:999px;background:#fee2e2;color:#991b1b}
+.status-pill.connected{background:#dcfce7;color:#166534}
+.pair-code{display:none;text-align:center;margin-top:16px;background:var(--input);border-radius:20px;padding:18px}
+.pair-code .code{font-size:30px;font-weight:900;letter-spacing:3px;direction:ltr;margin:8px 0}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.stat{background:var(--input);border:1px solid var(--border);border-radius:20px;padding:18px;text-align:center}
+.stat b{font-size:27px;display:block;color:var(--pink2)}
+.stat span{font-size:12px;color:var(--muted);font-weight:800}
+.toast{position:fixed;inset:0;background:rgba(30,5,35,.55);display:none;align-items:center;justify-content:center;z-index:100;padding:18px}
+.toast-box{background:var(--card);color:var(--text);border-radius:26px;padding:24px;max-width:420px;width:100%;text-align:center;box-shadow:var(--shadow)}
+.toast-box p{font-weight:800;line-height:1.9;white-space:pre-line}
+</style>
 </head>
 <body>
+<header class="hero">
+  <span class="float" style="top:16px;inset-inline-start:6%">🎀</span>
+  <span class="float" style="top:70px;inset-inline-start:14%;animation-delay:1s">🎵</span>
+  <span class="float" style="top:24px;inset-inline-end:7%;animation-delay:.5s">🌸</span>
+  <span class="float" style="top:84px;inset-inline-end:15%;animation-delay:1.6s">✨</span>
+  <span class="float" style="bottom:14px;inset-inline-start:22%;animation-delay:2s">💗</span>
+  <span class="float" style="bottom:18px;inset-inline-end:24%;animation-delay:1.2s">🎧</span>
+  <div class="top-bar">
+    <button class="theme-btn" id="themeToggle" onclick="toggleTheme()">🌙 ليلي</button>
+    <div class="brand">
+      <div><h4>LAYLA WORLD</h4><span>@Layla_world</span></div>
+      <div class="avatar">🎧</div>
+    </div>
+  </div>
+  <h1>LAYLA WORLD</h1>
+  <p class="tagline">ردّي بستيكر… بصوتها! 🔊</p>
+  <p class="sub">ستيكرات واتساب متحركة بصوتها الأصلي، اسمعي اللقطة وخذيها معك، أو اصنعي ستيكرك من فيديو عندك 🎀</p>
+  <a class="channel-pill" href="https://whatsapp.com/channel/0029VbEWNvjFSAt2T3ZyCv2c" target="_blank" rel="noopener">📢 قناة 𝓛𝓪𝔂𝓵𝓪 𝔀𝓸𝓻𝓵𝓭 على واتساب</a>
+</header>
 
-  <!-- الهيدر الفخم بالاسم الإنجليزي والشعار الملكي -->
-  <header class="sticky top-0 z-40 glass px-4 py-3 flex items-center justify-between shadow-lg">
-    <div class="flex items-center gap-3">
-      <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400/20 via-slate-900 to-amber-600/20 border border-amber-400/50 flex items-center justify-center shadow-[0_0_18px_rgba(245,158,11,0.3)] shrink-0">
-        <svg viewBox="0 0 64 64" class="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="goldGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#FDE68A"/>
-              <stop offset="50%" stop-color="#F59E0B"/>
-              <stop offset="100%" stop-color="#B45309"/>
-            </linearGradient>
-          </defs>
-          <path d="M20 18L24 11L32 16L40 11L44 18H20Z" fill="url(#goldGrad)"/>
-          <circle cx="24" cy="9" r="1.5" fill="#FDE68A"/>
-          <circle cx="32" cy="7" r="1.8" fill="#FDE68A"/>
-          <circle cx="40" cy="9" r="1.5" fill="#FDE68A"/>
-          <circle cx="32" cy="36" r="21" stroke="url(#goldGrad)" stroke-width="2.2"/>
-          <path d="M25 25V44H38" stroke="url(#goldGrad)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M41 31V41M45 34V38" stroke="#FDE68A" stroke-width="2.2" stroke-linecap="round"/>
-        </svg>
+<main class="container">
+  <div id="adminLoginCard" class="card" style="text-align:center">
+    <h3 style="margin-top:0">🔐 دخول الإدارة</h3>
+    <div class="row">
+      <input type="password" id="adminPassInput" placeholder="أدخلي كلمة مرور الاستوديو..." style="text-align:center" />
+      <button class="btn" onclick="verifyAdmin()">دخول</button>
+    </div>
+  </div>
+  <div id="adminActiveBanner" class="admin-banner">
+    <span>👑 وضع الإدارة مفعّل</span>
+    <button class="pill danger" onclick="logoutAdmin()">تسجيل خروج</button>
+  </div>
+
+  <!-- الرئيسية -->
+  <section id="screen-home" class="screen active">
+    <input type="search" id="homeSearch" placeholder="🔍 ابحثي عن ستيكر..." oninput="renderHome()" />
+    <div class="chips" id="homeChips"></div>
+    <h2 class="section-title">✨ أحدث الستيكرات</h2>
+    <div id="latestGrid" class="grid"></div>
+    <h2 class="section-title">🎀 أقسام الستيكرات</h2>
+    <div id="sectionsGrid" class="sections-grid"></div>
+  </section>
+
+  <!-- الاستوديو -->
+  <section id="screen-studio" class="screen">
+    <div class="card">
+      <div class="card-head"><div class="ic">🎬</div><h2>الاستوديو — صناعة ستيكر صوتي</h2></div>
+      <div class="steps">
+        <div class="step-dot active" data-step-dot="1">١ الجلب والمعاينة</div>
+        <div class="step-dot" data-step-dot="2">٢ القصّ والسرعة</div>
+        <div class="step-dot" data-step-dot="3">٣ اللمسات</div>
+        <div class="step-dot" data-step-dot="4">٤ النشر</div>
       </div>
 
-      <div dir="ltr" class="text-left">
-        <h1 class="brand-font font-black text-lg tracking-wider bg-gradient-to-r from-amber-200 via-amber-400 to-yellow-500 bg-clip-text text-transparent leading-none">
-          Layla World
-        </h1>
-        <p class="text-[9px] tracking-[0.2em] text-amber-300/75 font-bold mt-1">AUDIO STICKERS STUDIO</p>
-        <p id="waBadge" dir="rtl" class="text-[11px] text-emerald-400 font-medium mt-0.5 text-right">جاري فحص الاتصال...</p>
-      </div>
-    </div>
-
-    <div class="flex gap-2">
-      <button onclick="switchTab('studio')" class="btn-gold px-3.5 py-2 rounded-full text-xs shadow-md">+ اصنع ستيكر</button>
-      <button onclick="switchTab('settings')" class="glass px-3 py-2 rounded-full text-xs">⚙️</button>
-    </div>
-  </header>
-
-  <!-- تبويب 1: المعرض -->
-  <main id="tab-gallery" class="p-4 max-w-2xl mx-auto space-y-4">
-    <div class="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-      <button onclick="filterCat('الكل', this)" class="cat-btn active-pill glass px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap">✨ الكل</button>
-      <button onclick="filterCat('ديني', this)" class="cat-btn glass px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap">🕌 ديني</button>
-      <button onclick="filterCat('ضحك وكوميديا', this)" class="cat-btn glass px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap">😂 ضحك وطقطقة</button>
-      <button onclick="filterCat('رياكشنات', this)" class="cat-btn glass px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap">👀 رياكشنات</button>
-      <button onclick="filterCat('حب ومشاعر', this)" class="cat-btn glass px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap">❤️ مشاعر</button>
-      <button onclick="filterCat('منوعات', this)" class="cat-btn glass px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap">🔥 منوعات</button>
-    </div>
-
-    <div id="galleryGrid" class="grid grid-cols-2 gap-3"></div>
-  </main>
-
-  <!-- تبويب 2: الاستوديو (اصنع ستيكر) -->
-  <section id="tab-studio" class="hidden p-4 max-w-xl mx-auto space-y-4">
-    <div class="glass rounded-2xl p-4 space-y-3">
-      <h2 class="font-extrabold text-base text-amber-400">🎬 1. اختاري الفيديو أو حطي الرابط</h2>
-      <div class="flex gap-2">
-        <input id="videoUrl" type="text" oninput="autoFetchUrl()" placeholder="الصقي رابط ريلز انستغرام أو تيك توك هنا..." class="flex-1 bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-500" />
-        <button type="button" id="fetchBtn" onclick="fetchUrlPreview()" class="btn-gold px-3.5 rounded-xl text-xs whitespace-nowrap">📥 معاينة</button>
-      </div>
-      <p id="fetchStatus" class="text-xs text-amber-300 font-bold hidden"></p>
-
-      <div class="flex items-center gap-2">
-        <label class="flex-1 glass hover:bg-slate-800 cursor-pointer rounded-xl py-2.5 px-3 text-center text-xs font-bold border border-dashed border-amber-500/50">
-          📁 أو ارفعي فيديو من جهازك
-          <input id="videoFile" type="file" accept="video/*" class="hidden" onchange="loadLocalVideo(this)" />
+      <div class="step-panel active" data-step-panel="1">
+        <label class="label">اختاري فيديو من الجهاز</label>
+        <label class="file-zone" id="fileDropZone">
+          <input type="file" id="videoFileInput" accept="video/*" onchange="handleFileSelect(this)" />
+          <span class="ic">📁</span>
+          <span><b id="selectedFileName">اختيار مقطع من ألبوم الصور</b><small>MP4, MOV • قص تلقائي مربع 1:1</small></span>
         </label>
-      </div>
-
-      <!-- معاينة حية وإطار القص اليدوي بأربع زوايا صفراء -->
-      <div id="previewBox" class="hidden space-y-3 pt-2">
-        <div class="checker-bg rounded-2xl p-3 flex items-center justify-center overflow-hidden">
-          <div id="vidWrap" class="relative inline-block select-none">
-            <video id="previewVid" class="max-h-80 w-auto block rounded-lg" playsinline loop muted></video>
-            <div id="cropRect" class="absolute border-2 border-yellow-400 shadow-[0_0_0_9999px_rgba(0,0,0,0.62)] touch-none" style="left:5%; top:5%; width:90%; height:90%;">
-              <span class="absolute top-1.5 left-1.5 text-[10px] bg-black/65 px-2 py-0.5 rounded text-amber-300 font-bold pointer-events-none">♛ Layla World</span>
-              <div id="liveTextOverlay" class="hidden absolute left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded bg-black/70 font-bold text-xs whitespace-nowrap pointer-events-none"></div>
-              <div data-dir="nw" class="crop-handle -top-2.5 -left-2.5 cursor-nw-resize"></div>
-              <div data-dir="ne" class="crop-handle -top-2.5 -right-2.5 cursor-ne-resize"></div>
-              <div data-dir="sw" class="crop-handle -bottom-2.5 -left-2.5 cursor-sw-resize"></div>
-              <div data-dir="se" class="crop-handle -bottom-2.5 -right-2.5 cursor-se-resize"></div>
-            </div>
-          </div>
+        <label class="label">أو الصقي رابطًا ثم اضغطي «جلب» للمعاينة قبل النشر</label>
+        <div class="row">
+          <input type="url" id="socialUrlInput" class="ltr" placeholder="https://..." oninput="onUrlTyped()" />
+          <button type="button" class="btn secondary" title="لصق من الحافظة" onclick="pasteFromClipboard()">📋</button>
+          <button type="button" class="btn" id="fetchUrlBtn" onclick="fetchSocialVideo()">جلب</button>
         </div>
-
-        <p class="text-[11px] text-center text-amber-200/90">👆 اسحبي الزوايا الصفراء أو حرّكي الإطار لقص الحواف السوداء وأي حقوق قديمة</p>
-
-        <div class="flex gap-2">
-          <button type="button" onclick="togglePreviewSound(this)" class="glass px-3 py-2 rounded-xl text-xs font-bold text-emerald-400">🔊 الصوت</button>
-          <button type="button" onclick="setCropPreset('full', this)" class="crop-btn active-pill flex-1 glass py-2 rounded-xl text-xs">🖼️ الفيديو كامل</button>
-          <button type="button" onclick="setCropPreset('square', this)" class="crop-btn flex-1 glass py-2 rounded-xl text-xs">🔲 مربع 1:1</button>
+        <div class="preview-box" id="previewBox">
+          <video id="previewVideo" controls playsinline></video>
+          <div class="preview-ok" id="previewOk">✅ تمت المعاينة — تابعي للقصّ والسرعة</div>
         </div>
-
-        <!-- قص التوقيت -->
-        <div class="bg-slate-900/80 p-3 rounded-xl space-y-2">
-          <div class="flex justify-between text-xs text-slate-300">
-            <span>✂️ بداية القص: <b id="startLbl" class="text-amber-400">0.0 ث</b></span>
-            <span>نهاية القص: <b id="endLbl" class="text-amber-400">8.0 ث</b></span>
-          </div>
-          <input id="startRange" type="range" min="0" max="30" step="0.5" value="0" class="w-full" oninput="updateTrim()" />
-          <input id="endRange" type="range" min="1" max="30" step="0.5" value="8" class="w-full" oninput="updateTrim()" />
+        <div class="step-nav">
+          <button class="btn" id="toStep2Btn" onclick="goStep(2)" disabled>شاهدت المعاينة، تابعي ←</button>
         </div>
       </div>
-    </div>
 
-    <!-- التسريع الذكي بصوت طبيعي والنص -->
-    <div class="glass rounded-2xl p-4 space-y-3">
-      <h2 class="font-extrabold text-base text-amber-400">⚡ 2. ضغط الوقت (بصوت طبيعي) والكتابة</h2>
-      <div>
-        <p class="text-xs text-slate-300 mb-1.5">سرعة الفيديو (يحافظ على نبرة الصوت الطبيعية بدون تشويه):</p>
-        <div class="grid grid-cols-5 gap-1.5">
-          <button type="button" onclick="setSpeed('auto', this)" class="spd-btn active-pill glass py-2 rounded-xl text-[11px]">✨ تلقائي</button>
-          <button type="button" onclick="setSpeed(1, this)" class="spd-btn glass py-2 rounded-xl text-xs">1x</button>
-          <button type="button" onclick="setSpeed(1.25, this)" class="spd-btn glass py-2 rounded-xl text-xs">1.25x</button>
-          <button type="button" onclick="setSpeed(1.5, this)" class="spd-btn glass py-2 rounded-xl text-xs">1.5x</button>
-          <button type="button" onclick="setSpeed(2, this)" class="spd-btn glass py-2 rounded-xl text-xs">2x</button>
+      <div class="step-panel" data-step-panel="2">
+        <div class="trim-grid">
+          <div><label class="label">البداية (ثانية)</label><input type="number" id="startTime" value="0" min="0" step="0.5" /></div>
+          <div><label class="label">النهاية (ثانية)</label><input type="number" id="endTime" value="10" min="1" max="40" step="0.5" /></div>
+          <div><label class="label">السرعة</label><input type="number" id="speedInput" value="1" min="0.5" max="2" step="0.1" /></div>
         </div>
-        <p id="speedHint" class="text-[11px] text-emerald-400 mt-1">✨ التلقائي يضغط الفيديو الطويل بلطف مع الحفاظ على نبرة الصوت الطبيعية.</p>
-      </div>
-
-      <input id="stickerTitle" type="text" placeholder="عنوان للستيكر بالمعرض (اختياري)..." class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2 text-sm" />
-      <input id="overlayText" type="text" placeholder="اكتبي عبارة تظهر فوق الستيكر (اختياري)..." class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2 text-sm" oninput="updateLiveText()" />
-
-      <div class="flex flex-wrap gap-2 items-center justify-between">
-        <div class="flex gap-1.5">
-          <button type="button" onclick="setColor('white', this)" class="col-btn active-pill glass px-2.5 py-1 rounded-lg text-xs">⚪ أبيض</button>
-          <button type="button" onclick="setColor('yellow', this)" class="col-btn glass px-2.5 py-1 rounded-lg text-xs">🟡 أصفر</button>
-          <button type="button" onclick="setColor('red', this)" class="col-btn glass px-2.5 py-1 rounded-lg text-xs">🔴 أحمر</button>
-          <button type="button" onclick="setColor('green', this)" class="col-btn glass px-2.5 py-1 rounded-lg text-xs">🟢 أخضر</button>
+        <p style="color:var(--muted);font-weight:700;font-size:13px">سيُقصّ المقطع مربعًا 1:1 مثل ستيكر واتساب، حتى 40 ثانية.</p>
+        <div class="step-nav">
+          <button class="btn secondary" onclick="goStep(1)">→ رجوع</button>
+          <button class="btn" onclick="goStep(3)">تابعي للمسات ←</button>
         </div>
-        <select id="textPos" onchange="updateLiveText()" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs">
-          <option value="bottom">مكان النص: تحت</option>
-          <option value="center">مكان النص: بالوسط</option>
-          <option value="top">مكان النص: فوق</option>
-        </select>
       </div>
 
-      <select id="category" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm">
-        <option value="ديني">القسم: 🕌 ديني</option>
-        <option value="ضحك وكوميديا">القسم: 😂 ضحك وطقطقة</option>
-        <option value="رياكشنات">القسم: 👀 رياكشنات</option>
-        <option value="حب ومشاعر">القسم: ❤️ حب ومشاعر</option>
-        <option value="منوعات">القسم: 🔥 منوعات</option>
-      </select>
-    </div>
-
-    <!-- خيارات صوت الستيكر -->
-    <div class="glass rounded-2xl p-4 space-y-2.5">
-      <h2 class="font-extrabold text-base text-amber-400">🔊 3. صوت الستيكر</h2>
-
-      <label class="flex items-center gap-3 bg-slate-900/70 p-3 rounded-xl cursor-pointer">
-        <input type="radio" name="audioMode" value="original" checked onchange="toggleAudioTools()" />
-        <span class="text-sm font-bold">🔊 الصوت الأصلي من المقطع</span>
-      </label>
-
-      <label class="flex items-center gap-3 bg-slate-900/70 p-3 rounded-xl cursor-pointer">
-        <input type="radio" name="audioMode" value="mute" onchange="toggleAudioTools()" />
-        <span class="text-sm font-bold">🔇 بدون صوت (ستيكر متحرك فقط)</span>
-      </label>
-
-      <label class="flex items-center gap-3 bg-slate-900/70 p-3 rounded-xl cursor-pointer">
-        <input type="radio" name="audioMode" value="mic" onchange="toggleAudioTools()" />
-        <span class="text-sm font-bold">🎙️ سجّلي صوتك بالمايك (دبلجة حصرية)</span>
-      </label>
-      <div id="micBox" class="hidden bg-slate-950 p-3 rounded-xl text-center space-y-2">
-        <button type="button" id="recBtn" onclick="toggleRecord()" class="bg-rose-600 px-4 py-2 rounded-full text-xs font-bold">⏺️ ابدئي التسجيل</button>
-        <p id="recStatus" class="text-xs text-slate-400">جاهز للتسجيل بصوتك</p>
+      <div class="step-panel" data-step-panel="3">
+        <div class="fields">
+          <div><label class="label">عنوان الستيكر (اختياري)</label><input type="text" id="stickerTitle" placeholder="اتركيه فارغاً أو اكتبي اسماً..." oninput="updateSummary()" /></div>
+          <div><label class="label">القسم</label><select id="stickerCategory" onchange="updateSummary()"></select></div>
+          <div><label class="label">نص إضافي على الستيكر</label><input type="text" id="overlayText" placeholder="اكتبي عبارة قصيرة..." /></div>
+          <div><label class="label">حقوق العلامة المائية</label><input type="text" id="watermarkText" class="ltr" value="@Layla_world" /></div>
+        </div>
+        <div class="step-nav">
+          <button class="btn secondary" onclick="goStep(2)">→ رجوع</button>
+          <button class="btn" onclick="goStep(4)">تابعي للنشر ←</button>
+        </div>
       </div>
 
-      <label class="flex items-center gap-3 bg-slate-900/70 p-3 rounded-xl cursor-pointer">
-        <input type="radio" name="audioMode" value="upload" onchange="toggleAudioTools()" />
-        <span class="text-sm font-bold">📁 ارفعي صوت من جهازك (MP3 أو فيديو)</span>
-      </label>
-      <div id="uploadAudioBox" class="hidden bg-slate-950 p-3 rounded-xl">
-        <input type="file" accept="audio/*,video/*" onchange="loadCustomAudio(this)" class="text-xs w-full" />
+      <div class="step-panel" data-step-panel="4">
+        <label class="label">إلى أين يصل الستيكر الصوتي؟</label>
+        <label class="dest">
+          <input type="checkbox" id="sendToPhone" checked onchange="updateSummary()" />
+          <span><b>📱 إلى رقمي</b><small>يصلني كستيكر صوتي في واتساب</small></span>
+        </label>
+        <label class="dest">
+          <input type="checkbox" id="sendToChannel" checked onchange="updateSummary()" />
+          <span><b>📢 إلى القناة</b><small>يُنشر في <a href="https://whatsapp.com/channel/0029VbEWNvjFSAt2T3ZyCv2c" target="_blank" rel="noopener" onclick="event.stopPropagation()">قناة 𝓛𝓪𝔂𝓵𝓪 𝔀𝓸𝓻𝓵𝓭 على واتساب</a> كستيكر صوتي</small></span>
+        </label>
+        <div class="summary" id="publishSummary"></div>
+        <button class="btn big green" id="publishBtn" onclick="publishSticker()">🚀 معالجة ونشر الستيكر الصوتي</button>
+        <div class="step-nav"><button class="btn secondary" onclick="goStep(3)">→ رجوع للمسات</button></div>
       </div>
-
-      <button type="button" onclick="previewCombined()" class="w-full glass hover:bg-slate-800 py-2.5 rounded-xl text-xs font-bold text-amber-300">▶ اسمعي المقطع وجربيه قبل النشر</button>
-    </div>
-
-    <!-- الاعتماد والنشر -->
-    <div class="glass rounded-2xl p-4 space-y-3">
-      <label class="flex items-center gap-2.5 cursor-pointer">
-        <input id="autoPost" type="checkbox" checked class="w-4 h-4 accent-amber-500" />
-        <span class="text-sm font-bold">نشر الستيكر والفيديو الصوتي في قناة واتساب فوراً 🚀</span>
-      </label>
-
-      <button id="publishBtn" onclick="publishSticker()" class="w-full btn-gold py-3.5 rounded-2xl text-base shadow-xl">✨ اصنعي الستيكر وانشريه الحين</button>
-      <p id="statusMsg" class="text-center text-xs font-bold text-amber-300"></p>
     </div>
   </section>
 
-  <!-- تبويب 3: الإعدادات وربط القناة -->
-  <section id="tab-settings" class="hidden p-4 max-w-xl mx-auto space-y-4">
-    <div class="glass rounded-2xl p-4 space-y-3">
-      <h2 class="font-extrabold text-base text-amber-400">📱 ربط واتساب والقناة</h2>
-      <p id="waDetailStatus" class="text-xs text-slate-300">الحالة: جاري الفحص...</p>
-      <div class="flex gap-2">
-        <input id="phoneInput" type="text" placeholder="رقم الجوال مع المفتاح (مثال: 9733XXXXXXX)" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs" />
-        <button onclick="getPairCode()" class="btn-gold px-4 py-2 rounded-xl text-xs">كود الربط</button>
-      </div>
-      <p id="pairCodeBox" class="text-center font-mono text-lg font-black text-emerald-400 tracking-widest"></p>
-      <button onclick="resetWA()" class="w-full glass py-2 rounded-xl text-xs text-amber-300">🔄 تحديث جلسة واتساب</button>
+  <!-- المعرض -->
+  <section id="screen-gallery" class="screen">
+    <div class="card">
+      <div class="card-head"><div class="ic">🖼️</div><h2>معرض الستيكرات الصوتية</h2></div>
+      <input type="search" id="gallerySearch" placeholder="🔍 ابحثي في المعرض..." oninput="renderGallery()" />
+      <div class="chips" id="galleryChips"></div>
+      <div id="stickersGrid" class="grid"></div>
     </div>
-
-    <div class="glass rounded-2xl p-4 space-y-3">
-      <h2 class="font-extrabold text-base text-amber-400">📢 رابط قناة واتساب</h2>
-      <input id="channelLinkInput" type="text" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs" />
-      <button onclick="saveChannelLink()" class="w-full btn-gold py-2.5 rounded-xl text-xs">حفظ رابط القناة</button>
-    </div>
-
-    <button onclick="clearAllStickers()" class="w-full bg-rose-600/90 hover:bg-rose-600 py-3 rounded-2xl text-xs font-bold text-white">🗑️ مسح كل الستيكرات السابقة</button>
   </section>
 
-  <!-- شريط التنقل السفلي -->
-  <nav class="fixed bottom-0 inset-x-0 glass border-t border-amber-500/20 flex justify-around py-2.5 z-50">
-    <button onclick="switchTab('gallery')" class="flex flex-col items-center text-xs font-bold text-amber-400">
-      <span class="text-lg">🏠</span>المعرض
-    </button>
-    <button onclick="switchTab('studio')" class="flex flex-col items-center text-xs font-bold text-slate-300">
-      <span class="text-lg">✨</span>اصنع ستيكر
-    </button>
-    <button onclick="switchTab('settings')" class="flex flex-col items-center text-xs font-bold text-slate-300">
-      <span class="text-lg">⚙️</span>الإعدادات
-    </button>
-  </nav>
+  <!-- ربط البوت -->
+  <section id="screen-link" class="screen">
+    <div class="card">
+      <div class="card-head"><div class="ic">🔗</div><h2>ربط بوت الواتساب</h2></div>
+      <div class="status-row">
+        <b>حالة الاتصال:</b>
+        <span id="waStatusBadge" class="status-pill">⚠️ غير متصل — اربطي الرقم</span>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn secondary" onclick="refreshWaStatus()">🔄 تحديث الحالة</button>
+        <button class="btn secondary" onclick="resetWaSession()">♻️ إعادة ضبط الجلسة</button>
+      </div>
+      <label class="label">رقم الواتساب للربط (مع رمز الدولة بدون +)</label>
+      <div class="row">
+        <input type="tel" id="pairPhoneInput" class="ltr" placeholder="973XXXXXXXX" />
+        <button class="btn" id="pairBtn" onclick="requestPairCode()">توليد كود</button>
+      </div>
+      <div class="pair-code" id="pairCodeBox">
+        <div style="color:var(--muted);font-weight:800;font-size:13px">أدخلي هذا الكود في الواتساب ← الأجهزة المرتبطة:</div>
+        <div class="code" id="pairCodeValue">---- ----</div>
+        <button class="pill" onclick="copyPairCode()">📋 نسخ الكود</button>
+      </div>
+      <div class="summary">
+        📢 قناتك: <a href="https://whatsapp.com/channel/0029VbEWNvjFSAt2T3ZyCv2c" target="_blank" rel="noopener" style="color:var(--green2);font-weight:900;text-decoration:none">قناة 𝓛𝓪𝔂𝓵𝓪 𝔀𝓸𝓻𝓵𝓭 على واتساب</a><br>
+        لينشر البوت فيها، يجب أن يكون رقم البوت مشرفًا في القناة.
+      </div>
+    </div>
+  </section>
 
-  <script>
-    let allStickers = [], currentCat = 'الكل', videoBase64 = '', previewFile = '', customAudioBase64 = '';
-    let channelUrl = 'https://whatsapp.com/channel/0029VbEePbSHbFVCxcFCn00C';
-    let speed = 'auto', textColor = 'white', fetchTimer = null, lastFetchedUrl = '';
-    let mediaRecorder, audioChunks = [], isRecording = false, previewAudioEl = null;
-    let cropBox = { x: 0.05, y: 0.05, w: 0.9, h: 0.9 };
+  <!-- الإحصائيات -->
+  <section id="screen-stats" class="screen">
+    <div class="card">
+      <div class="card-head"><div class="ic">📊</div><h2>إحصائيات الاستوديو</h2></div>
+      <div class="stats-grid">
+        <div class="stat"><b id="statTotal">0</b><span>إجمالي الستيكرات</span></div>
+        <div class="stat"><b id="statLikes">0</b><span>إجمالي الإعجابات</span></div>
+        <div class="stat"><b id="statViews">0</b><span>إجمالي المشاهدات</span></div>
+      </div>
+      <h3 class="section-title" style="font-size:16px">الستيكرات في كل قسم</h3>
+      <div id="statSections" class="sections-grid"></div>
+    </div>
+  </section>
+</main>
 
-    function switchTab(t) {
-      ['gallery', 'studio', 'settings'].forEach(id => document.getElementById('tab-' + id).classList.add('hidden'));
-      document.getElementById('tab-' + t).classList.remove('hidden');
-      if (t === 'gallery') loadStickers();
+<nav class="bottom-nav">
+  <button class="nav-item active" data-screen="home" onclick="switchScreen('home')"><span class="ic">🏠</span>الرئيسية</button>
+  <button class="nav-item" data-screen="studio" onclick="switchScreen('studio')"><span class="ic">🎬</span>الاستوديو</button>
+  <button class="nav-item" data-screen="gallery" onclick="switchScreen('gallery')"><span class="ic">🖼️</span>المعرض</button>
+  <button class="nav-item" data-screen="link" onclick="switchScreen('link')"><span class="ic">🔗</span>الربط</button>
+  <button class="nav-item" data-screen="stats" onclick="switchScreen('stats')"><span class="ic">📊</span>إحصائيات</button>
+</nav>
+
+<div class="toast" id="toastModal" onclick="closeToast()">
+  <div class="toast-box" onclick="event.stopPropagation()">
+    <p id="toastMessage"></p>
+    <button class="btn" onclick="closeToast()">حسناً</button>
+  </div>
+</div>
+
+<script>
+const CATEGORIES = [
+  { name:'ديني', icon:'🕌', desc:'أدعية وكلمات تريح القلب' },
+  { name:'مضحك', icon:'🤣', desc:'مقاطع تضحّك من القلب' },
+  { name:'رياكتات', icon:'😮', desc:'ردود أفعال جاهزة للمحادثات' },
+  { name:'حب ورومانسية', icon:'💘', desc:'كلمات حب بصوتها' },
+  { name:'أغاني', icon:'🎵', desc:'مقاطع غنائية وشيلات' },
+  { name:'ترند', icon:'🔥', desc:'أحدث الأصوات المنتشرة' },
+  { name:'أنمي', icon:'🎌', desc:'لقطات أنمي حماسية ولطيفة' },
+  { name:'مناسبات وأعياد', icon:'🌙', desc:'تهاني للمناسبات والأعياد' },
+  { name:'صباحيات ومسائيات', icon:'🌸', desc:'تحيات صباح ومساء جميلة' }
+];
+const LEGACY_CATEGORY = { 'ريأكشن':'رياكتات', 'شيلات وطرب':'أغاني', 'أشعار وخواطر':'ديني', 'منوعات':'مضحك' };
+const CHANNEL_URL = 'https://whatsapp.com/channel/0029VbEWNvjFSAt2T3ZyCv2c';
+
+let adminPassword = localStorage.getItem('layla_admin_pass') || '';
+let stickers = [];
+let currentTempFile = null;
+let previewReady = false;
+let currentAudio = null;
+let homeFilter = 'الكل';
+let galleryFilter = 'الكل';
+const viewedIds = new Set();
+
+function esc(v){return String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function normCategory(c){return LEGACY_CATEGORY[c] || c || 'مضحك';}
+function showToast(msg){document.getElementById('toastMessage').innerText=msg;document.getElementById('toastModal').style.display='flex';}
+function closeToast(){document.getElementById('toastModal').style.display='none';}
+
+function toggleTheme(){
+  document.body.classList.toggle('dark-mode');
+  const dark=document.body.classList.contains('dark-mode');
+  localStorage.setItem('layla_theme',dark?'dark':'light');
+  document.getElementById('themeToggle').innerText=dark?'☀️ نهاري':'🌙 ليلي';
+}
+if(localStorage.getItem('layla_theme')==='dark'){document.body.classList.add('dark-mode');document.getElementById('themeToggle').innerText='☀️ نهاري';}
+
+function switchScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.screen===name));
+  document.getElementById('screen-'+name).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(name==='home'||name==='gallery'||name==='stats') loadStickers();
+  if(name==='link') refreshWaStatus();
+}
+
+function chipsHtml(active,fn){
+  return ['الكل',...CATEGORIES.map(c=>c.name)].map(name=>
+    `<button class="chip ${name===active?'active':''}" onclick="${fn}('${name}')">${name}</button>`).join('');
+}
+function setHomeFilter(name){homeFilter=name;renderHome();}
+function setGalleryFilter(name){galleryFilter=name;renderGallery();}
+function openSection(name){galleryFilter=name;switchScreen('gallery');}
+
+function cardHtml(s,admin){
+  const cat=normCategory(s.category);
+  return `<div class="sticker-card">
+    <div class="thumb">
+      <img src="${esc(s.stickerUrl)}" loading="lazy" alt="${esc(s.title)}" onclick="playSticker('${esc(s.id)}','${esc(s.audioUrl)}')" />
+      <span class="sound-badge">🔊 بصوت</span>
+      <span class="ready">✅ جاهز على واتساب</span>
+    </div>
+    <div class="sticker-title">${esc(s.title||'ستيكر صوتي')}</div>
+    <p class="sticker-meta">${esc(cat)} • 👁 ${s.views||0} • ❤️ ${s.likes||0}<br>LAYLA 🎀</p>
+    <div class="card-actions">
+      <button class="pill" onclick="playSticker('${esc(s.id)}','${esc(s.audioUrl)}')">🔊 استماع</button>
+      <button class="pill" onclick="likeSticker('${esc(s.id)}')">❤️</button>
+      ${admin?`<button class="pill" onclick="resendSticker('${esc(s.id)}')">📤 إرسال</button>`:''}
+      ${admin?`<button class="pill danger" onclick="deleteSticker('${esc(s.id)}')">🗑️</button>`:''}
+    </div>
+  </div>`;
+}
+function filtered(list,filter,query){
+  const q=(query||'').trim();
+  return list.filter(s=>(filter==='الكل'||normCategory(s.category)===filter)&&(!q||(s.title||'').includes(q)||normCategory(s.category).includes(q)));
+}
+function renderHome(){
+  document.getElementById('homeChips').innerHTML=chipsHtml(homeFilter,'setHomeFilter');
+  const list=filtered(stickers,homeFilter,document.getElementById('homeSearch').value).slice(0,12);
+  document.getElementById('latestGrid').innerHTML=list.length?list.map(s=>cardHtml(s,Boolean(adminPassword))).join(''):'<div class="empty">لا توجد ستيكرات هنا بعد 🌸<br>اصنعي أول ستيكر من الاستوديو</div>';
+  document.getElementById('sectionsGrid').innerHTML=CATEGORIES.map(c=>{
+    const count=stickers.filter(s=>normCategory(s.category)===c.name).length;
+    return `<button class="section-card" onclick="openSection('${c.name}')">
+      <div class="ic">${c.icon}</div><h3>${c.name}</h3><p>${c.desc}</p>
+      <span class="count">${count} ستيكر</span></button>`;
+  }).join('');
+}
+function renderGallery(){
+  document.getElementById('galleryChips').innerHTML=chipsHtml(galleryFilter,'setGalleryFilter');
+  const list=filtered(stickers,galleryFilter,document.getElementById('gallerySearch').value);
+  document.getElementById('stickersGrid').innerHTML=list.length?list.map(s=>cardHtml(s,Boolean(adminPassword))).join(''):'<div class="empty">لا توجد ستيكرات في هذا القسم بعد 🌸</div>';
+}
+function renderStats(){
+  document.getElementById('statTotal').innerText=stickers.length;
+  document.getElementById('statLikes').innerText=stickers.reduce((a,b)=>a+(b.likes||0),0);
+  document.getElementById('statViews').innerText=stickers.reduce((a,b)=>a+(b.views||0),0);
+  document.getElementById('statSections').innerHTML=CATEGORIES.map(c=>{
+    const count=stickers.filter(s=>normCategory(s.category)===c.name).length;
+    return `<div class="section-card"><div class="ic">${c.icon}</div><h3>${c.name}</h3><span class="count">${count} ستيكر</span></div>`;
+  }).join('');
+}
+async function loadStickers(){
+  try{
+    const res=await fetch('/api/stickers');
+    stickers=await res.json();
+  }catch{ stickers=stickers||[]; }
+  renderHome(); renderGallery(); renderStats();
+}
+function playSticker(id,url){
+  if(currentAudio) currentAudio.pause();
+  currentAudio=new Audio(url);
+  currentAudio.play().catch(()=>{});
+  if(!viewedIds.has(id)){
+    viewedIds.add(id);
+    fetch(`/api/view/${id}`,{method:'POST'}).then(()=>loadStickers()).catch(()=>{});
+  }
+}
+async function likeSticker(id){
+  try{await fetch(`/api/like/${id}`,{method:'POST'});loadStickers();}catch{}
+}
+async function resendSticker(id){
+  const res=await fetch(`/api/resend/${id}`,{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({password:adminPassword,sendToPhone:true,sendToChannel:true})
+  });
+  const data=await res.json().catch(()=>({}));
+  showToast(data.deliveryNote||(res.ok?'✅ تم الإرسال!':(data.error||'تعذر الإرسال')));
+}
+async function deleteSticker(id){
+  if(!confirm('حذف هذا الستيكر نهائيًا؟')) return;
+  await fetch(`/api/delete/${id}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:adminPassword})});
+  loadStickers();
+}
+
+async function verifyAdmin(silent=false){
+  const pass=silent?adminPassword:document.getElementById('adminPassInput').value.trim();
+  if(!pass) return;
+  try{
+    const res=await fetch('/api/verify-admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pass})});
+    if(res.ok){
+      adminPassword=pass;
+      localStorage.setItem('layla_admin_pass',pass);
+      document.getElementById('adminLoginCard').style.display='none';
+      document.getElementById('adminActiveBanner').style.display='flex';
+      loadStickers();
+    }else if(!silent) showToast('كلمة مرور الإدارة غير صحيحة');
+  }catch{}
+}
+function logoutAdmin(){
+  adminPassword='';
+  localStorage.removeItem('layla_admin_pass');
+  document.getElementById('adminLoginCard').style.display='block';
+  document.getElementById('adminActiveBanner').style.display='none';
+  loadStickers();
+}
+
+/* الاستوديو */
+function goStep(n){
+  if(n>1&&!previewReady){showToast('اجلبي المقطع وعاينيه أولاً 🌸');return;}
+  document.querySelectorAll('[data-step-panel]').forEach(p=>p.classList.toggle('active',Number(p.dataset.stepPanel)===n));
+  document.querySelectorAll('[data-step-dot]').forEach(d=>{
+    const s=Number(d.dataset.stepDot);
+    d.classList.toggle('active',s===n);
+    d.classList.toggle('done',s<n);
+  });
+  if(n===4) updateSummary();
+}
+function setPreview(src){
+  const vid=document.getElementById('previewVideo');
+  vid.src=src;
+  document.getElementById('previewBox').style.display='block';
+  document.getElementById('previewOk').style.display='block';
+  previewReady=true;
+  document.getElementById('toStep2Btn').disabled=false;
+  vid.onloadedmetadata=()=>{document.getElementById('endTime').value=Math.min(40,Math.floor(vid.duration)||10);};
+}
+function clearPreview(){
+  previewReady=false;
+  currentTempFile=null;
+  document.getElementById('previewBox').style.display='none';
+  document.getElementById('previewOk').style.display='none';
+  document.getElementById('toStep2Btn').disabled=true;
+}
+function handleFileSelect(input){
+  if(input.files&&input.files[0]){
+    document.getElementById('selectedFileName').innerText=input.files[0].name;
+    currentTempFile=null;
+    setPreview(URL.createObjectURL(input.files[0]));
+  }
+}
+function onUrlTyped(){
+  // تغيير الرابط يلغي المعاينة السابقة حتى يتم جلبه من جديد
+  if(currentTempFile) clearPreview();
+}
+async function pasteFromClipboard(){
+  try{
+    const text=await navigator.clipboard.readText();
+    if(text){document.getElementById('socialUrlInput').value=text.trim();onUrlTyped();}
+  }catch{showToast('اضغطي مطولاً داخل خانة الرابط واختاري "لصق"');}
+}
+async function fetchSocialVideo(){
+  const url=document.getElementById('socialUrlInput').value.trim();
+  if(!url) return showToast('يرجى لصق رابط الفيديو أولاً');
+  if(!adminPassword) return showToast('يرجى تسجيل الدخول للإدارة أولاً');
+  const btn=document.getElementById('fetchUrlBtn');
+  btn.disabled=true;btn.innerText='جاري الجلب...';
+  try{
+    const res=await fetch('/api/fetch-url',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,password:adminPassword})});
+    const data=await res.json();
+    if(res.ok&&data.success){
+      currentTempFile=data.tempFileName;
+      document.getElementById('videoFileInput').value='';
+      setPreview(data.previewUrl);
+      return;
     }
+    throw new Error(data.error||'تعذر جلب الفيديو من هذا الرابط حالياً');
+  }catch(err){showToast(err.message);}
+  finally{btn.disabled=false;btn.innerText='جلب';}
+}
+function updateSummary(){
+  const phone=document.getElementById('sendToPhone').checked;
+  const channel=document.getElementById('sendToChannel').checked;
+  const title=document.getElementById('stickerTitle').value.trim()||'ستيكر صوتي';
+  const cat=document.getElementById('stickerCategory').value;
+  const dest=[phone?'رقمي':null,channel?'القناة':null].filter(Boolean).join(' + ')||'لا وجهة مختارة ⚠️';
+  document.getElementById('publishSummary').innerHTML=
+    `🎀 <b>${esc(title)}</b> • قسم ${esc(cat)}<br>📤 يصل إلى: <b>${dest}</b> كستيكر صوتي`;
+  document.getElementById('publishBtn').disabled=!(phone||channel)||!previewReady;
+}
+async function publishSticker(){
+  if(!adminPassword) return showToast('يرجى تسجيل الدخول للإدارة أولاً');
+  if(!previewReady) return showToast('اجلبي المقطع وعاينيه أولاً 🌸');
+  const fileInput=document.getElementById('videoFileInput');
+  if(!fileInput.files[0]&&!currentTempFile) return showToast('يرجى اختيار فيديو أو جلب رابط أولاً');
+  const btn=document.getElementById('publishBtn');
+  btn.disabled=true;btn.innerText='⏳ جاري المعالجة والنشر...';
+  try{
+    const fd=new FormData();
+    fd.append('password',adminPassword);
+    fd.append('title',document.getElementById('stickerTitle').value);
+    fd.append('category',document.getElementById('stickerCategory').value);
+    fd.append('overlayText',document.getElementById('overlayText').value);
+    fd.append('watermarkText',document.getElementById('watermarkText').value);
+    fd.append('startTime',document.getElementById('startTime').value);
+    fd.append('endTime',document.getElementById('endTime').value);
+    fd.append('speed',document.getElementById('speedInput').value);
+    fd.append('sendToPhone',document.getElementById('sendToPhone').checked);
+    fd.append('sendToChannel',document.getElementById('sendToChannel').checked);
+    if(fileInput.files[0]) fd.append('video',fileInput.files[0]);
+    else fd.append('tempFileName',currentTempFile);
+    const res=await fetch('/api/publish',{method:'POST',body:fd});
+    const data=await res.json();
+    if(!res.ok) throw new Error(data.error||'حدث خطأ أثناء المعالجة');
+    currentTempFile=null;
+    showToast('🎉 تم إنشاء الستيكر الصوتي بنجاح!'+(data.deliveryNote||data.channelNote||''));
+    loadStickers();
+  }catch(err){showToast(err.message);}
+  finally{btn.innerText='🚀 معالجة ونشر الستيكر الصوتي';updateSummary();}
+}
 
-    async function loadStickers() {
-      const res = await fetch('/api/stickers');
-      allStickers = await res.json();
-      renderStickers();
+/* ربط البوت */
+async function refreshWaStatus(){
+  try{
+    const res=await fetch('/api/wa-info');
+    const data=await res.json();
+    const badge=document.getElementById('waStatusBadge');
+    if(data.status==='connected'){
+      badge.className='status-pill connected';
+      badge.innerText='✅ متصل — البوت جاهز للإرسال';
+    }else{
+      badge.className='status-pill';
+      badge.innerText='⚠️ غير متصل — اربطي الرقم';
     }
+  }catch{}
+}
+async function requestPairCode(){
+  if(!adminPassword) return showToast('سجّلي الدخول للإدارة أولاً');
+  const phone=document.getElementById('pairPhoneInput').value.trim();
+  if(!phone) return showToast('أدخلي رقم الواتساب');
+  const btn=document.getElementById('pairBtn');
+  btn.disabled=true;btn.innerText='جاري...';
+  try{
+    const res=await fetch('/api/pair-phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:adminPassword,phone})});
+    const data=await res.json();
+    if(!res.ok) throw new Error(data.error);
+    document.getElementById('pairCodeValue').innerText=data.code;
+    document.getElementById('pairCodeBox').style.display='block';
+  }catch(err){showToast(err.message);}
+  finally{btn.disabled=false;btn.innerText='توليد كود';}
+}
+function copyPairCode(){
+  const code=document.getElementById('pairCodeValue').innerText;
+  navigator.clipboard?.writeText(code.replace(/-/g,''));
+  showToast('تم نسخ الكود!');
+}
+async function resetWaSession(){
+  if(!adminPassword) return showToast('سجّلي الدخول للإدارة أولاً');
+  if(!confirm('إعادة ضبط جلسة الواتساب؟ ستحتاجين لربط الرقم من جديد.')) return;
+  await fetch('/api/wa-reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:adminPassword})});
+  showToast('تمت إعادة ضبط الجلسة، يمكنكِ توليد كود جديد الآن.');
+  refreshWaStatus();
+}
 
-    function filterCat(cat, btn) {
-      currentCat = cat;
-      document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active-pill'));
-      btn.classList.add('active-pill');
-      renderStickers();
-    }
-
-    function renderStickers() {
-      const grid = document.getElementById('galleryGrid');
-      const list = currentCat === 'الكل' ? allStickers : allStickers.filter(s => s.category === currentCat);
-      if (!list.length) {
-        grid.innerHTML = '<p class="col-span-2 text-center text-slate-400 text-sm py-10">ما فيه ستيكرات بهالقسم للحين ✨</p>';
-        return;
-      }
-      grid.innerHTML = list.map(s => `
-        <div class="glass rounded-2xl overflow-hidden flex flex-col justify-between">
-          <div class="relative checker-bg flex items-center justify-center p-2 min-h-[180px]">
-            <video id="vid-${s.id}" src="/output/${s.file}" class="max-h-60 w-auto rounded-xl shadow-lg object-contain" loop playsinline muted></video>
-            ${s.hasAudio !== false ? '<span class="absolute top-2 right-2 bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full">🔊 بصوت</span>' : ''}
-          </div>
-          <div class="p-3 space-y-2">
-            <h3 class="font-bold text-xs truncate">${s.title}</h3>
-            <div class="flex items-center justify-between text-[11px] text-slate-400">
-              <span>${s.category}</span>
-              <button onclick="likeSticker('${s.id}', this)" class="text-rose-400 font-bold">❤️ ${s.likes || 0}</button>
-            </div>
-            <div class="flex gap-1 pt-1">
-              <button onclick="togglePlay('${s.id}', this)" class="glass px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap">▶ اسمع</button>
-              <a href="${channelUrl}" target="_blank" rel="noopener" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-center py-1.5 px-1 rounded-xl text-[11px] font-bold whitespace-nowrap">📢 خده لواتساب</a>
-              <a href="/download/${s.file}" title="حفظ بالجهاز" class="glass px-2 py-1.5 rounded-xl text-[11px] font-bold">⬇️</a>
-            </div>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function togglePlay(id, btn) {
-      const v = document.getElementById('vid-' + id);
-      if (v.paused) {
-        document.querySelectorAll('video').forEach(el => { el.pause(); el.muted = true; });
-        v.muted = false;
-        v.play();
-        btn.textContent = '⏸ إيقاف';
-      } else {
-        v.pause();
-        v.muted = true;
-        btn.textContent = '▶ اسمع';
-      }
-    }
-
-    async function likeSticker(id, btn) {
-      const r = await fetch('/api/stickers/' + id + '/like', { method: 'POST' });
-      const d = await r.json();
-      btn.textContent = '❤️ ' + d.likes;
-    }
-
-    (function initCropDrag() {
-      const rect = document.getElementById('cropRect');
-      const wrap = document.getElementById('vidWrap');
-      let mode = null, startX = 0, startY = 0, orig = null;
-
-      function applyBox() {
-        rect.style.left = (cropBox.x * 100) + '%';
-        rect.style.top = (cropBox.y * 100) + '%';
-        rect.style.width = (cropBox.w * 100) + '%';
-        rect.style.height = (cropBox.h * 100) + '%';
-      }
-
-      function onDown(e) {
-        const pt = e.touches ? e.touches[0] : e;
-        mode = e.target.dataset.dir || 'move';
-        startX = pt.clientX;
-        startY = pt.clientY;
-        orig = { ...cropBox };
-        e.preventDefault();
-      }
-
-      function onMove(e) {
-        if (!mode || !orig) return;
-        const pt = e.touches ? e.touches[0] : e;
-        const b = wrap.getBoundingClientRect();
-        if (!b.width || !b.height) return;
-        const dx = (pt.clientX - startX) / b.width;
-        const dy = (pt.clientY - startY) / b.height;
-
-        if (mode === 'move') {
-          cropBox.x = Math.min(1 - orig.w, Math.max(0, orig.x + dx));
-          cropBox.y = Math.min(1 - orig.h, Math.max(0, orig.y + dy));
-        } else {
-          if (mode.includes('e')) cropBox.w = Math.min(1 - orig.x, Math.max(0.15, orig.w + dx));
-          if (mode.includes('s')) cropBox.h = Math.min(1 - orig.y, Math.max(0.15, orig.h + dy));
-          if (mode.includes('w')) {
-            const nx = Math.min(orig.x + orig.w - 0.15, Math.max(0, orig.x + dx));
-            cropBox.w = orig.w + (orig.x - nx);
-            cropBox.x = nx;
-          }
-          if (mode.includes('n')) {
-            const ny = Math.min(orig.y + orig.h - 0.15, Math.max(0, orig.y + dy));
-            cropBox.h = orig.h + (orig.y - ny);
-            cropBox.y = ny;
-          }
-        }
-        applyBox();
-      }
-
-      function onUp() { mode = null; }
-
-      rect.addEventListener('mousedown', onDown);
-      rect.addEventListener('touchstart', onDown, { passive: false });
-      window.addEventListener('mousemove', onMove);
-      window.addEventListener('touchmove', onMove, { passive: false });
-      window.addEventListener('mouseup', onUp);
-      window.addEventListener('touchend', onUp);
-      window.applyCropBox = applyBox;
-    })();
-
-    function setCropPreset(m, btn) {
-      document.querySelectorAll('.crop-btn').forEach(b => b.classList.remove('active-pill'));
-      btn.classList.add('active-pill');
-      const v = document.getElementById('previewVid');
-      if (m === 'full') {
-        cropBox = { x: 0.02, y: 0.02, w: 0.96, h: 0.96 };
-      } else {
-        const ratio = (v.videoWidth && v.videoHeight) ? (v.videoWidth / v.videoHeight) : 1;
-        if (ratio >= 1) {
-          const w = 1 / ratio;
-          cropBox = { x: (1 - w) / 2, y: 0.05, w: w, h: 0.9 };
-        } else {
-          const h = ratio;
-          cropBox = { x: 0.05, y: (1 - h) / 2, w: 0.9, h: h };
-        }
-      }
-      window.applyCropBox();
-    }
-
-    function togglePreviewSound(btn) {
-      const v = document.getElementById('previewVid');
-      v.muted = !v.muted;
-      v.play().catch(() => {});
-      btn.textContent = v.muted ? '🔇 مكتوم' : '🔊 شغّال';
-    }
-
-    function setupPreviewVideo(srcUrl) {
-      const v = document.getElementById('previewVid');
-      v.src = srcUrl;
-      v.muted = false;
-      document.getElementById('previewBox').classList.remove('hidden');
-      v.onloadedmetadata = () => {
-        const maxD = Math.min(30, Math.floor(v.duration * 10) / 10);
-        document.getElementById('startRange').max = maxD;
-        document.getElementById('endRange').max = maxD;
-        document.getElementById('endRange').value = Math.min(12, maxD);
-        updateTrim();
-        cropBox = { x: 0.05, y: 0.05, w: 0.9, h: 0.9 };
-        window.applyCropBox();
-        v.play().catch(() => { v.muted = true; v.play(); });
-      };
-    }
-
-    function autoFetchUrl() {
-      clearTimeout(fetchTimer);
-      const u = document.getElementById('videoUrl').value.trim();
-      if (u.startsWith('http') && u !== lastFetchedUrl) {
-        fetchTimer = setTimeout(() => fetchUrlPreview(), 700);
-      }
-    }
-
-    async function fetchUrlPreview() {
-      const u = document.getElementById('videoUrl').value.trim();
-      if (!u || !u.startsWith('http')) return;
-      lastFetchedUrl = u;
-      videoBase64 = '';
-      const st = document.getElementById('fetchStatus');
-      const btn = document.getElementById('fetchBtn');
-      st.classList.remove('hidden');
-      st.textContent = '⏳ جاري تجهيز الفيديو للمعاينة والقص...';
-      btn.disabled = true;
-      try {
-        const r = await fetch('/api/fetch-preview', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: u })
-        });
-        const d = await r.json();
-        if (d.success) {
-          previewFile = d.previewFile;
-          st.textContent = '✅ جاهز! حدّدي الإطار الأصفر على الجزء اللي تبينه';
-          setupPreviewVideo(d.previewUrl);
-        } else {
-          st.textContent = '⚠️ ' + (d.error || 'تعذر سحب المعاينة');
-        }
-      } catch {
-        st.textContent = '⚠️ تعذر الاتصال بالسيرفر';
-      }
-      btn.disabled = false;
-    }
-
-    function loadLocalVideo(inp) {
-      const f = inp.files[0];
-      if (!f) return;
-      previewFile = '';
-      const reader = new FileReader();
-      reader.onload = e => {
-        videoBase64 = e.target.result;
-        setupPreviewVideo(videoBase64);
-      };
-      reader.readAsDataURL(f);
-    }
-
-    function getEffectiveRate() {
-      const s = parseFloat(document.getElementById('startRange').value);
-      const e = parseFloat(document.getElementById('endRange').value);
-      const dur = Math.max(1, e - s);
-      if (speed === 'auto') return dur > 10 ? Math.min(2.0, dur / 10) : 1;
-      return parseFloat(speed) || 1;
-    }
-
-    function updateTrim() {
-      const s = parseFloat(document.getElementById('startRange').value);
-      let e = parseFloat(document.getElementById('endRange').value);
-      if (e <= s) { e = s + 1; document.getElementById('endRange').value = e; }
-      document.getElementById('startLbl').textContent = s.toFixed(1) + ' ث';
-      document.getElementById('endLbl').textContent = e.toFixed(1) + ' ث';
-      const v = document.getElementById('previewVid');
-      if (v.src) {
-        v.currentTime = s;
-        v.playbackRate = getEffectiveRate();
-      }
-    }
-
-    function setSpeed(s, btn) {
-      speed = s;
-      document.querySelectorAll('.spd-btn').forEach(b => b.classList.remove('active-pill'));
-      btn.classList.add('active-pill');
-      const v = document.getElementById('previewVid');
-      v.preservesPitch = true;
-      v.playbackRate = getEffectiveRate();
-    }
-
-    function setColor(c, btn) {
-      textColor = c;
-      document.querySelectorAll('.col-btn').forEach(b => b.classList.remove('active-pill'));
-      btn.classList.add('active-pill');
-      updateLiveText();
-    }
-
-    function updateLiveText() {
-      const txt = document.getElementById('overlayText').value.trim();
-      const el = document.getElementById('liveTextOverlay');
-      if (!txt) { el.classList.add('hidden'); return; }
-      el.classList.remove('hidden');
-      el.textContent = txt;
-      const cols = { white: '#ffffff', yellow: '#facc15', red: '#f87171', green: '#4ade80' };
-      el.style.color = cols[textColor];
-      const pos = document.getElementById('textPos').value;
-      el.style.top = pos === 'top' ? '26px' : (pos === 'center' ? '45%' : 'auto');
-      el.style.bottom = pos === 'bottom' ? '12px' : 'auto';
-    }
-
-    function toggleAudioTools() {
-      const mode = document.querySelector('input[name="audioMode"]:checked').value;
-      document.getElementById('micBox').classList.toggle('hidden', mode !== 'mic');
-      document.getElementById('uploadAudioBox').classList.toggle('hidden', mode !== 'upload');
-    }
-
-    async function toggleRecord() {
-      const btn = document.getElementById('recBtn'), st = document.getElementById('recStatus');
-      if (!isRecording) {
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          mediaRecorder = new MediaRecorder(stream);
-          audioChunks = [];
-          mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
-          mediaRecorder.onstop = () => {
-            const blob = new Blob(audioChunks, { type: 'audio/webm' });
-            const r = new FileReader();
-            r.onload = ev => { customAudioBase64 = ev.target.result; st.textContent = '✅ تم حفظ تسجيلك الصوتي!'; };
-            r.readAsDataURL(blob);
-          };
-          mediaRecorder.start();
-          isRecording = true;
-          btn.textContent = '⏹️ وقّفي التسجيل';
-          st.textContent = '🎙️ جاري التسجيل... تكلمي الحين';
-        } catch { st.textContent = '⚠️ اسمحوا للمتصفح بالوصول للمايك أول'; }
-      } else {
-        mediaRecorder.stop();
-        isRecording = false;
-        btn.textContent = '⏺️ أعيدي التسجيل';
-      }
-    }
-
-    function loadCustomAudio(inp) {
-      const f = inp.files[0];
-      if (!f) return;
-      const r = new FileReader();
-      r.onload = e => { customAudioBase64 = e.target.result; };
-      r.readAsDataURL(f);
-    }
-
-    function previewCombined() {
-      const v = document.getElementById('previewVid');
-      const mode = document.querySelector('input[name="audioMode"]:checked').value;
-      if (!v.src) return alert('اختاري فيديو أو انتظري تحميل الرابط أول!');
-      v.currentTime = parseFloat(document.getElementById('startRange').value);
-      v.preservesPitch = true;
-      v.playbackRate = getEffectiveRate();
-      v.muted = (mode !== 'original');
-      v.play();
-      if ((mode === 'mic' || mode === 'upload') && customAudioBase64) {
-        if (previewAudioEl) previewAudioEl.pause();
-        previewAudioEl = new Audio(customAudioBase64);
-        previewAudioEl.play();
-      }
-    }
-
-    async function publishSticker() {
-      const url = document.getElementById('videoUrl').value.trim();
-      if (!url && !videoBase64 && !previewFile) return alert('حطي رابط فيديو أو ارفعي مقطع من جهازك أول!');
-      const btn = document.getElementById('publishBtn'), msg = document.getElementById('statusMsg');
-      btn.disabled = true;
-      btn.textContent = '⏳ جاري تجهيز الستيكر والصوت...';
-      msg.textContent = '';
-
-      try {
-        const res = await fetch('/api/publish-sticker', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            url, previewFile, videoBase64, customAudioBase64,
-            audioMode: document.querySelector('input[name="audioMode"]:checked').value,
-            title: document.getElementById('stickerTitle').value.trim(),
-            overlayText: document.getElementById('overlayText').value.trim(),
-            textColor, textPos: document.getElementById('textPos').value,
-            cropBox,
-            startTime: document.getElementById('startRange').value,
-            endTime: document.getElementById('endRange').value,
-            speed,
-            category: document.getElementById('category').value,
-            autoPostChannel: document.getElementById('autoPost').checked
-          })
-        });
-        const data = await res.json();
-        if (data.success) {
-          msg.textContent = '🎉 تم النشر بنجاح في المعرض والقناة!';
-          setTimeout(() => switchTab('gallery'), 1200);
-        } else {
-          msg.textContent = '❌ ' + (data.error || 'صار خطأ');
-        }
-      } catch {
-        msg.textContent = '❌ تعذر الاتصال بالسيرفر';
-      }
-      btn.disabled = false;
-      btn.textContent = '✨ اصنعي الستيكر وانشريه الحين';
-    }
-
-    async function checkStatus() {
-      try {
-        const r = await fetch('/status');
-        const d = await r.json();
-        document.getElementById('waBadge').textContent = d.status;
-        document.getElementById('waDetailStatus').textContent = 'الحالة: ' + d.status;
-        if (d.link) {
-          channelUrl = d.link;
-          document.getElementById('channelLinkInput').value = d.link;
-          renderStickers();
-        }
-      } catch {}
-    }
-
-    async function getPairCode() {
-      const ph = document.getElementById('phoneInput').value.trim();
-      const r = await fetch('/pair?phone=' + encodeURIComponent(ph));
-      const d = await r.json();
-      document.getElementById('pairCodeBox').textContent = d.code || d.error;
-    }
-
-    async function resetWA() { await fetch('/reset-wa'); alert('تم تحديث الجلسة، انتظري ثواني'); checkStatus(); }
-    async function saveChannelLink() {
-      const link = document.getElementById('channelLinkInput').value.trim();
-      await fetch('/api/update-channel-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link }) });
-      channelUrl = link;
-      renderStickers();
-      alert('✅ تم حفظ رابط القناة'); checkStatus();
-    }
-    async function clearAllStickers() {
-      if (!confirm('متأكدة تبين تمسحين كل الستيكرات السابقة؟')) return;
-      const r = await fetch('/api/clear-all', { method: 'POST' });
-      const d = await r.json();
-      alert(d.msg); loadStickers();
-    }
-
-    checkStatus().then(loadStickers);
-    setInterval(checkStatus, 10000);
-  </script>
+document.getElementById('stickerCategory').innerHTML=
+  CATEGORIES.map(c=>`<option value="${c.name}">${c.icon} ${c.name}</option>`).join('');
+document.getElementById('stickerCategory').value='مضحك';
+if(adminPassword) verifyAdmin(true);
+loadStickers();
+refreshWaStatus();
+updateSummary();
+</script>
 </body>
 </html>
