@@ -476,11 +476,97 @@ function destinationsNote(results, botConnected) {
   return lines.length ? '\n' + lines.join('\n') : '';
 }
 
+
+/* ===== جلب الفيديو من الروابط العامة =====
+   ترتيب المحاولات: yt-dlp (محدّث في صورة Docker) بعدة طرق، ثم gallery-dl،
+   ثم صفحة التضمين/المرايا، وأخيرًا رسالة عربية واضحة — لا يظهر خطأ إنجليزي
+   خام للمستخدمة أبدًا، والخطأ الخام يُسجَّل في سجل الخادم فقط. */
+function fetchWithTimeout(url, opts = {}, ms = 8000) {
+  return fetch(url, { ...opts, signal: AbortSignal.timeout(ms) });
+}
+
+function canonicalSocialUrl(rawUrl) {
+  try {
+    const u = new URL(String(rawUrl).trim());
+    const host = u.hostname.replace(/^m\./, 'www.');
+    if (host.endsWith('instagram.com')) {
+      const m = u.pathname.match(/\/(reel|reels|p|tv)\/([A-Za-z0-9_-]+)/);
+      if (m) return `https://www.instagram.com/${m[1] === 'reels' ? 'reel' : m[1]}/${m[2]}/`;
+      u.hostname = 'www.instagram.com'; u.search = ''; u.hash = '';
+      return u.toString();
+    }
+    if (host.endsWith('tiktok.com')) {
+      u.hostname = host; u.search = ''; u.hash = '';
+      return u.toString();
+    }
+    if (host === 'youtu.be') {
+      const id = u.pathname.split('/').filter(Boolean)[0];
+      if (id) return `https://www.youtube.com/watch?v=${id}`;
+    }
+    if (host.endsWith('youtube.com')) {
+      const v = u.searchParams.get('v');
+      const shorts = u.pathname.match(/\/shorts\/([A-Za-z0-9_-]+)/);
+      if (shorts) return `https://www.youtube.com/shorts/${shorts[1]}`;
+      if (v) return `https://www.youtube.com/watch?v=${v}`;
+    }
+    ['igsh', 'igshid', 'hvrq', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term',
+     'utm_content', 'fbclid', 'si', 'feature', 'is_from_webapp', 'sender_device']
+      .forEach((k) => u.searchParams.delete(k));
+    u.hash = '';
+    return u.toString();
+  } catch {
+    return String(rawUrl || '').trim();
+  }
+}
+
+const FETCH_SUGGESTION = 'جرّبي رابطًا آخر، أو نزّلي الفيديو على هاتفك ثم ارفعيه من الاستوديو 🌸';
+function friendlyFetchError(raw, url = '') {
+  const t = String(raw || '').toLowerCase();
+  const host = String(url || '').toLowerCase();
+  let msg;
+  if (/empty media response|login required|log in|checkpoint|challenge_required|401 unauthorized|403 forbidden/.test(t) && host.includes('instagram')) {
+    msg = 'إنستغرام رفض جلب هذا الفيديو من الخادم حاليًا (يطلب تسجيل دخول من جهته)، مع أن المنشور عام.';
+  } else if (/private|not accessible|may not be accessible|restricted video|account is private/.test(t)) {
+    msg = 'هذا المنشور خاص أو غير متاح للعامة، فلا يمكن جلبه.';
+  } else if (/please wait a few minutes|rate.?limit|too many requests|http error 429/.test(t)) {
+    msg = 'المنصة حدّت من الطلبات مؤقتًا. انتظري بضع دقائق ثم حاولي مجددًا.';
+  } else if (/confirm your age|age.?restricted|sign in to confirm/.test(t)) {
+    msg = 'هذا الفيديو مقيّد بالعمر ويتطلب تسجيل دخول في يوتيوب، فلا يمكن جلبه من هنا.';
+  } else if (/members-only|join this channel|premium/.test(t)) {
+    msg = 'هذا الفيديو للمشتركين فقط في قناته، فلا يمكن جلبه.';
+  } else if (/not available in your country|geo|blocked it in your country/.test(t)) {
+    msg = 'هذا الفيديو غير متاح في بلد الخادم.';
+  } else if (/video unavailable|removed|deleted|http error 404|not found/.test(t)) {
+    msg = 'الفيديو غير موجود أو حُذف من المنصة.';
+  } else if (/unsupported url|no video formats|no suitable|unable to extract|is not a valid url/.test(t)) {
+    msg = 'لم أتعرف على فيديو في هذا الرابط. تأكدي أنه رابط منشور أو ريل مباشر.';
+  } else if (/timed? ?out|timeout|econnreset|enotfound|network|connection/.test(t)) {
+    msg = 'انقطع الاتصال بالمنصة أثناء الجلب. حاولي مرة أخرى بعد قليل.';
+  } else if (host.includes('tiktok')) {
+    msg = 'تعذر جلب فيديو تيك توك من هذا الرابط حاليًا.';
+  } else if (host.includes('instagram')) {
+    msg = 'تعذر جلب فيديو إنستغرام من هذا الرابط حاليًا، فقد تكون المنصة حاجبة الخادم مؤقتًا.';
+  } else {
+    msg = 'تعذر جلب الفيديو من هذا الرابط حاليًا.';
+  }
+  const err = new Error(`${msg} ${FETCH_SUGGESTION}`);
+  err.userFriendly = true;
+  return err;
+}
+
+// رسالة آمنة للعرض: العربية الواضحة فقط، وأي خطأ خام يبقى في سجل الخادم.
+function publicErrorMessage(err, fallback = 'حدث خطأ غير متوقع، حاولي مجددًا 🌸') {
+  if (err?.userFriendly) return err.message;
+  const m = String(err?.message || '');
+  if (/[\u0600-\u06FF]/.test(m) && !/ERROR:|error:/i.test(m)) return m;
+  return fallback;
+}
+
 async function resolveAndCleanUrl(rawUrl) {
   let target = rawUrl.trim();
   try {
     if (target.includes('/share/') || target.includes('vm.tiktok.com') || target.includes('vt.tiktok.com')) {
-      const headRes = await fetch(target, {
+      const headRes = await fetchWithTimeout(target, {
         method: 'GET',
         redirect: 'follow',
         headers: {
@@ -489,13 +575,9 @@ async function resolveAndCleanUrl(rawUrl) {
       });
       if (headRes.url) target = headRes.url;
     }
-    const u = new URL(target);
-    ['igsh', 'igshid', 'hvrq', 'utm_source', 'utm_medium', 'utm_campaign', 'fbclid', 'si'].forEach((p) => {
-      u.searchParams.delete(p);
-    });
-    return u.toString();
+    return canonicalSocialUrl(target);
   } catch {
-    return target;
+    return canonicalSocialUrl(target);
   }
 }
 
@@ -504,14 +586,14 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
 
   if (cleanedUrl.includes('tiktok.com')) {
     try {
-      const tikRes = await fetch(`https://www.tikwm.com/api/?url=${encodeURIComponent(cleanedUrl)}`, {
+      const tikRes = await fetchWithTimeout(`https://www.tikwm.com/api/?url=${encodeURIComponent(cleanedUrl)}`, {
         headers: { 'User-Agent': desktopUA }
       });
       if (tikRes.ok) {
         const tikData = await tikRes.json();
         const videoUrl = tikData?.data?.play || tikData?.data?.hdplay;
         if (videoUrl) {
-          const fRes = await fetch(videoUrl);
+          const fRes = await fetchWithTimeout(videoUrl);
           if (fRes.ok) {
             fs.writeFileSync(rawDownloadPath, Buffer.from(await fRes.arrayBuffer()));
             return true;
@@ -535,7 +617,7 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
 
       for (const mirrorUrl of igMirrors) {
         try {
-          const mRes = await fetch(mirrorUrl, {
+          const mRes = await fetchWithTimeout(mirrorUrl, {
             headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)' },
             redirect: 'follow'
           });
@@ -554,7 +636,7 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
               html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:video["']/i) ||
               html.match(/<source[^>]+src=["']([^"']+\.mp4[^"']*)["']/i);
             if (ogVid && ogVid[1]) {
-              const vRes = await fetch(ogVid[1].replace(/&amp;/g, '&'), {
+              const vRes = await fetchWithTimeout(ogVid[1].replace(/&amp;/g, '&'), {
                 headers: { 'User-Agent': desktopUA }
               });
               if (vRes.ok) {
@@ -570,7 +652,7 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
       }
 
       try {
-        const embedRes = await fetch(`https://www.instagram.com/p/${shortcode}/embed/captioned/`, {
+        const embedRes = await fetchWithTimeout(`https://www.instagram.com/p/${shortcode}/embed/captioned/`, {
           headers: {
             'User-Agent': desktopUA,
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -592,7 +674,7 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
               .replace(/\\u0026/g, '&')
               .replace(/\\\//g, '/')
               .replace(/&amp;/g, '&');
-            const vidRes = await fetch(rawLink, { headers: { 'User-Agent': desktopUA } });
+            const vidRes = await fetchWithTimeout(rawLink, { headers: { 'User-Agent': desktopUA } });
             if (vidRes.ok) {
               const buf = Buffer.from(await vidRes.arrayBuffer());
               if (buf.length > 10000) {
@@ -614,7 +696,7 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
   ];
   for (const endpoint of cobaltEndpoints) {
     try {
-      const cRes = await fetch(endpoint, {
+      const cRes = await fetchWithTimeout(endpoint, {
         method: 'POST',
         headers: {
           'Accept': 'application/json',
@@ -631,7 +713,7 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
       const cData = await cRes.json();
       const mediaLink = cData?.url || cData?.picker?.[0]?.url;
       if (mediaLink) {
-        const vidRes = await fetch(mediaLink, { headers: { 'User-Agent': desktopUA } });
+        const vidRes = await fetchWithTimeout(mediaLink, { headers: { 'User-Agent': desktopUA } });
         if (vidRes.ok) {
           const buf = Buffer.from(await vidRes.arrayBuffer());
           if (buf.length > 10000) {
@@ -649,16 +731,29 @@ async function fetchViaFallbackApi(cleanedUrl, rawDownloadPath) {
 async function downloadCompatibleSocialVideo(url, outPath) {
   const cleanedUrl = await resolveAndCleanUrl(url);
   const rawDownload = outPath + '.raw.mp4';
-  let downloaded = await fetchViaFallbackApi(cleanedUrl, rawDownload);
+  const desktopUA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+  const iphoneUA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1';
+  const rawErrors = [];
+  const haveFile = () => fs.existsSync(rawDownload) && fs.statSync(rawDownload).size > 10000;
+  const clearPartial = () => { try { if (fs.existsSync(rawDownload)) fs.unlinkSync(rawDownload); } catch {} };
 
-  if (!downloaded) {
+  // 1) yt-dlp بعدة طرق: وكيل آيفون، ثم متصفح مكتبي مع تقليد بصمة المتصفح
+  //    (curl-cffi في صورة Docker)، ثم المستخرج العام. كل محاولة بمهلة محددة.
+  const ytAttempts = [
+    ['--user-agent', iphoneUA],
+    ['--user-agent', desktopUA, '--impersonate', 'chrome',
+     '--add-header', `Referer:${new URL(cleanedUrl).origin}/`],
+    ['--user-agent', desktopUA, '--force-generic-extractor']
+  ];
+  for (const extra of ytAttempts) {
+    clearPartial();
     try {
       const ytArgs = [
-        '--no-playlist',
-        '--force-ipv4',
-        '--user-agent', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1',
+        '--no-playlist', '--force-ipv4', '--no-progress', '--no-warnings',
+        '--socket-timeout', '15', '--retries', '2', '--fragment-retries', '2',
         '-f', 'bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b',
         '--merge-output-format', 'mp4',
+        ...extra,
         '-o', rawDownload
       ];
       if (process.env.SOCIAL_COOKIES) {
@@ -667,21 +762,69 @@ async function downloadCompatibleSocialVideo(url, outPath) {
         ytArgs.push('--cookies', cookiePath);
       }
       ytArgs.push(cleanedUrl);
-      await execFileAsync('yt-dlp', ytArgs);
-      downloaded = fs.existsSync(rawDownload);
+      await execFileAsync('yt-dlp', ytArgs, { timeout: 45000, maxBuffer: 4 * 1024 * 1024 });
+      if (haveFile()) break;
+      rawErrors.push('yt-dlp finished without a file');
     } catch (ytErr) {
-      const reason = (ytErr.stderr || ytErr.message || '').split('\n').filter(Boolean).slice(-1)[0] || '';
-      throw new Error(`تعذر جلب الفيديو من الرابط (${reason.slice(0, 120)})`);
+      const raw = String(ytErr.stderr || ytErr.message || ytErr);
+      rawErrors.push(raw);
+      console.error('[fetch-url] yt-dlp attempt failed:', raw.split('\n').filter(Boolean).slice(-2).join(' | ').slice(0, 300));
     }
   }
 
-  await execFileAsync('ffmpeg', [
-    '-y', '-i', rawDownload,
-    '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '26', '-pix_fmt', 'yuv420p',
-    '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart',
-    outPath
-  ]);
-  if (fs.existsSync(rawDownload)) fs.unlinkSync(rawDownload);
+  // 2) gallery-dl كبديل إضافي لإنستغرام/تيك توك (قد ينجح حيث يفشل yt-dlp).
+  if (!haveFile() && /(instagram|tiktok)\.com/.test(cleanedUrl)) {
+    clearPartial();
+    const gDir = rawDownload + '.gallery';
+    try {
+      fs.mkdirSync(gDir, { recursive: true });
+      await execFileAsync('gallery-dl', ['-D', gDir, cleanedUrl],
+        { timeout: 45000, maxBuffer: 4 * 1024 * 1024 });
+      const media = fs.readdirSync(gDir)
+        .filter((f) => /\.(mp4|mov|webm|m4v)$/i.test(f))
+        .map((f) => path.join(gDir, f))
+        .filter((f) => fs.statSync(f).size > 10000)
+        .sort((a, b) => fs.statSync(b).size - fs.statSync(a).size)[0];
+      if (media) fs.copyFileSync(media, rawDownload);
+      else rawErrors.push('gallery-dl finished without a video file');
+    } catch (gErr) {
+      const raw = String(gErr.stderr || gErr.message || gErr);
+      rawErrors.push(raw);
+      console.error('[fetch-url] gallery-dl failed:', raw.split('\n').filter(Boolean).slice(-2).join(' | ').slice(0, 300));
+    } finally {
+      try { fs.rmSync(gDir, { recursive: true, force: true }); } catch {}
+    }
+  }
+
+  // 3) صفحة التضمين/المرايا وواجهات الجلب البديلة الموجودة أصلًا.
+  if (!haveFile()) {
+    try {
+      await fetchViaFallbackApi(cleanedUrl, rawDownload);
+    } catch (fErr) {
+      rawErrors.push(String(fErr.message || fErr));
+    }
+  }
+
+  if (!haveFile()) {
+    clearPartial();
+    console.error('[fetch-url] all fetch attempts failed for', cleanedUrl);
+    // نفضّل تفسير خطأ yt-dlp الأول لأنه الأوضح عادة (مثل empty media response).
+    throw friendlyFetchError(rawErrors.join('\n'), cleanedUrl);
+  }
+
+  try {
+    await execFileAsync('ffmpeg', [
+      '-y', '-i', rawDownload,
+      '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '26', '-pix_fmt', 'yuv420p',
+      '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart',
+      outPath
+    ], { timeout: 120000, maxBuffer: 4 * 1024 * 1024 });
+  } catch (ffErr) {
+    console.error('[fetch-url] ffmpeg convert failed:', String(ffErr.stderr || ffErr.message).slice(-300));
+    throw friendlyFetchError('unable to extract', cleanedUrl);
+  } finally {
+    clearPartial();
+  }
 }
 
 async function videoHasAudio(filePath) {
@@ -1121,7 +1264,8 @@ app.post('/api/fetch-url', async (req, res) => {
     await downloadCompatibleSocialVideo(url, outPath);
     res.json({ success: true, tempFileName, previewUrl: `/temp/${tempFileName}` });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error('[fetch-url]', err.message);
+    res.status(500).json({ error: publicErrorMessage(err, 'تعذر جلب الفيديو من هذا الرابط حاليًا. ' + FETCH_SUGGESTION) });
   }
 });
 
@@ -1772,7 +1916,8 @@ app.post(['/api/publish', '/api/submit'], upload.fields([{ name: 'video', maxCou
 
     res.json({ success: true, item: publicSticker(item, null), channelNote, deliveryNote: channelNote, destinations: deliveryResults });
   } catch (err) {
-    res.status(500).json({ error: 'حدث خطأ أثناء المعالجة: ' + err.message });
+    console.error('[publish]', err.message);
+    res.status(500).json({ error: err.userFriendly ? err.message : 'حدث خطأ أثناء المعالجة: ' + publicErrorMessage(err) });
   }
 });
 
@@ -1795,6 +1940,10 @@ module.exports = {
   waitForNewsletterAck,
   destinationsNote,
   parseFrameParams,
+  friendlyFetchError,
+  canonicalSocialUrl,
+  publicErrorMessage,
+  downloadCompatibleSocialVideo,
   computeFrameGeometry,
   buildStickerFilterGraph,
   getVideoDimensions,

@@ -1,12 +1,18 @@
 FROM node:20-bookworm-slim
 
+# yt-dlp و gallery-dl بأحدث إصدار عند كل بناء صورة (لا تثبيت على إصدار قديم):
+# إنستغرام/تيك توك يغيّران طرق الحجب باستمرار، والإصدار القديم سبب شائع
+# لفشل جلب الروابط. curl-cffi يفعّل --impersonate في yt-dlp.
 RUN apt-get update && apt-get install -y \
     ffmpeg \
     python3 \
-    curl \
+    python3-pip \
     ca-certificates \
-    && curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp \
-    && chmod a+rx /usr/local/bin/yt-dlp \
+    && pip3 install --no-cache-dir --break-system-packages -U \
+        "yt-dlp[default,curl-cffi]" \
+        gallery-dl \
+    && yt-dlp --version \
+    && gallery-dl --version \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -17,4 +23,4 @@ RUN npm install --production
 COPY . .
 
 EXPOSE 3000
-CMD ["sh", "-c", "yt-dlp -U || true; node server.js"]
+CMD ["node", "server.js"]
