@@ -839,21 +839,22 @@ async function videoHasAudio(filePath) {
 }
 
 
-/* ===== إطار الستيكر: احتواء كامل / قصّ يدوي / حجم وموضع يدوي =====
-   frameMode: crop (افتراضي، مربع كامل) | fit-blur | fit-white
-   frameZoom: 0.5–2 (1 = احتواء كامل داخل المربع، أكبر = تقريب وقصّ الحواف)
+/* ===== إطار الستيكر: الشكل يتبع مستطيل القصّ نفسه =====
+   frameMode: crop (افتراضي) | fit-blur | fit-white (توافق قديم)
+   frameZoom: 0.5–2 (1 = المستطيل كاملًا كما هو، أكبر = تقريب، أصغر = تصغير فوق خلفية)
    frameX/frameY: 0–1 موضع المحاذاة (0.5 = المنتصف)
-   frameBg: blur | white | pink  (خلفية المنطقة الفارغة)
+   frameBg: none (افتراضي) | blur | white | pink — تظهر فقط عند تصغير الحجم <100%
    cropX/cropY/cropW/cropH: مستطيل القصّ اليدوي المُطبَّع من الاستوديو.
-   بعد قصّ المستطيل يُحتوى داخل المربع دون قصّ إضافي (إلا إذا كبّرت المستخدمة الحجم). */
+   أبعاد الناتج = نسبة المستطيل، أطول ضلع = targetSize، بلا مربع إجباري ولا حشو:
+   فيديو كامل 9:16 يخرج طويلًا ~288×512، والمربع 512×512، والعريض 512×H. */
 function clampNum(v, lo, hi, fallback) {
   const n = parseFloat(v);
   return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : fallback;
 }
 function parseFrameParams(body = {}) {
-  const mode = ['fit-blur', 'fit-white', 'crop'].includes(body.frameMode) ? body.frameMode : 'crop'; // الافتراضي: مربع كامل العرض، لا شريط طويل ضيّق
-  let bg = ['blur', 'white', 'pink'].includes(body.frameBg) ? body.frameBg : null;
-  if (!bg) bg = mode === 'fit-white' ? 'white' : 'blur';
+  const mode = ['fit-blur', 'fit-white', 'crop'].includes(body.frameMode) ? body.frameMode : 'crop';
+  let bg = ['none', 'blur', 'white', 'pink'].includes(body.frameBg) ? body.frameBg : null;
+  if (!bg) bg = mode === 'fit-white' ? 'white' : (mode === 'fit-blur' ? 'blur' : 'none');
   let zoom = null;
   if (body.frameZoom !== undefined && body.frameZoom !== null && body.frameZoom !== '') {
     zoom = parseFloat(body.frameZoom);
@@ -871,19 +872,42 @@ function parseFrameParams(body = {}) {
     y: clampNum(body.frameY, 0, 1, 0.5)
   };
 }
-// هندسة الإطار: أبعاد الجزء المقصوص داخل المربع وموضعه
-function computeFrameGeometry({ targetSize, srcW, srcH, cropW = 1, cropH = 1, zoom = 1, x = 0.5, y = 0.5 }) {
+// أبعاد الناتج من نسبة مستطيل القصّ: أطول ضلع = targetSize، أعداد زوجية، حد أدنى 64
+function computeOutputDims({ targetSize = 512, srcW, srcH, cropW = 1, cropH = 1 }) {
   const effW = Math.max(2, srcW * cropW);
   const effH = Math.max(2, srcH * cropH);
-  const fitScale = Math.min(targetSize / effW, targetSize / effH);
+  const scale = targetSize / Math.max(effW, effH);
+  const even = (v) => Math.max(64, Math.round(v / 2) * 2);
+  return { outW: even(effW * scale), outH: even(effH * scale), effW, effH };
+}
+// هندسة الإطار: أبعاد الجزء المقصوص داخل لوحة بنفس نسبته وموضعه
+function computeFrameGeometry({ targetSize = 512, targetW, targetH, srcW, srcH, cropW = 1, cropH = 1, zoom = 1, x = 0.5, y = 0.5 }) {
+  const dims = (targetW && targetH)
+    ? { outW: targetW, outH: targetH, effW: Math.max(2, srcW * cropW), effH: Math.max(2, srcH * cropH) }
+    : computeOutputDims({ targetSize, srcW, srcH, cropW, cropH });
+  const { outW, outH, effW, effH } = dims;
+  const fitScale = Math.min(outW / effW, outH / effH);
   const dw = Math.max(2, Math.round(effW * fitScale * zoom));
   const dh = Math.max(2, Math.round(effH * fitScale * zoom));
   return {
-    effW, effH, dw, dh,
-    dx: Math.round((targetSize - dw) * x),
-    dy: Math.round((targetSize - dh) * y),
+    effW, effH, outW, outH, dw, dh,
+    dx: Math.round((outW - dw) * x),
+    dy: Math.round((outH - dh) * y),
     coverZoom: Math.max(effW, effH) / Math.min(effW, effH)
   };
+}
+// أبعاد WebP من ترويسة VP8X مباشرة (ffprobe يعيد 0×0 للمتحرك)
+function getWebpDimensions(filePath) {
+  try {
+    const fd = fs.openSync(filePath, 'r');
+    const buf = Buffer.alloc(30);
+    fs.readSync(fd, buf, 0, 30, 0);
+    fs.closeSync(fd);
+    if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP' && buf.toString('ascii', 12, 16) === 'VP8X') {
+      return { width: buf.readUIntLE(24, 3) + 1, height: buf.readUIntLE(27, 3) + 1 };
+    }
+  } catch {}
+  return null;
 }
 async function getVideoDimensions(filePath) {
   try {
@@ -901,41 +925,44 @@ async function getVideoDimensions(filePath) {
   } catch {}
   return { width: 540, height: 960 };
 }
-// بناء رسم ffmpeg: قصّ المستطيل ← احتواء داخل المربع بالحجم والموضع المطلوبين فوق الخلفية
+// بناء رسم ffmpeg: قصّ المستطيل ← تحجيمه لأبعاد ناتج بنفس نسبته (بلا حشو إلا عند التصغير)
 function buildStickerFilterGraph(opts) {
   const {
     targetSize, targetFps, spd, srcW, srcH,
     cx, cy, cw, ch, frame,
     showWatermark, watermarkText, overlayText, textColor, textX, textY
   } = opts;
-  const probe = computeFrameGeometry({ targetSize, srcW, srcH, cropW: cw, cropH: ch, zoom: 1 });
-  const zoom = frame.zoom !== null && frame.zoom !== undefined
-    ? frame.zoom
-    : (frame.mode === 'crop' ? probe.coverZoom : 1);
+  const zoom = frame.zoom !== null && frame.zoom !== undefined ? frame.zoom : 1;
   const geo = computeFrameGeometry({ targetSize, srcW, srcH, cropW: cw, cropH: ch, zoom, x: frame.x, y: frame.y });
-  const S = targetSize;
+  const W = geo.outW, H = geo.outH;
+  const S = Math.min(W, H); // لحجم الخطوط والضبابية فقط
+  const needsBg = zoom < 0.999; // عند 100%+ يملأ القصّ اللوحة تمامًا فلا خلفية ولا حشو
   const parts = [
     `[0:v]crop=iw*${cw}:ih*${ch}:iw*${cx}:ih*${cy},setpts=${(1 / spd).toFixed(4)}*PTS,setsar=1[base]`
   ];
-  if (frame.bg === 'blur') {
+  if (!needsBg) {
+    // الشكل الطبيعي: المستطيل المقصوص نفسه هو الستيكر، بلا خلفية ولا أشرطة
+    const cropWpx = Math.min(geo.dw, W), cropHpx = Math.min(geo.dh, H);
+    parts.push(`[base]scale=${geo.dw}:${geo.dh}:flags=lanczos,crop=${cropWpx}:${cropHpx}:${Math.max(0, -geo.dx)}:${Math.max(0, -geo.dy)},pad=${W}:${H}:${Math.max(0, geo.dx)}:${Math.max(0, geo.dy)}:color=black@0[framed]`);
+  } else if (frame.bg === 'pink') {
+    parts.push(
+      `gradients=s=${W}x${H}:c0=0xfbcfe8:c1=0xddd6fe:x0=0:y0=0:x1=${W}:y1=${H}:duration=60[bg]`,
+      `[base]scale=${geo.dw}:${geo.dh}:flags=lanczos[fg]`
+    );
+  } else if (frame.bg === 'white') {
+    parts.push(
+      `color=c=white:s=${W}x${H}:duration=60[bg]`,
+      `[base]scale=${geo.dw}:${geo.dh}:flags=lanczos[fg]`
+    );
+  } else { // blur (الافتراضي عند التصغير فقط)
     const sigma = Math.max(8, Math.round(S * 0.04));
     parts.push(
       `[base]split=2[bgsrc][fgsrc]`,
-      `[bgsrc]scale=${S}:${S}:force_original_aspect_ratio=increase:flags=lanczos,crop=${S}:${S},gblur=sigma=${sigma},eq=brightness=-0.04:saturation=1.15[bg]`,
+      `[bgsrc]scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H},gblur=sigma=${sigma},eq=brightness=-0.04:saturation=1.15[bg]`,
       `[fgsrc]scale=${geo.dw}:${geo.dh}:flags=lanczos[fg]`
     );
-  } else if (frame.bg === 'pink') {
-    parts.push(
-      `gradients=s=${S}x${S}:c0=0xfbcfe8:c1=0xddd6fe:x0=0:y0=0:x1=${S}:y1=${S}:duration=60[bg]`,
-      `[base]scale=${geo.dw}:${geo.dh}:flags=lanczos[fg]`
-    );
-  } else {
-    parts.push(
-      `color=c=white:s=${S}x${S}:duration=60[bg]`,
-      `[base]scale=${geo.dw}:${geo.dh}:flags=lanczos[fg]`
-    );
   }
-  const tail = [`[bg][fg]overlay=${geo.dx}:${geo.dy}:shortest=1`];
+  const tail = needsBg ? [`[bg][fg]overlay=${geo.dx}:${geo.dy}:shortest=1`] : ['[framed]null'];
   if (showWatermark !== 'false') {
     const wmLabel = (watermarkText || '@Layla_world').trim().replace(/[:'\\]/g, '');
     const wmFontSize = Math.max(12, Math.round(S * 0.04));
@@ -952,7 +979,7 @@ function buildStickerFilterGraph(opts) {
   }
   tail.push('unsharp=5:5:0.5:5:5:0', 'format=rgba', `fps=${targetFps}`);
   parts.push(tail.join(',') + '[out]');
-  return { graph: parts.join(';'), geometry: geo, zoom };
+  return { graph: parts.join(';'), geometry: geo, zoom, outW: W, outH: H };
 }
 
 function computeSidecar(encryptedFileBuffer, mediaKeyBuffer, mediaTypeLabel) {
@@ -1107,6 +1134,10 @@ async function sendNativeAudioSticker(sockInstance, targetJid, webpPath, oggPath
     delete stickerMsg.mediaKeyTimestamp;
   }
   stickerMsg.isAnimated = true;
+  try {
+    const dims = getWebpDimensions(webpPath) || await getVideoDimensions(webpPath);
+    if (dims.width > 0 && dims.height > 0) { stickerMsg.width = dims.width; stickerMsg.height = dims.height; }
+  } catch {}
   stickerMsg.stickerSentTs = Date.now().toString();
   stickerMsg.audioMessage = cleanAudioMsg;
 
@@ -1803,7 +1834,7 @@ app.post(['/api/publish', '/api/submit'], upload.fields([{ name: 'video', maxCou
     const oggPath = path.join(isSubmit ? PENDING_DIR : AUDIO_DIR, oggFilename);
     const m4aPath = path.join(isSubmit ? PENDING_DIR : AUDIO_DIR, m4aFilename);
 
-    // جودة عالية: نبدأ 512×512 دائمًا، والمحاولات تخفّض الجودة ثم الإطارات قبل الأبعاد
+    // جودة عالية: أطول ضلع 512 بنسبة القصّ نفسها، والمحاولات تخفّض الجودة ثم الإطارات قبل الأبعاد
     let targetFps = 18, targetQuality = 72, targetSize = 512;
     if (finalDuration > 30) { targetFps = 8; targetQuality = 38; }
     else if (finalDuration > 20) { targetFps = 10; targetQuality = 45; }
@@ -1820,9 +1851,11 @@ app.post(['/api/publish', '/api/submit'], upload.fields([{ name: 'video', maxCou
         if (d > 0) voiceDuration = Math.min(d, 40);
       } catch {}
       const frames = Math.max(15, Math.round(voiceDuration * 15));
+      const imgDims = await getVideoDimensions(imageFile.path);
+      const { outW: vW, outH: vH } = computeOutputDims({ targetSize: 512, srcW: imgDims.width, srcH: imgDims.height, cropW: cw, cropH: ch });
       await execFileAsync('ffmpeg', [
         '-y', '-loop', '1', '-i', imageFile.path,
-        '-vf', `scale=640:640:force_original_aspect_ratio=increase,crop=640:640,zoompan=z='1+0.10*sin(on/18)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=512x512:fps=15,format=yuva420p`,
+        '-vf', `crop=iw*${cw}:ih*${ch}:iw*${cx}:ih*${cy},scale=${vW * 2}:${vH * 2}:force_original_aspect_ratio=increase,crop=${vW * 2}:${vH * 2},zoompan=z='1+0.10*sin(on/18)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=${vW}x${vH}:fps=15,format=yuva420p`,
         '-t', String(voiceDuration), '-vcodec', 'libwebp', '-lossless', '0',
         '-compression_level', '6', '-q:v', '72', '-loop', '0', '-an', stickerPath
       ]);
@@ -1945,8 +1978,10 @@ module.exports = {
   publicErrorMessage,
   downloadCompatibleSocialVideo,
   computeFrameGeometry,
+  computeOutputDims,
   buildStickerFilterGraph,
   getVideoDimensions,
+  getWebpDimensions,
   notifyPendingSubmission,
   cleanupPending,
   PENDING_DIR,
