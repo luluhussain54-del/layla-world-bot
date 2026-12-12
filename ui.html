@@ -107,14 +107,25 @@ body.dark-mode .nav-item.active{background:#4a044e;color:#f9a8d4}
 .file-zone b{display:block;font-size:14.5px}
 .file-zone small{color:var(--muted);font-weight:700}
 .preview-box{display:none;margin-top:16px}
-.frame-editor{position:relative;margin:0 auto;width:100%;max-width:420px;aspect-ratio:9/16;max-height:520px;border-radius:20px;overflow:hidden;background:#000;touch-action:none}
-.frame-editor video{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block}
-.crop-frame{position:absolute;border:3px solid #ec4899;border-radius:14px;box-shadow:0 0 0 9999px rgba(59,16,50,.45);cursor:move;touch-action:none;z-index:3}
-.crop-frame .handle{position:absolute;width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid #ec4899;box-shadow:0 2px 8px rgba(219,39,119,.45);touch-action:none;z-index:4}
-.crop-frame .handle.tl{top:-14px;left:-14px;cursor:nwse-resize}
-.crop-frame .handle.tr{top:-14px;right:-14px;cursor:nesw-resize}
-.crop-frame .handle.bl{bottom:-14px;left:-14px;cursor:nesw-resize}
-.crop-frame .handle.br{bottom:-14px;right:-14px;cursor:nwse-resize}
+.frame-editor{position:relative;margin:0 auto;width:100%;max-width:420px;aspect-ratio:9/16;border-radius:20px;overflow:hidden;background:#000;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.frame-editor video{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;pointer-events:none}
+.crop-frame{position:absolute;border:3px solid #ec4899;border-radius:14px;box-shadow:0 0 0 9999px rgba(59,16,50,.45);cursor:move;touch-action:none;z-index:3;pointer-events:none;transition:border-color .15s}
+.frame-editor.dragging .crop-frame{border-color:#f472b6;border-width:4px}
+.crop-frame .handle{position:absolute;width:48px;height:48px;touch-action:none;z-index:4;pointer-events:none;background:radial-gradient(circle at center,#fff 0 9px,#ec4899 10px 15px,#fff 16px 18px,transparent 19px);filter:drop-shadow(0 2px 5px rgba(219,39,119,.55))}
+.frame-editor.dragging .crop-frame .handle{background:radial-gradient(circle at center,#fff 0 11px,#db2777 12px 18px,#fff 19px 21px,transparent 22px)}
+.crop-frame .handle.tl{top:2px;left:2px;cursor:nwse-resize}
+.crop-frame .handle.tr{top:2px;right:2px;cursor:nesw-resize}
+.crop-frame .handle.bl{bottom:2px;left:2px;cursor:nesw-resize}
+.crop-frame .handle.br{bottom:2px;right:2px;cursor:nwse-resize}
+.crop-frame .handle.edge{width:48px;height:48px}
+.crop-frame .handle.edge::after{content:'';position:absolute;left:50%;top:50%;width:26px;height:10px;border-radius:6px;background:#ec4899;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(219,39,119,.5);transform:translate(-50%,-50%)}
+.crop-frame .handle.edge.v::after{width:10px;height:26px}
+.crop-frame .handle.et{top:0;left:50%;transform:translateX(-50%);cursor:ns-resize}
+.crop-frame .handle.eb{bottom:0;left:50%;transform:translateX(-50%);cursor:ns-resize}
+.crop-frame .handle.el{left:0;top:50%;transform:translateY(-50%);cursor:ew-resize}
+.crop-frame .handle.er{right:0;top:50%;transform:translateY(-50%);cursor:ew-resize}
+.frame-size{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:rgba(219,39,119,.88);color:#fff;font-size:12px;font-weight:900;padding:2px 10px;border-radius:999px;direction:ltr;pointer-events:none;z-index:5;opacity:0;transition:opacity .15s}
+.frame-editor.dragging .frame-size{opacity:1}
 .frame-modes{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .frame-modes .chip{flex:1;text-align:center}
 .frame-hint{color:var(--muted);font-weight:700;font-size:13px;text-align:center;margin:10px 0 0}
@@ -245,9 +256,14 @@ body.dark-mode .preview-ok{background:#052e16;color:#86efac}
               <span class="handle tr" data-corner="tr"></span>
               <span class="handle bl" data-corner="bl"></span>
               <span class="handle br" data-corner="br"></span>
+              <span class="handle edge et" data-edge="t"></span>
+              <span class="handle edge eb" data-edge="b"></span>
+              <span class="handle edge el v" data-edge="l"></span>
+              <span class="handle edge er v" data-edge="r"></span>
+              <span class="frame-size" id="frameSizeLabel"></span>
             </div>
           </div>
-          <p class="frame-hint">اسحبي الإطار الوردي أو زواياه لاختيار ما يظهر في الستيكر • المربع يملأ الستيكر كاملًا</p>
+          <p class="frame-hint">اسحبي داخل الإطار لتحريكه، واسحبي الزوايا الوردية لتكبيره وتصغيره • أو المسّي أي مكان في الفيديو لينتقل الإطار إليه</p>
           <div class="frame-modes">
             <button type="button" class="chip active" id="modeSmart" onclick="setFrameModeUi('smart')">✨ قص ذكي</button>
             <button type="button" class="chip" id="modeSquare" onclick="setFrameModeUi('square')">مربع 1:1</button>
@@ -656,7 +672,7 @@ function setPreview(src){
     const aspect=(vid.videoWidth||540)/(vid.videoHeight||960);
     const ed=document.getElementById('frameEditor');
     ed.style.aspectRatio=(vid.videoWidth||540)+' / '+(vid.videoHeight||960);
-    ed.style.width=aspect<1?('min(100%,'+Math.round(520*aspect)+'px)'):'100%';
+    ed.style.width=aspect<1?('min(100%,'+Math.round(560*aspect)+'px)'):'100%';
     syncTrimUi(); applyFrame();
     setTimeout(()=>{ if(frameState.mode==='smart') smartFrame(); },350);
   };
@@ -771,6 +787,8 @@ function applyFrame(){
     frame.style.left=(r.x*100)+'%'; frame.style.top=(r.y*100)+'%';
     frame.style.width=(r.w*100)+'%'; frame.style.height=(r.h*100)+'%';
     frame.querySelectorAll('.handle').forEach(hd=>hd.style.display=frameState.mode==='full'?'none':'block');
+    const fsl=document.getElementById('frameSizeLabel');
+    if(fsl){const dd=srcDims();fsl.innerText=Math.round(Math.min(r.w*dd.w,r.h*dd.h)/Math.min(dd.w,dd.h)*100)+'%';}
   }
   const {w:sw,h:sh}=srcDims();
   const cropAspect=(r.w*sw)/(r.h*sh);
@@ -804,52 +822,141 @@ function applyFrame(){
   document.getElementById('frameYVal').innerText=Math.round(frameState.y*100)+'%';
   updateDurationReadout();
 }
-/* سحب الإطار وزواياه */
+/* سحب الإطار وزواياه — يعمل باللمس على الآيفون: السطح كله قابل للمس */
 (function initFrameDrag(){
   const editor=document.getElementById('frameEditor');
   const frame=document.getElementById('cropFrame');
   if(!editor||!frame) return;
   let drag=null;
-  frame.addEventListener('pointerdown',e=>{
-    if(frameState.mode==='full') return;
-    const corner=e.target.dataset?e.target.dataset.corner:null;
-    drag={corner,startX:e.clientX,startY:e.clientY,rect:{...frameState.rect}};
-    frame.setPointerCapture(e.pointerId);
-    e.preventDefault();
-  });
-  frame.addEventListener('pointermove',e=>{
+  const CORNER_R=68, EDGE_R=44; // نصف قطر اللمس السخي حول الزوايا والحواف (بكسل)
+  function framePx(box){
+    const r=frameState.rect;
+    return {x:r.x*box.width,y:r.y*box.height,w:r.w*box.width,h:r.h*box.height};
+  }
+  function zoneAt(px,py,box){
+    const f=framePx(box);
+    const corners={tl:[f.x,f.y],tr:[f.x+f.w,f.y],bl:[f.x,f.y+f.h],br:[f.x+f.w,f.y+f.h]};
+    let best=null,bestD=1e9;
+    for(const k in corners){
+      const d=Math.hypot(px-corners[k][0],py-corners[k][1]);
+      if(d<bestD){bestD=d;best=k;}
+    }
+    if(bestD<=CORNER_R) return {type:'corner',corner:best};
+    const edges={
+      t:Math.abs(py-f.y), b:Math.abs(py-(f.y+f.h)),
+      l:Math.abs(px-f.x), r:Math.abs(px-(f.x+f.w))
+    };
+    const inX=px>=f.x-EDGE_R&&px<=f.x+f.w+EDGE_R;
+    const inY=py>=f.y-EDGE_R&&py<=f.y+f.h+EDGE_R;
+    let eBest=null,eD=1e9;
+    if(inX){ if(edges.t<eD){eD=edges.t;eBest='t';} if(edges.b<eD){eD=edges.b;eBest='b';} }
+    if(inY){ if(edges.l<eD){eD=edges.l;eBest='l';} if(edges.r<eD){eD=edges.r;eBest='r';} }
+    if(eBest&&eD<=EDGE_R) return {type:'edge',edge:eBest};
+    if(px>=f.x&&px<=f.x+f.w&&py>=f.y&&py<=f.y+f.h) return {type:'move'};
+    return {type:'outside'};
+  }
+  function markManual(){
+    if(frameState.mode!=='square'){frameState.mode='square';syncFrameModeButtons();}
+  }
+  function startDrag(clientX,clientY){
+    const box=editor.getBoundingClientRect();
+    const px=clientX-box.left, py=clientY-box.top;
+    if(frameState.mode==='full'){
+      // لمس الفيديو في وضع «الفيديو كامل» يحوّله لمربع يدوي حول مكان اللمس
+      const {w:sw,h:sh}=srcDims(); const side=Math.min(sw,sh);
+      frameState.rect={x:0,y:0,w:side/sw,h:side/sh};
+      markManual();
+      const r=frameState.rect;
+      r.x=Math.max(0,Math.min(1-r.w,px/box.width-r.w/2));
+      r.y=Math.max(0,Math.min(1-r.h,py/box.height-r.h/2));
+      applyFrame();
+    }
+    const zone=zoneAt(px,py,box);
+    if(zone.type==='outside'){
+      // نقل مركز الإطار إلى مكان اللمس ثم المتابعة بالسحب
+      const r={...frameState.rect};
+      r.x=Math.max(0,Math.min(1-r.w,px/box.width-r.w/2));
+      r.y=Math.max(0,Math.min(1-r.h,py/box.height-r.h/2));
+      frameState.rect=r; markManual(); applyFrame();
+      zone.type='move';
+    }
+    drag={zone,startX:clientX,startY:clientY,rect:{...frameState.rect}};
+    editor.classList.add('dragging');
+  }
+  function moveDrag(clientX,clientY){
     if(!drag) return;
     const box=editor.getBoundingClientRect();
     const {w:sw,h:sh}=srcDims();
-    const dx=(e.clientX-drag.startX)/box.width;
-    const dy=(e.clientY-drag.startY)/box.height;
+    const dxPx=clientX-drag.startX, dyPx=clientY-drag.startY;
+    const dx=dxPx/box.width, dy=dyPx/box.height;
     const r={...drag.rect};
-    if(!drag.corner){
-      r.x=clamp01(Math.min(r.x+dx,1-r.w)); if(r.x+dx<0)r.x=0;
-      r.y=clamp01(Math.min(r.y+dy,1-r.h)); if(r.y+dy<0)r.y=0;
+    const minSide=Math.min(sw,sh)*0.15;
+    if(drag.zone.type==='move'){
       r.x=Math.max(0,Math.min(1-r.w,drag.rect.x+dx));
       r.y=Math.max(0,Math.min(1-r.h,drag.rect.y+dy));
-    }else{
-      // تغيير الحجم مع بقاء الإطار مربعًا بالبكسل
-      const anchorX=drag.corner.includes('l')?drag.rect.x+drag.rect.w:drag.rect.x;
-      const anchorY=drag.corner.includes('t')?drag.rect.y+drag.rect.h:drag.rect.y;
-      const curX=drag.corner.includes('l')?drag.rect.x+dx:drag.rect.x+drag.rect.w+dx;
-      const curY=drag.corner.includes('t')?drag.rect.y+dy:drag.rect.y+drag.rect.h+dy;
-      let sidePx=Math.max(Math.abs(curX-anchorX)*sw,Math.abs(curY-anchorY)*sh);
-      sidePx=Math.max(Math.min(sw,sh)*0.25,Math.min(Math.min(sw,sh),sidePx));
-      let nx=drag.corner.includes('l')?anchorX-sidePx/sw:anchorX;
-      let ny=drag.corner.includes('t')?anchorY-sidePx/sh:anchorY;
-      nx=Math.max(0,Math.min(1-sidePx/sw,nx));
-      ny=Math.max(0,Math.min(1-sidePx/sh,ny));
-      r.x=nx; r.y=ny; r.w=sidePx/sw; r.h=sidePx/sh;
+    }else if(drag.zone.type==='corner'){
+      const c=drag.zone.corner;
+      const signX=c.includes('l')?-1:1, signY=c.includes('t')?-1:1;
+      const anchorX=c.includes('l')?drag.rect.x+drag.rect.w:drag.rect.x;
+      const anchorY=c.includes('t')?drag.rect.y+drag.rect.h:drag.rect.y;
+      const startSide=Math.min(drag.rect.w*sw,drag.rect.h*sh);
+      // متوسط الحركة باتجاه الزاوية: السحب لأعلى وحده يصغّر، لا يشترط قطرًا كاملًا
+      const deltaSrc=((dxPx*signX)+(dyPx*signY))/2/box.width*sw;
+      const maxSide=Math.min(
+        c.includes('l')?anchorX*sw:(1-anchorX)*sw,
+        c.includes('t')?anchorY*sh:(1-anchorY)*sh);
+      const side=Math.max(minSide,Math.min(maxSide,startSide+deltaSrc));
+      r.x=c.includes('l')?anchorX-side/sw:anchorX;
+      r.y=c.includes('t')?anchorY-side/sh:anchorY;
+      r.w=side/sw; r.h=side/sh;
+    }else if(drag.zone.type==='edge'){
+      const e=drag.zone.edge;
+      const startSide=Math.min(drag.rect.w*sw,drag.rect.h*sh);
+      const cx=drag.rect.x+drag.rect.w/2, cy=drag.rect.y+drag.rect.h/2;
+      let side=startSide;
+      if(e==='b') side=startSide+dyPx/box.height*sh;
+      if(e==='t') side=startSide-dyPx/box.height*sh;
+      if(e==='r') side=startSide+dxPx/box.width*sw;
+      if(e==='l') side=startSide-dxPx/box.width*sw;
+      side=Math.max(minSide,Math.min(Math.min(sw,sh),side));
+      r.w=side/sw; r.h=side/sh;
+      if(e==='b'){r.y=drag.rect.y; r.x=Math.max(0,Math.min(1-r.w,cx-r.w/2));}
+      if(e==='t'){r.y=drag.rect.y+drag.rect.h-r.h; r.x=Math.max(0,Math.min(1-r.w,cx-r.w/2));}
+      if(e==='r'){r.x=drag.rect.x; r.y=Math.max(0,Math.min(1-r.h,cy-r.h/2));}
+      if(e==='l'){r.x=drag.rect.x+drag.rect.w-r.w; r.y=Math.max(0,Math.min(1-r.h,cy-r.h/2));}
+      r.x=Math.max(0,Math.min(1-r.w,r.x));
+      r.y=Math.max(0,Math.min(1-r.h,r.y));
     }
-    frameState.rect=r;
-    if(frameState.mode==='smart'){frameState.mode='square';syncFrameModeButtons();}
-    applyFrame();
-  });
-  const end=()=>{drag=null;};
-  frame.addEventListener('pointerup',end);
-  frame.addEventListener('pointercancel',end);
+    frameState.rect=r; markManual(); applyFrame();
+  }
+  function endDrag(){ drag=null; editor.classList.remove('dragging'); }
+  if(window.PointerEvent){
+    editor.addEventListener('pointerdown',e=>{
+      if(drag) return;
+      e.preventDefault();
+      try{editor.setPointerCapture(e.pointerId);}catch(_){}
+      startDrag(e.clientX,e.clientY);
+    });
+    editor.addEventListener('pointermove',e=>{ if(drag){e.preventDefault();moveDrag(e.clientX,e.clientY);} });
+    editor.addEventListener('pointerup',endDrag);
+    editor.addEventListener('pointercancel',endDrag);
+  }else{
+    // احتياط للمس المباشر في المتصفحات القديمة
+    editor.addEventListener('touchstart',e=>{
+      if(drag||!e.touches.length) return;
+      e.preventDefault();
+      const t=e.touches[0]; drag={touchId:t.identifier};
+      startDrag(t.clientX,t.clientY); drag.touchId=t.identifier;
+    },{passive:false});
+    editor.addEventListener('touchmove',e=>{
+      if(!drag) return;
+      e.preventDefault();
+      const t=[...e.touches].find(x=>x.identifier===drag.touchId)||e.touches[0];
+      if(t) moveDrag(t.clientX,t.clientY);
+    },{passive:false});
+    editor.addEventListener('touchend',endDrag);
+    editor.addEventListener('touchcancel',endDrag);
+  }
   /* سحب النص الإضافي على المعاينة النهائية */
   const ft=document.getElementById('finalText');
   const stage=document.getElementById('finalStage');
