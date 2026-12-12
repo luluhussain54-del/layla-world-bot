@@ -317,6 +317,26 @@ body.dark-mode .preview-ok{background:#052e16;color:#86efac}
   </div>
 </div>
 
+<div class="toast" id="resendModal" onclick="closeResend()">
+  <div class="toast-box" onclick="event.stopPropagation()" style="text-align:right">
+    <p id="resendTitle" style="text-align:center"></p>
+    <label class="label">إلى أين يصل الستيكر الصوتي؟</label>
+    <label class="dest">
+      <input type="checkbox" id="resendToPhone" checked onchange="updateResendState()" />
+      <span><b>📱 إلى رقمي</b><small>يصلني كستيكر صوتي في واتساب</small></span>
+    </label>
+    <label class="dest">
+      <input type="checkbox" id="resendToChannel" checked onchange="updateResendState()" />
+      <span><b>📢 إلى القناة</b><small>يُنشر في قناة 𝓛𝓪𝔂𝓵𝓪 𝔀𝓸𝓻𝓵𝓭 على واتساب كستيكر صوتي</small></span>
+    </label>
+    <p id="resendNote" style="text-align:center;font-size:13px"></p>
+    <div class="step-nav">
+      <button class="btn secondary" onclick="closeResend()">إلغاء</button>
+      <button class="btn big green" id="resendConfirmBtn" onclick="confirmResend()">📤 إرسال الآن</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const CATEGORIES = [
   { name:'ديني', icon:'🕌', desc:'أدعية وكلمات تريح القلب' },
@@ -437,10 +457,36 @@ function playSticker(id,url){
 async function likeSticker(id){
   try{await fetch(`/api/like/${id}`,{method:'POST'});loadStickers();}catch{}
 }
-async function resendSticker(id){
+let resendId=null;
+function resendSticker(id){
+  // لا إرسال فوري: تظهر وجهتا الإرسال أولًا لتختار، ثم تؤكد.
+  resendId=id;
+  const s=stickers.find(x=>String(x.id)===String(id));
+  document.getElementById('resendTitle').innerText='📤 إعادة إرسال: '+(s?.title||'ستيكر صوتي');
+  document.getElementById('resendToPhone').checked=true;
+  document.getElementById('resendToChannel').checked=true;
+  updateResendState();
+  document.getElementById('resendModal').style.display='flex';
+}
+function updateResendState(){
+  const phone=document.getElementById('resendToPhone').checked;
+  const channel=document.getElementById('resendToChannel').checked;
+  document.getElementById('resendConfirmBtn').disabled=!(phone||channel);
+  document.getElementById('resendNote').innerText=(phone||channel)
+    ? 'يصل إلى: '+[phone?'رقمي':null,channel?'القناة':null].filter(Boolean).join(' + ')
+    : '⚠️ اختاري وجهة واحدة على الأقل';
+}
+function closeResend(){document.getElementById('resendModal').style.display='none';resendId=null;}
+async function confirmResend(){
+  if(!resendId) return;
+  const id=resendId;
+  const sendToPhone=document.getElementById('resendToPhone').checked;
+  const sendToChannel=document.getElementById('resendToChannel').checked;
+  if(!sendToPhone&&!sendToChannel) return;
+  closeResend();
   const res=await fetch(`/api/resend/${id}`,{
     method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({password:adminPassword,sendToPhone:true,sendToChannel:true})
+    body:JSON.stringify({password:adminPassword,sendToPhone,sendToChannel})
   });
   const data=await res.json().catch(()=>({}));
   showToast(data.deliveryNote||(res.ok?'✅ تم الإرسال!':(data.error||'تعذر الإرسال')));
