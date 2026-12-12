@@ -2337,7 +2337,11 @@ async function publishSticker(){
   if(studioMode==='voice'&&!(voiceImageFile&&voiceAudioBlob)) return showToast('اختاري صورة وسجّلي صوتك أولاً 🎙️');
   if(studioMode!=='voice'&&!fileInput.files[0]&&!currentTempFile) return showToast('يرجى اختيار فيديو أو جلب رابط أولاً');
   const btn=document.getElementById('publishBtn');
-  btn.disabled=true;btn.innerText=isAdmin?'⏳ جاري المعالجة والنشر...':'⏳ جاري إرسال ستيكرك إلى ليلى...';
+  btn.disabled=true;
+  // مؤشر مراحل حتى لا يبدو النشر متوقفًا (المعالجة ثم الإرسال لواتساب)
+  const stages=isAdmin?['⏳ جاري معالجة الستيكر بجودة عالية...','⏳ جاري تجهيز الصوت...','📤 جاري الإرسال إلى واتساب...']:['⏳ جاري إرسال ستيكرك إلى ليلى...','⏳ جاري المعالجة بجودة عالية...'];
+  let stageIdx=0;btn.innerText=stages[0];
+  const stageTimer=setInterval(()=>{stageIdx=Math.min(stageIdx+1,stages.length-1);btn.innerText=stages[stageIdx];},3500);
   try{
     const fd=new FormData();
     fd.append('title',document.getElementById('stickerTitle').value);
@@ -2374,7 +2378,7 @@ async function publishSticker(){
     showToast(isAdmin?('🎉 تم إنشاء الستيكر الصوتي بنجاح!'+(data.deliveryNote||data.channelNote||'')):'💜 وصل ستيكرك إلى ليلى! سيظهر في المعرض بعد موافقتها 🌸');
     loadStickers();
   }catch(err){showToast(err.message);}
-  finally{updateSummary();}
+  finally{clearInterval(stageTimer);updateSummary();}
 }
 
 /* ربط البوت */
