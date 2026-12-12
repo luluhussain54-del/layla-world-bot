@@ -354,55 +354,197 @@ body.dark-mode .site-footer a{color:#f9a8d4}
   border:1.5px solid var(--border);border-radius:999px;padding:6px 12px;cursor:pointer}
 .dest-row input{width:17px;height:17px;accent-color:var(--pink2)}
 .count-badge{background:#ec4899;color:#fff;font-size:12px;font-weight:900;border-radius:999px;padding:2px 10px}
+
+/* ===== إعادة تصميم الرئيسية مثل المرجع: بنفسجي ناعم وأيقونات في أماكنها ===== */
+body{background:linear-gradient(180deg,#e6d4ff 0%,#efe4ff 340px,#f7f1ff 100%)}
+body.dark-mode{background:linear-gradient(180deg,#2e1454 0%,#241040 380px)}
+.hero{background:transparent;box-shadow:none;border-radius:0;padding:10px 12px 2px;overflow:visible}
+.top-bar{max-width:980px;margin:0 auto;padding:0;gap:10px;flex-wrap:nowrap}
+.brand-pill{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.88);border:1px solid rgba(167,139,250,.45);
+  border-radius:999px;padding:6px 16px 6px 10px;box-shadow:0 8px 22px rgba(124,58,237,.16);min-width:0}
+body.dark-mode .brand-pill{background:rgba(58,30,102,.92)}
+.brand-pill .menu-btn{border:none;background:#f1e8ff;color:#6d28d9;width:34px;height:34px;flex:0 0 34px;border-radius:50%;
+  font-size:17px;font-weight:900;display:flex;align-items:center;justify-content:center}
+body.dark-mode .brand-pill .menu-btn{background:#3d1e6e;color:#e9d5ff}
+.brand-pill .crown{font-size:20px;line-height:1}
+.brand-pill h4{margin:0;font-size:15px;letter-spacing:.6px;color:#5b21b6;white-space:nowrap;direction:ltr}
+body.dark-mode .brand-pill h4{color:#e9d5ff}
+.account-pill{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.88);border:1px solid rgba(167,139,250,.45);
+  border-radius:999px;padding:5px 8px 5px 16px;box-shadow:0 8px 22px rgba(124,58,237,.16);color:#5b21b6;
+  font-size:14px;font-weight:900;white-space:nowrap;flex:0 0 auto}
+body.dark-mode .account-pill{background:rgba(58,30,102,.92);color:#e9d5ff}
+.account-pill .acc-ic{width:34px;height:34px;border-radius:50%;background:linear-gradient(145deg,#a855f7,#7c3aed);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:17px}
+.hero-panel{max-width:980px;margin:12px auto 0;display:flex;align-items:stretch;overflow:hidden;position:relative;
+  background:linear-gradient(150deg,#f3e8ff 0%,#e9d5ff 55%,#f5efff 100%);border:1px solid rgba(167,139,250,.4);
+  border-radius:30px;box-shadow:0 16px 36px rgba(124,58,237,.18)}
+body.dark-mode .hero-panel{background:linear-gradient(150deg,#3d1e6e,#2e1454)}
+.hero-copy{flex:1 1 54%;min-width:0;padding:16px 14px 14px;text-align:center;display:flex;flex-direction:column;justify-content:center;position:relative;z-index:1}
+.hero-copy .hero-crown{font-size:26px;line-height:1}
+.hero-logo{margin:2px 0 0;direction:ltr;font-family:Georgia,'Times New Roman',serif;font-weight:700;
+  font-size:clamp(27px,7.4vw,52px);line-height:1.02;letter-spacing:1px;color:#6d28d9}
+body.dark-mode .hero-logo{color:#e9d5ff}
+.hero-tag{margin:8px 0 0;font-size:14.5px;font-weight:900;color:#7c3aed}
+body.dark-mode .hero-tag{color:#d8b4fe}
+.hero-tag .heart{color:#ec4899}
+.hero-search{margin:14px auto 0;width:min(100%,340px);display:flex;align-items:center;gap:4px;background:#fff;
+  border:1px solid rgba(167,139,250,.5);border-radius:999px;padding:4px;box-shadow:0 8px 20px rgba(124,58,237,.16)}
+body.dark-mode .hero-search{background:#3d1e6e}
+.hero-search input[type=search]{flex:1;min-width:0;border:none;background:transparent;box-shadow:none;padding:8px 12px;font-size:14px}
+.hero-search input[type=search]:focus{border:none;box-shadow:none}
+.hero-search button{flex:0 0 38px;width:38px;height:38px;border:none;border-radius:50%;color:#fff;font-size:16px;
+  background:linear-gradient(145deg,#a855f7,#7c3aed);display:flex;align-items:center;justify-content:center}
+.hero-img2{flex:0 0 46%;width:46%;max-width:430px;object-fit:cover;object-position:center 18%;display:block}
+.container{margin-top:14px}
+.home-panel{background:linear-gradient(165deg,#ffffff,#f3ebff);border:1px solid rgba(167,139,250,.35);
+  border-radius:28px;padding:14px;box-shadow:0 14px 32px rgba(124,58,237,.13);margin-bottom:14px}
+body.dark-mode .home-panel{background:linear-gradient(165deg,#44247c,#38205f)}
+.panel-head2{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.panel-title2{font-size:18px;font-weight:900;margin:0;color:#4c1d95}
+body.dark-mode .panel-title2{color:#f5efff}
+.view-all{flex:0 0 auto;border:1.5px solid rgba(167,139,250,.55);background:#f5efff;color:#6d28d9;border-radius:999px;
+  padding:6px 14px;font-size:12.5px;font-weight:900;white-space:nowrap}
+body.dark-mode .view-all{background:#3d1e6e;color:#e9d5ff}
+/* شريط الأقسام: صف أيقونات واحد داخل لوحة بيضاء */
+.cat-bar{padding:12px 8px 10px}
+.cat-bar .sections-grid{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:0;padding:2px 2px 4px;scrollbar-width:none}
+.cat-bar .sections-grid::-webkit-scrollbar{display:none}
+.cat-bar .section-card{flex:0 0 68px;background:transparent!important;border:none;box-shadow:none;padding:4px 2px;border-radius:20px;color:var(--text)}
+.cat-bar .section-card .ic{width:50px;height:50px;font-size:23px;background:radial-gradient(circle at 35% 30%,#fff,#e9d5ff);
+  border:1.5px solid #c4b5fd;box-shadow:0 6px 14px rgba(124,58,237,.16)}
+body.dark-mode .cat-bar .section-card .ic{background:radial-gradient(circle at 35% 30%,#5b3a7d,#442a61)}
+.cat-bar .section-card h3{margin:7px 0 0;font-size:11.5px;line-height:1.3;min-height:30px;display:flex;align-items:flex-start;justify-content:center}
+.cat-bar .section-card p{display:none}
+.cat-bar .section-card .count{margin-top:3px;background:#ede9fe;color:#6d28d9;font-size:10px;padding:1px 8px}
+body.dark-mode .cat-bar .section-card .count{background:#5b21b6;color:#f5efff}
+/* اللوحة الصوتية */
+.audio-panel{background:linear-gradient(160deg,#f3e8ff,#efe4ff);border-radius:28px}
+.audio-visual{display:flex;align-items:center;gap:12px;padding:2px 4px 0}
+.audio-visual .phones{flex:0 0 auto;filter:drop-shadow(0 10px 16px rgba(124,58,237,.35))}
+.wave{flex:1;min-width:0;display:flex;align-items:center;gap:3px;height:66px}
+.wave i{flex:1;min-width:2px;border-radius:99px;height:var(--h);background:linear-gradient(180deg,#c084fc,#7c3aed);
+  animation:wavePulse 1.15s ease-in-out infinite alternate}
+@keyframes wavePulse{from{transform:scaleY(.72)}to{transform:scaleY(1)}}
+@media(prefers-reduced-motion:reduce){.wave i{animation:none}}
+.audio-listen{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:8px}
+.audio-listen .listen-btn{border:1.5px solid rgba(167,139,250,.6);background:#fff;color:#6d28d9;border-radius:999px;
+  padding:10px 30px;font-size:15px;font-weight:900;box-shadow:0 8px 20px rgba(124,58,237,.18);white-space:nowrap}
+body.dark-mode .audio-listen .listen-btn{background:#3d1e6e;color:#e9d5ff}
+.audio-listen .listen-btn.fav-on{background:linear-gradient(135deg,#a855f7,#7c3aed);color:#fff}
+.audio-listen small{color:var(--muted);font-weight:800;font-size:12px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* شريط المزايا */
+.features-bar{display:grid;grid-template-columns:repeat(4,1fr);padding:14px 6px}
+.feature{text-align:center;padding:2px 4px;border-inline-start:1px solid rgba(167,139,250,.4);min-width:0}
+.feature:first-child{border-inline-start:none}
+.feature .fic{font-size:24px;line-height:1.2}
+.feature p{margin:5px 0 0;font-size:11.5px;font-weight:900;line-height:1.45;color:#5b21b6}
+body.dark-mode .feature p{color:#e9d5ff}
+/* بانر الانضمام للقناة أسفل الصفحة */
+.join-banner{display:flex;align-items:center;gap:12px;text-decoration:none;color:#4c1d95;margin-bottom:14px;
+  background:linear-gradient(135deg,#e9d5ff,#f5efff 60%,#ede9fe);border:1px solid rgba(167,139,250,.45);
+  border-radius:28px;padding:16px;box-shadow:0 14px 32px rgba(124,58,237,.16)}
+body.dark-mode .join-banner{background:linear-gradient(135deg,#44247c,#38205f);color:#f5efff}
+.join-banner .jb-text{flex:1;min-width:0}
+.join-banner b{display:block;font-size:16.5px;font-weight:900}
+.join-banner small{display:block;margin-top:3px;font-size:12.5px;font-weight:800;color:var(--muted)}
+.join-banner .jb-gift{font-size:52px;line-height:1;filter:drop-shadow(0 10px 14px rgba(124,58,237,.35))}
+.join-banner .jb-arrow{font-size:22px;font-weight:900;color:#7c3aed}
+.trending-panel .section-title{margin-top:2px}
+#adminLoginCard{border-radius:28px;padding:14px}
+#adminLoginCard h3{margin:0 0 10px;font-size:15px}
+/* التنقل السفلي مثل المرجع: شريط بنفسجي والرئيسية دائرة بيضاء مرتفعة بالوسط */
+.bottom-nav{background:linear-gradient(135deg,#8b5cf6,#7c3aed);border:1px solid rgba(255,255,255,.4);border-radius:34px;
+  padding:10px 8px calc(8px + env(safe-area-inset-bottom));overflow:visible;align-items:flex-end}
+.nav-item{flex:1;min-width:0;color:#ede9fe;padding:4px 2px 2px;border-radius:20px;min-height:52px;justify-content:flex-end}
+.nav-item .ic{font-size:23px}
+.nav-item.active{color:#fff;background:rgba(255,255,255,.18);box-shadow:none}
+.nav-item.center .ic{width:56px;height:56px;border-radius:50%;background:#f5efff;color:#6d28d9;font-size:27px;
+  display:flex;align-items:center;justify-content:center;margin-top:-30px;border:4px solid #e9d5ff;
+  box-shadow:0 12px 24px rgba(76,29,149,.4)}
+.nav-item.center.active{background:none;color:#fff}
+.nav-item.center.active .ic{background:#fff}
+@media(max-width:520px){
+  .hero{padding:8px 10px 0}
+  .brand-pill{padding:5px 12px 5px 6px;gap:6px}
+  .brand-pill h4{font-size:13px}
+  .brand-pill .crown{font-size:17px}
+  .brand-pill .menu-btn{width:30px;height:30px;flex-basis:30px;font-size:15px}
+  .account-pill{font-size:13px;padding:4px 5px 4px 12px}
+  .account-pill .acc-ic{width:30px;height:30px;font-size:15px}
+  .hero-copy{padding:12px 8px 12px}
+  .hero-tag{font-size:12.5px}
+  .hero-search{margin-top:10px}
+  .audio-visual .phones svg{width:92px;height:92px}
+  .join-banner .jb-gift{font-size:42px}
+  .join-banner b{font-size:15px}
+}
 </style>
 </head>
 <body>
 <header class="hero">
   <div class="top-bar">
-    <div class="brand">
-      <div class="avatar">👑</div>
-      <div><h4>LAYLA WORLD</h4><span>Stickers • Audio • Fun</span></div>
+    <div class="brand-pill">
+      <button class="menu-btn" aria-label="المزيد" title="المزيد" onclick="openNavSheet('more')">☰</button>
+      <span class="crown">👑</span>
+      <h4>LAYLA WORLD</h4>
     </div>
-    <div class="top-actions">
-      <button class="theme-btn" id="themeToggle" onclick="toggleTheme()">🌙 ليلي</button>
-      <button class="admin-top-btn" id="accountTopBtn" onclick="switchScreen('account')">👤 حسابي</button>
-      <button class="admin-top-btn" onclick="scrollToAdmin()">👑 الإدارة</button>
-    </div>
+    <button class="account-pill" id="accountTopBtn" onclick="switchScreen('account')" aria-label="حسابي والتسجيل">
+      <span id="accountTopLabel">ليلى ⌄</span><span class="acc-ic">👤</span>
+    </button>
   </div>
-  <img class="hero-img" src="/hero.webp" alt="LAYLA WORLD — عالم مليء بالستيكرات المميزة" />
-  <p class="tagline">ردّي بستيكر… بصوتها! 🔊</p>
-  <p class="sub">عالم مليء بالستيكرات المميزة 🎀 اسمعي اللقطة وخذيها معك، أو اصنعي ستيكرك من فيديو عندك</p>
-  <a class="channel-pill" href="https://whatsapp.com/channel/0029VbEWNvjFSAt2T3ZyCv2c" target="_blank" rel="noopener">📢 انضم إلى قناتنا على واتساب</a>
+  <div class="hero-panel">
+    <div class="hero-copy">
+      <div class="hero-crown">👑</div>
+      <h1 class="hero-logo">LAYLA<br />WORLD</h1>
+      <p class="hero-tag">عالم مليء بالستيكرات المميزة <span class="heart">💗</span></p>
+      <div class="hero-search">
+        <input type="search" id="homeSearch" placeholder="ابحث عن ستيكر..." oninput="renderHome()" onfocus="focusHomeSearch(this)" />
+        <button aria-label="بحث" title="بحث" onclick="goHomeSearch()">🔍</button>
+      </div>
+    </div>
+    <img class="hero-img2" src="/hero2.webp" alt="ليلى وعالم الستيكرات الصوتية" />
+  </div>
 </header>
 
 <main class="container">
-  <div id="adminLoginCard" class="card" style="text-align:center">
-    <h3 style="margin-top:0">🔐 دخول الإدارة</h3>
-    <div class="row">
-      <input type="password" id="adminPassInput" placeholder="أدخلي كلمة مرور الاستوديو..." style="text-align:center" />
-      <button class="btn" onclick="verifyAdmin()">دخول</button>
-    </div>
-  </div>
-  <div id="adminActiveBanner" class="admin-banner">
-    <span>👑 وضع الإدارة مفعّل</span>
-    <button class="pill danger" onclick="logoutAdmin()">تسجيل خروج</button>
-  </div>
-
   <!-- الرئيسية -->
   <section id="screen-home" class="screen active">
-    <input type="search" id="homeSearch" placeholder="🔍 ابحث عن ستيكر..." oninput="renderHome()" />
-    <div class="chips" id="homeChips"></div>
-    <div id="featuredWrap"></div>
-    <h2 class="section-title">🔥 الأكثر رواجًا هذا الأسبوع</h2>
-    <div id="trendingRow" class="trending-row"></div>
+    <div class="home-panel cat-bar" aria-label="أقسام الستيكرات">
+      <div id="sectionsGrid" class="sections-grid"></div>
+    </div>
     <div class="audio-panel">
-      <div class="panel-head"><span class="panel-title">🎵 الستيكرات الصوتية</span><button class="pill" onclick="switchScreen('gallery')">عرض الكل ←</button></div>
-      <h2 class="section-title" style="margin-top:2px">✨ أحدث الستيكرات</h2>
+      <div class="panel-head"><span class="panel-title">🎵 الستيكرات الصوتية</span><button class="view-all" onclick="switchScreen('gallery')">عرض الكل ←</button></div>
+      <div class="audio-visual">
+        <div class="phones"><svg width="118" height="118" viewBox="0 0 120 120" aria-hidden="true"><path d="M22 78V58a38 38 0 0 1 76 0v20" fill="none" stroke="#7c3aed" stroke-width="11" stroke-linecap="round"/><rect x="10" y="62" width="30" height="46" rx="15" fill="#8b5cf6"/><rect x="17" y="70" width="16" height="30" rx="8" fill="#e9d5ff"/><rect x="80" y="62" width="30" height="46" rx="15" fill="#8b5cf6"/><rect x="87" y="70" width="16" height="30" rx="8" fill="#fbcfe8"/></svg></div>
+        <div class="wave" aria-hidden="true"><i style="--h:22%;animation-delay:0.00s"></i><i style="--h:38%;animation-delay:0.07s"></i><i style="--h:55%;animation-delay:0.14s"></i><i style="--h:34%;animation-delay:0.21s"></i><i style="--h:66%;animation-delay:0.28s"></i><i style="--h:88%;animation-delay:0.35s"></i><i style="--h:48%;animation-delay:0.42s"></i><i style="--h:72%;animation-delay:0.49s"></i><i style="--h:100%;animation-delay:0.56s"></i><i style="--h:60%;animation-delay:0.63s"></i><i style="--h:82%;animation-delay:0.70s"></i><i style="--h:44%;animation-delay:0.77s"></i><i style="--h:70%;animation-delay:0.84s"></i><i style="--h:95%;animation-delay:0.91s"></i><i style="--h:52%;animation-delay:0.98s"></i><i style="--h:78%;animation-delay:1.05s"></i><i style="--h:40%;animation-delay:1.12s"></i><i style="--h:64%;animation-delay:1.19s"></i><i style="--h:86%;animation-delay:1.26s"></i><i style="--h:46%;animation-delay:1.33s"></i><i style="--h:58%;animation-delay:1.40s"></i><i style="--h:32%;animation-delay:1.47s"></i><i style="--h:44%;animation-delay:1.54s"></i><i style="--h:24%;animation-delay:1.61s"></i></div>
+      </div>
+      <div class="audio-listen">
+        <button class="listen-btn" id="heroListenBtn" data-play-btn="__latest__" aria-label="استمع الآن" onclick="playLatest()">استمع الآن 🔊</button>
+        <small id="latestAudioTitle">أحدث ستيكر صوتي 💜</small>
+      </div>
+    </div>
+    <div class="home-panel">
+      <div class="panel-head2"><h2 class="panel-title2">✨ أحدث الستيكرات</h2><button class="view-all" onclick="switchScreen('gallery')">عرض الكل ←</button></div>
+      <div class="chips" id="homeChips"></div>
       <div id="latestGrid" class="grid"></div>
     </div>
-    <h2 class="section-title">✨ الأقسام</h2>
-    <div id="sectionsGrid" class="sections-grid"></div>
-    <a class="join-channel" href="https://whatsapp.com/channel/0029VbEWNvjFSAt2T3ZyCv2c" target="_blank" rel="noopener">💬 انضم إلى قناتنا على واتساب</a>
+    <div id="featuredWrap"></div>
+    <div class="home-panel trending-panel">
+      <h2 class="section-title">🔥 الأكثر رواجًا هذا الأسبوع</h2>
+      <div id="trendingRow" class="trending-row"></div>
+    </div>
+    <div class="home-panel features-bar">
+      <div class="feature"><div class="fic">🔄</div><p>تحديثات مستمرة</p></div>
+      <div class="feature"><div class="fic">📱</div><p>متوافق مع جميع الأجهزة</p></div>
+      <div class="feature"><div class="fic">🛡️</div><p>أمن وخصوصية</p></div>
+      <div class="feature"><div class="fic">🚀</div><p>تحميل سريع وسهل</p></div>
+    </div>
+    <a class="join-banner" href="https://whatsapp.com/channel/0029VbEWNvjFSAt2T3ZyCv2c" target="_blank" rel="noopener">
+      <svg viewBox="0 0 32 32" width="52" height="52" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#25d366"/><path fill="#fff" d="M16.1 6.2c-5.4 0-9.8 4.4-9.8 9.8 0 1.7.5 3.4 1.3 4.9L6.2 25.8l5-1.3c1.4.8 3.1 1.2 4.9 1.2 5.4 0 9.8-4.4 9.8-9.8S21.5 6.2 16.1 6.2zm5.8 13.9c-.2.7-1.4 1.3-2 1.4-.5.1-1.2.2-3.9-.8-3.3-1.3-5.4-4.7-5.6-4.9-.2-.2-1.3-1.8-1.3-3.4s.8-2.4 1.1-2.7c.3-.3.7-.4.9-.4h.6c.2 0 .5-.1.7.6l1 2.4c.1.2.1.4 0 .6l-.5.7-.4.5c-.1.2-.3.4-.1.7.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.2 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3z"/></svg>
+      <span class="jb-text"><b>انضم إلى قناتنا على واتساب</b><small>للحصول على أحدث الستيكرات أولًا</small></span>
+      <span class="jb-arrow">‹</span>
+      <span class="jb-gift">🎁</span>
+    </a>
     <div class="card" style="text-align:center">
       <div class="card-head" style="justify-content:center"><div class="ic">📱</div><h2>شاركي موقعك</h2></div>
       <img src="/qr.png" alt="رمز QR لموقع LAYLA WORLD" style="width:190px;height:190px;border-radius:20px;border:2px solid var(--border)" />
@@ -691,15 +833,39 @@ body.dark-mode .site-footer a{color:#f9a8d4}
     </div>
   </section>
 </main>
+<div class="container" style="margin-top:0">
+  <div id="adminLoginCard" class="card" style="text-align:center">
+    <h3 style="margin-top:0">🔐 دخول الإدارة</h3>
+    <div class="row">
+      <input type="password" id="adminPassInput" placeholder="أدخلي كلمة مرور الاستوديو..." style="text-align:center" />
+      <button class="btn" onclick="verifyAdmin()">دخول</button>
+    </div>
+  </div>
+  <div id="adminActiveBanner" class="admin-banner">
+    <span>👑 وضع الإدارة مفعّل</span>
+    <button class="pill danger" onclick="logoutAdmin()">تسجيل خروج</button>
+  </div>
+</div>
 <footer class="site-footer">LAYLA WORLD 🎀<a href="/privacy" target="_blank" rel="noopener">سياسة الخصوصية</a>•<a href="/terms" target="_blank" rel="noopener">شروط الاستخدام</a></footer>
 
 <nav class="bottom-nav">
-  <button class="nav-item active" data-screen="home" onclick="switchScreen('home')"><span class="ic">🏠</span>الرئيسية</button>
+  <button class="nav-item" data-screen="more" onclick="openNavSheet('more')"><span class="ic">⋯</span>المزيد</button>
   <button class="nav-item" data-screen="studio" onclick="switchScreen('studio')"><span class="ic">🎬</span>الاستوديو</button>
+  <button class="nav-item center active" data-screen="home" onclick="switchScreen('home')"><span class="ic">🏠</span>الرئيسية</button>
   <button class="nav-item" data-screen="gallery" onclick="switchScreen('gallery')"><span class="ic">🖼️</span>المعرض<span class="nav-badge" id="pendingBadge">0</span></button>
-  <button class="nav-item" data-screen="link" onclick="switchScreen('link')"><span class="ic">🔗</span>الربط</button>
-  <button class="nav-item" data-screen="stats" onclick="switchScreen('stats')"><span class="ic">📊</span>إحصائيات</button>
+  <button class="nav-item" data-screen="settings" onclick="openNavSheet('settings')"><span class="ic">⚙️</span>إعدادات</button>
 </nav>
+
+<div class="sheet-backdrop" id="navSheetBackdrop" onclick="if(event.target===this)closeNavSheet()">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="navSheetTitle">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <div><h3 id="navSheetTitle">المزيد</h3></div>
+      <button class="sheet-close" aria-label="إغلاق" title="إغلاق" onclick="closeNavSheet()">✕</button>
+    </div>
+    <div id="navSheetItems"></div>
+  </div>
+</div>
 
 <div class="toast" id="toastModal" onclick="closeToast()">
   <div class="toast-box" onclick="event.stopPropagation()">
@@ -797,13 +963,14 @@ function toggleTheme(){
   document.body.classList.toggle('dark-mode');
   const dark=document.body.classList.contains('dark-mode');
   localStorage.setItem('layla_theme',dark?'dark':'light');
-  document.getElementById('themeToggle').innerText=dark?'☀️ نهاري':'🌙 ليلي';
+  const tt=document.getElementById('themeToggle'); if(tt) tt.innerText=dark?'☀️ نهاري':'🌙 ليلي';
 }
-if(localStorage.getItem('layla_theme')==='dark'){document.body.classList.add('dark-mode');document.getElementById('themeToggle').innerText='☀️ نهاري';}
+if(localStorage.getItem('layla_theme')==='dark'){document.body.classList.add('dark-mode');}
 
 function switchScreen(name){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.screen===name));
+  const navName=(name==='link'||name==='stats')?'more':(name==='account'?'settings':name);
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.screen===navName));
   document.getElementById('screen-'+name).classList.add('active');
   window.scrollTo({top:0,behavior:'smooth'});
   if(name==='home'||name==='gallery'||name==='stats') loadStickers();
@@ -817,6 +984,44 @@ function chipsHtml(active,fn){
     `<button class="chip ${name===active?'active':''}" onclick="${fn}('${name}')">${name}</button>`).join('');
 }
 function setHomeFilter(name){homeFilter=name;renderHome();}
+
+function openNavSheet(kind){
+  const items = kind==='settings'
+    ? [['👤','حسابي والتسجيل',"closeNavSheet();switchScreen('account')"],
+       ['🌙','الوضع الليلي / النهاري',"toggleTheme();closeNavSheet()"],
+       ['👑','الإدارة',"closeNavSheet();scrollToAdmin()"]]
+    : [['🔗','الربط',"closeNavSheet();switchScreen('link')"],
+       ['📊','الإحصائيات',"closeNavSheet();switchScreen('stats')"],
+       ['👤','حسابي',"closeNavSheet();switchScreen('account')"]];
+  document.getElementById('navSheetTitle').innerText = kind==='settings' ? '⚙️ إعدادات' : '⋯ المزيد';
+  document.getElementById('navSheetItems').innerHTML = items.map(([ic,label,fn])=>
+    `<button class="sheet-item" onclick="${fn}"><span class="sic">${ic}</span>${label}</button>`).join('');
+  document.getElementById('navSheetBackdrop').style.display='flex';
+  document.body.style.overflow='hidden';
+}
+function closeNavSheet(){
+  document.getElementById('navSheetBackdrop').style.display='none';
+  document.body.style.overflow='';
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeNavSheet(); });
+function focusHomeSearch(el){
+  if(!document.getElementById('screen-home').classList.contains('active')){
+    switchScreen('home');
+    setTimeout(()=>el.focus({preventScroll:true}),60);
+  }
+}
+function goHomeSearch(){
+  if(!document.getElementById('screen-home').classList.contains('active')) switchScreen('home');
+  renderHome();
+  const grid=document.getElementById('latestGrid');
+  if(grid) grid.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function playLatest(){
+  const latest=stickers.find(x=>x.audioUrl);
+  if(!latest){ showToast('لا توجد ستيكرات صوتية بعد 🌸 اصنعي أول ستيكر من الاستوديو'); return; }
+  playSticker(latest.id,latest.audioUrl);
+}
+
 function setGalleryFilter(name){galleryFilter=name;renderGallery();}
 function openSection(name){galleryFilter=name;switchScreen('gallery');}
 
@@ -913,6 +1118,11 @@ function renderHome(){
         </div>
       </div>
     </div>`:'';
+  const latestAudio=stickers.find(x=>x.audioUrl);
+  const listenBtn=document.getElementById('heroListenBtn');
+  if(listenBtn&&latestAudio) listenBtn.setAttribute('data-play-btn',latestAudio.id);
+  const latestTitle=document.getElementById('latestAudioTitle');
+  if(latestTitle) latestTitle.innerText=latestAudio?('🎧 '+(latestAudio.title||'ستيكر صوتي')):'أحدث ستيكر صوتي 💜';
   document.getElementById('sectionsGrid').innerHTML=CATEGORIES.map(c=>{
     const count=stickers.filter(s=>normCategory(s.category)===c.name).length;
     return `<button class="section-card" onclick="openSection('${c.name}')">
@@ -1113,7 +1323,7 @@ function setMemberUi(user){
   currentMember=user;
   document.getElementById('authForms').style.display=user?'none':'block';
   document.getElementById('memberPanel').style.display=user?'block':'none';
-  document.getElementById('accountTopBtn').innerText=user?('👤 '+user.displayName):'👤 حسابي';
+  document.getElementById('accountTopLabel').innerText=user?(user.displayName+' ⌄'):'ليلى ⌄';
   if(user){
     document.getElementById('memberHello').innerText='أهلًا بك '+user.displayName+' 💜';
     const nameInput=document.getElementById('submitterName');
