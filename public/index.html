@@ -313,7 +313,7 @@ body.dark-mode .featured-card{background:linear-gradient(150deg,#44247c,#38205f)
 a.pill{text-decoration:none;display:inline-block}
 /* بطاقة نظيفة: صف واحد فقط (استمع + قلب + نجمة + ⋯) وبقية الإجراءات في قائمة سفلية */
 .card-main-actions{display:flex;gap:6px;margin-top:9px;align-items:stretch;min-width:0;max-width:100%}
-.card-main-actions .play-btn{flex:1 1 auto;min-width:0;width:auto;min-height:42px;display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px;line-height:1.15;padding:6px 6px;text-align:center;overflow:hidden}
+.card-main-actions .play-btn{flex:1 1 0;min-width:0;width:auto;min-height:42px;display:flex;align-items:center;justify-content:center;gap:3px;font-size:13px;line-height:1.15;padding:6px 6px;text-align:center;overflow:hidden;white-space:nowrap;word-break:keep-all}
 .mini-btn{flex:0 0 40px;width:40px;min-height:42px;display:flex;align-items:center;justify-content:center;padding:0;border-radius:999px;font-size:17px;line-height:1}
 .mini-btn .ic{line-height:1}
 .sheet-backdrop{position:fixed;inset:0;background:rgba(59,20,55,.52);display:none;align-items:flex-end;justify-content:center;z-index:120;backdrop-filter:blur(4px)}
@@ -337,11 +337,11 @@ body.dark-mode .site-footer a{color:#f9a8d4}
 @media(max-width:520px){
   .container{padding:0 10px}
   .grid{gap:9px}
-  .sticker-card{padding:7px;border-radius:20px}
+  .sticker-card{padding:6px;border-radius:20px}
   .audio-panel{padding:12px}
   .card-main-actions{gap:4px}
-  .card-main-actions .play-btn{font-size:12px;padding:5px 3px}
-  .mini-btn{flex-basis:34px;width:34px;font-size:16px}
+  .card-main-actions .play-btn{font-size:11px;padding:5px 1px;min-height:40px;gap:2px}
+  .mini-btn{flex-basis:32px;width:32px;min-height:40px;font-size:15px}
 }
 .pending-card{border:2px dashed #c4b5fd}
 .pending-item{display:flex;gap:12px;background:var(--input);border:1px solid var(--border);border-radius:20px;padding:12px;margin-bottom:12px}
@@ -832,7 +832,7 @@ function cardHtml(s,admin){
     <div class="sticker-title">${esc(s.title||'ستيكر صوتي')}</div>
     <p class="sticker-meta">${esc(cat)} • 👁 <span data-view-count="${esc(s.id)}">${s.views||0}</span> • ❤️ <span data-like-count="${esc(s.id)}">${s.likes||0}</span>${s.submitterName?'<br>من: '+esc(s.submitterName):''}<br>LAYLA 🎀</p>
     <div class="card-main-actions">
-      <button class="pill play-btn" data-play-btn="${esc(s.id)}" onclick="playSticker('${esc(s.id)}','${esc(s.audioUrl)}')">▶️ استمع الآن</button>
+      <button class="pill play-btn" data-play-btn="${esc(s.id)}" aria-label="استمع الآن" onclick="playSticker('${esc(s.id)}','${esc(s.audioUrl)}')">▶️ استمع</button>
       <button class="pill mini-btn" data-like-btn="${esc(s.id)}" aria-label="إعجاب" title="إعجاب" onclick="likeSticker(this,'${esc(s.id)}')"><span class="ic">${s.likedByMe?'❤️':'🤍'}</span></button>
       <button class="pill mini-btn ${s.favoriteByMe?'fav-on':''}" data-fav-btn="${esc(s.id)}" aria-label="المفضلة" title="المفضلة" onclick="favoriteSticker(this,'${esc(s.id)}')"><span class="ic">${s.favoriteByMe?'⭐':'☆'}</span></button>
       <button class="pill mini-btn" aria-label="المزيد من الإجراءات" title="المزيد" onclick="openStickerMenu('${esc(s.id)}')"><span class="ic">⋯</span></button>
@@ -906,7 +906,7 @@ function renderHome(){
         <h3>${esc(day.title||'ستيكر صوتي')}</h3>
         <p class="sticker-meta">${esc(normCategory(day.category))} • 👁 <span data-view-count="${esc(day.id)}">${day.views||0}</span> • ❤️ <span data-like-count="${esc(day.id)}">${day.likes||0}</span></p>
         <div class="card-main-actions">
-          <button class="pill play-btn" data-play-btn="${esc(day.id)}" onclick="playSticker('${esc(day.id)}','${esc(day.audioUrl)}')">▶️ استمع الآن</button>
+          <button class="pill play-btn" data-play-btn="${esc(day.id)}" aria-label="استمع الآن" onclick="playSticker('${esc(day.id)}','${esc(day.audioUrl)}')">▶️ استمع الآن</button>
           <button class="pill mini-btn" data-like-btn="${esc(day.id)}" aria-label="إعجاب" title="إعجاب" onclick="likeSticker(this,'${esc(day.id)}')"><span class="ic">${day.likedByMe?'❤️':'🤍'}</span></button>
           <button class="pill mini-btn ${day.favoriteByMe?'fav-on':''}" data-fav-btn="${esc(day.id)}" aria-label="المفضلة" title="المفضلة" onclick="favoriteSticker(this,'${esc(day.id)}')"><span class="ic">${day.favoriteByMe?'⭐':'☆'}</span></button>
           <button class="pill mini-btn" aria-label="المزيد من الإجراءات" title="المزيد" onclick="openStickerMenu('${esc(day.id)}')"><span class="ic">⋯</span></button>
@@ -964,7 +964,9 @@ let sharedAudio=null, playingId=null;
 function setPlayButtons(){
   document.querySelectorAll('[data-play-btn]').forEach(b=>{
     const on=String(b.getAttribute('data-play-btn'))===String(playingId);
-    b.innerText=on?'⏸️ إيقاف':'▶️ استمع الآن';
+    if(!b.dataset.playLabel){b.dataset.playLabel=b.innerText.trim();b.dataset.playAria=b.getAttribute('aria-label')||'استمع الآن';}
+    b.innerText=on?'⏸️ إيقاف':b.dataset.playLabel;
+    b.setAttribute('aria-label',on?'إيقاف الصوت':b.dataset.playAria);
     b.classList.toggle('fav-on',on);
   });
 }
