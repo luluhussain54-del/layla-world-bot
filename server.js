@@ -26,7 +26,8 @@ const CHANNEL_URL = process.env.CHANNEL_URL || 'https://whatsapp.com/channel/002
 const CHANNEL_NAME = '𝓛𝓪𝔂𝓵𝓪 𝔀𝓸𝓻𝓵𝓭';
 const STICKER_CATEGORIES = ['ديني', 'مضحك', 'رياكتات', 'حب ورومانسية', 'أغاني', 'ترند', 'أنمي', 'مناسبات وأعياد', 'صباحيات ومسائيات'];
 
-const DATA_DIR = process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, 'data');
+const LEGACY_DATA_DIR = path.join(__dirname, 'data');
+const DATA_DIR = process.env.DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || LEGACY_DATA_DIR;
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 const STICKERS_DIR = path.join(DATA_DIR, 'stickers');
 const AUDIO_DIR = path.join(DATA_DIR, 'audio');
@@ -36,6 +37,35 @@ const DB_FILE = path.join(DATA_DIR, 'stickers.json');
 [DATA_DIR, UPLOADS_DIR, STICKERS_DIR, AUDIO_DIR, AUTH_DIR].forEach((dir) => {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 });
+
+// First-boot migration: if persistent DATA_DIR (e.g. a Railway Volume at /data)
+// is empty but legacy state exists next to the code, copy it over once.
+// Originals are never deleted; existing files in DATA_DIR are never overwritten.
+(function migrateLegacyState() {
+  try {
+    if (path.resolve(DATA_DIR) === path.resolve(LEGACY_DATA_DIR)) return;
+    if (!fs.existsSync(LEGACY_DATA_DIR)) return;
+    const dirIsEmpty = (d) => !fs.existsSync(d) || fs.readdirSync(d).length === 0;
+    const copyDirOnce = (name) => {
+      const src = path.join(LEGACY_DATA_DIR, name);
+      const dest = path.join(DATA_DIR, name);
+      if (fs.existsSync(src) && dirIsEmpty(dest)) {
+        fs.cpSync(src, dest, { recursive: true, force: false, errorOnExist: false });
+        console.log(`Migrated legacy ${name} into DATA_DIR`);
+      }
+    };
+    copyDirOnce('wa_auth');
+    copyDirOnce('stickers');
+    copyDirOnce('audio');
+    const legacyDb = path.join(LEGACY_DATA_DIR, 'stickers.json');
+    if (fs.existsSync(legacyDb) && !fs.existsSync(DB_FILE)) {
+      fs.copyFileSync(legacyDb, DB_FILE);
+      console.log('Migrated legacy stickers.json into DATA_DIR');
+    }
+  } catch (err) {
+    console.error('Legacy state migration skipped:', err.message);
+  }
+})();
 
 if (!fs.existsSync(DB_FILE)) fs.writeFileSync(DB_FILE, JSON.stringify([], null, 2));
 
@@ -53,6 +83,52 @@ let waStatus = 'disconnected';
 let currentQR = null;
 let connectedPhone = null;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'layla2026';
+
+// ---- Persistent admin session (signed cookie, survives redeploys) ----
+// Set ADMIN_SESSION_SECRET in the host environment for a stable secret.
+// Fallback derives from the existing admin password config, so sessions also
+// survive redeploys with no extra setup, and changing the password revokes them.
+const ADMIN_SESSION_SECRET = process.env.ADMIN_SESSION_SECRET
+  || crypto.createHash('sha256').update(`layla-world-admin-session:${ADMIN_PASSWORD}`).digest('hex');
+const ADMIN_COOKIE_NAME = 'layla_admin';
+const ADMIN_SESSION_MAX_AGE_MS = 180 * 24 * 60 * 60 * 1000; // ~180 days
+
+function timingSafeEqualStr(a, b) {
+  const ba = Buffer.from(String(a ?? ''));
+  const bb = Buffer.from(String(b ?? ''));
+  return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
+}
+function signAdminToken(exp) {
+  const payload = Buffer.from(JSON.stringify({ admin: true, exp })).toString('base64url');
+  const sig = crypto.createHmac('sha256', ADMIN_SESSION_SECRET).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+function hasValidAdminCookie(req) {
+  const header = req.headers?.cookie || '';
+  const match = header.split(';').map((c) => c.trim()).find((c) => c.startsWith(`${ADMIN_COOKIE_NAME}=`));
+  if (!match) return false;
+  const token = decodeURIComponent(match.slice(ADMIN_COOKIE_NAME.length + 1));
+  const [payload, sig] = token.split('.');
+  if (!payload || !sig) return false;
+  const expected = crypto.createHmac('sha256', ADMIN_SESSION_SECRET).update(payload).digest('base64url');
+  if (!timingSafeEqualStr(sig, expected)) return false;
+  try {
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    return data.admin === true && typeof data.exp === 'number' && data.exp > Date.now();
+  } catch { return false; }
+}
+function isAdminRequest(req) {
+  return hasValidAdminCookie(req) || timingSafeEqualStr(req.body?.password, ADMIN_PASSWORD);
+}
+function setAdminCookie(req, res) {
+  const exp = Date.now() + ADMIN_SESSION_MAX_AGE_MS;
+  const secure = req.secure || req.headers?.['x-forwarded-proto'] === 'https';
+  res.setHeader('Set-Cookie',
+    `${ADMIN_COOKIE_NAME}=${encodeURIComponent(signAdminToken(exp))}; Max-Age=${Math.floor(ADMIN_SESSION_MAX_AGE_MS / 1000)}; Path=/; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`);
+}
+function clearAdminCookie(res) {
+  res.setHeader('Set-Cookie', `${ADMIN_COOKIE_NAME}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`);
+}
 
 function readDB() {
   try { return JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); } catch { return []; }
@@ -610,8 +686,22 @@ async function connectToWhatsApp() {
 
 
 app.post('/api/verify-admin', (req, res) => {
-  if (req.body.password === ADMIN_PASSWORD) return res.json({ success: true });
+  if (isAdminRequest(req)) {
+    setAdminCookie(req, res); // issue/refresh the long-lived session cookie
+    return res.json({ success: true, admin: true });
+  }
   return res.status(401).json({ error: 'كلمة مرور الإدارة غير صحيحة' });
+});
+
+app.get('/api/admin-session', (req, res) => {
+  const admin = hasValidAdminCookie(req);
+  if (admin) setAdminCookie(req, res); // sliding renewal on each visit
+  res.json({ admin });
+});
+
+app.post('/api/admin-logout', (req, res) => {
+  clearAdminCookie(res);
+  res.json({ success: true });
 });
 
 app.get('/api/wa-info', (req, res) => {
@@ -621,7 +711,7 @@ app.get('/api/wa-info', (req, res) => {
 app.post('/api/pair-phone', async (req, res) => {
   try {
     const { password, phone } = req.body;
-    if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
+    if (!isAdminRequest(req)) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
     if (!phone) return res.status(400).json({ error: 'أدخلي رقم الهاتف' });
     if (!sock) await connectToWhatsApp();
     await new Promise((r) => setTimeout(r, 2000));
@@ -635,7 +725,7 @@ app.post('/api/pair-phone', async (req, res) => {
 });
 
 app.post('/api/wa-reset', async (req, res) => {
-  if (req.body.password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
+  if (!isAdminRequest(req)) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
   try { if (sock) await sock.logout(); } catch {}
   fs.rmSync(AUTH_DIR, { recursive: true, force: true });
   fs.mkdirSync(AUTH_DIR, { recursive: true });
@@ -649,7 +739,7 @@ app.post('/api/wa-reset', async (req, res) => {
 app.post('/api/fetch-url', async (req, res) => {
   try {
     const { url, password } = req.body;
-    if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
+    if (!isAdminRequest(req)) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
     if (!url) return res.status(400).json({ error: 'أدخلي الرابط' });
     const tempFileName = `${Date.now()}_social.mp4`;
     const outPath = path.join(UPLOADS_DIR, tempFileName);
@@ -663,7 +753,7 @@ app.post('/api/fetch-url', async (req, res) => {
 app.post('/api/save-direct-video', async (req, res) => {
   try {
     const { videoUrl, password } = req.body;
-    if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
+    if (!isAdminRequest(req)) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
     if (!videoUrl) return res.status(400).json({ error: 'الرابط غير صالح' });
     const tempFileName = `${Date.now()}_direct.mp4`;
     const rawPath = path.join(UPLOADS_DIR, tempFileName + '.raw.mp4');
@@ -705,7 +795,7 @@ app.post('/api/view/:id', (req, res) => {
 });
 
 app.post('/api/resend/:id', async (req, res) => {
-  if (req.body.password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة مرور الإدارة غير صحيحة' });
+  if (!isAdminRequest(req)) return res.status(401).json({ error: 'كلمة مرور الإدارة غير صحيحة' });
   const db = readDB();
   const item = db.find((s) => s.id === req.params.id);
   if (!item) return res.status(404).json({ error: 'الستيكر غير موجود' });
@@ -733,7 +823,7 @@ app.post('/api/resend/:id', async (req, res) => {
 });
 
 app.post('/api/delete/:id', (req, res) => {
-  if (req.body.password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'كلمة مرور الإدارة غير صحيحة' });
+  if (!isAdminRequest(req)) return res.status(401).json({ error: 'كلمة مرور الإدارة غير صحيحة' });
   const db = readDB();
   const index = db.findIndex((s) => s.id === req.params.id);
   if (index === -1) return res.status(404).json({ error: 'الستيكر غير موجود' });
@@ -752,7 +842,7 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
       showWatermark, watermarkText, tempFileName, socialUrl
     } = req.body;
 
-    if (password !== ADMIN_PASSWORD) {
+    if (!isAdminRequest(req)) {
       if (req.file) fs.unlinkSync(req.file.path);
       return res.status(401).json({ error: 'كلمة مرور الإدارة غير صحيحة' });
     }
@@ -899,6 +989,11 @@ module.exports = {
   sendNativeAudioSticker,
   waitForNewsletterAck,
   destinationsNote,
+  DATA_DIR,
+  DB_FILE,
+  AUTH_DIR,
+  STICKERS_DIR,
+  AUDIO_DIR,
   _resetChannelCache: () => { cachedChannelJid = null; }
 };
 // END OF SERVER.JS

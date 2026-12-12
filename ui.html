@@ -4,6 +4,13 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>LAYLA WORLD • ستيكرات صوتية</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta name="theme-color" content="#ec4899" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="LAYLA WORLD" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -352,7 +359,7 @@ const CATEGORIES = [
 const LEGACY_CATEGORY = { 'ريأكشن':'رياكتات', 'شيلات وطرب':'أغاني', 'أشعار وخواطر':'ديني', 'منوعات':'مضحك' };
 const CHANNEL_URL = 'https://whatsapp.com/channel/0029VbEWNvjFSAt2T3ZyCv2c';
 
-let adminPassword = localStorage.getItem('layla_admin_pass') || '';
+let isAdmin = false; // persistent signed cookie on the server; password is never stored
 let stickers = [];
 let currentTempFile = null;
 let previewReady = false;
@@ -416,7 +423,7 @@ function filtered(list,filter,query){
 function renderHome(){
   document.getElementById('homeChips').innerHTML=chipsHtml(homeFilter,'setHomeFilter');
   const list=filtered(stickers,homeFilter,document.getElementById('homeSearch').value).slice(0,12);
-  document.getElementById('latestGrid').innerHTML=list.length?list.map(s=>cardHtml(s,Boolean(adminPassword))).join(''):'<div class="empty">لا توجد ستيكرات هنا بعد 🌸<br>اصنعي أول ستيكر من الاستوديو</div>';
+  document.getElementById('latestGrid').innerHTML=list.length?list.map(s=>cardHtml(s,isAdmin)).join(''):'<div class="empty">لا توجد ستيكرات هنا بعد 🌸<br>اصنعي أول ستيكر من الاستوديو</div>';
   document.getElementById('sectionsGrid').innerHTML=CATEGORIES.map(c=>{
     const count=stickers.filter(s=>normCategory(s.category)===c.name).length;
     return `<button class="section-card" onclick="openSection('${c.name}')">
@@ -427,7 +434,7 @@ function renderHome(){
 function renderGallery(){
   document.getElementById('galleryChips').innerHTML=chipsHtml(galleryFilter,'setGalleryFilter');
   const list=filtered(stickers,galleryFilter,document.getElementById('gallerySearch').value);
-  document.getElementById('stickersGrid').innerHTML=list.length?list.map(s=>cardHtml(s,Boolean(adminPassword))).join(''):'<div class="empty">لا توجد ستيكرات في هذا القسم بعد 🌸</div>';
+  document.getElementById('stickersGrid').innerHTML=list.length?list.map(s=>cardHtml(s,isAdmin)).join(''):'<div class="empty">لا توجد ستيكرات في هذا القسم بعد 🌸</div>';
 }
 function renderStats(){
   document.getElementById('statTotal').innerText=stickers.length;
@@ -486,36 +493,54 @@ async function confirmResend(){
   closeResend();
   const res=await fetch(`/api/resend/${id}`,{
     method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({password:adminPassword,sendToPhone,sendToChannel})
+    body:JSON.stringify({sendToPhone,sendToChannel})
   });
   const data=await res.json().catch(()=>({}));
   showToast(data.deliveryNote||(res.ok?'✅ تم الإرسال!':(data.error||'تعذر الإرسال')));
 }
 async function deleteSticker(id){
   if(!confirm('حذف هذا الستيكر نهائيًا؟')) return;
-  await fetch(`/api/delete/${id}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:adminPassword})});
+  await fetch(`/api/delete/${id}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});
   loadStickers();
 }
 
-async function verifyAdmin(silent=false){
-  const pass=silent?adminPassword:document.getElementById('adminPassInput').value.trim();
+function setAdminUi(on){
+  isAdmin=on;
+  document.getElementById('adminLoginCard').style.display=on?'none':'block';
+  document.getElementById('adminActiveBanner').style.display=on?'flex':'none';
+}
+async function verifyAdmin(){
+  const pass=document.getElementById('adminPassInput').value.trim();
   if(!pass) return;
   try{
     const res=await fetch('/api/verify-admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pass})});
     if(res.ok){
-      adminPassword=pass;
-      localStorage.setItem('layla_admin_pass',pass);
-      document.getElementById('adminLoginCard').style.display='none';
-      document.getElementById('adminActiveBanner').style.display='flex';
+      document.getElementById('adminPassInput').value='';
+      localStorage.removeItem('layla_admin_pass');
+      setAdminUi(true);
       loadStickers();
-    }else if(!silent) showToast('كلمة مرور الإدارة غير صحيحة');
+    }else showToast('كلمة مرور الإدارة غير صحيحة');
   }catch{}
 }
-function logoutAdmin(){
-  adminPassword='';
+async function checkAdminSession(){
+  try{
+    const res=await fetch('/api/admin-session');
+    const data=await res.json().catch(()=>({}));
+    if(data.admin){ setAdminUi(true); loadStickers(); return; }
+  }catch{}
+  // One-time migration: an old saved password is exchanged for the cookie, then erased.
+  const legacy=localStorage.getItem('layla_admin_pass');
+  if(legacy){
+    try{
+      const res=await fetch('/api/verify-admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:legacy})});
+      if(res.ok){ localStorage.removeItem('layla_admin_pass'); setAdminUi(true); loadStickers(); }
+    }catch{}
+  }
+}
+async function logoutAdmin(){
+  try{ await fetch('/api/admin-logout',{method:'POST'}); }catch{}
   localStorage.removeItem('layla_admin_pass');
-  document.getElementById('adminLoginCard').style.display='block';
-  document.getElementById('adminActiveBanner').style.display='none';
+  setAdminUi(false);
   loadStickers();
 }
 
@@ -566,11 +591,11 @@ async function pasteFromClipboard(){
 async function fetchSocialVideo(){
   const url=document.getElementById('socialUrlInput').value.trim();
   if(!url) return showToast('يرجى لصق رابط الفيديو أولاً');
-  if(!adminPassword) return showToast('يرجى تسجيل الدخول للإدارة أولاً');
+  if(!isAdmin) return showToast('يرجى تسجيل الدخول للإدارة أولاً');
   const btn=document.getElementById('fetchUrlBtn');
   btn.disabled=true;btn.innerText='جاري الجلب...';
   try{
-    const res=await fetch('/api/fetch-url',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,password:adminPassword})});
+    const res=await fetch('/api/fetch-url',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
     const data=await res.json();
     if(res.ok&&data.success){
       currentTempFile=data.tempFileName;
@@ -593,7 +618,7 @@ function updateSummary(){
   document.getElementById('publishBtn').disabled=!(phone||channel)||!previewReady;
 }
 async function publishSticker(){
-  if(!adminPassword) return showToast('يرجى تسجيل الدخول للإدارة أولاً');
+  if(!isAdmin) return showToast('يرجى تسجيل الدخول للإدارة أولاً');
   if(!previewReady) return showToast('اجلبي المقطع وعاينيه أولاً 🌸');
   const fileInput=document.getElementById('videoFileInput');
   if(!fileInput.files[0]&&!currentTempFile) return showToast('يرجى اختيار فيديو أو جلب رابط أولاً');
@@ -601,7 +626,6 @@ async function publishSticker(){
   btn.disabled=true;btn.innerText='⏳ جاري المعالجة والنشر...';
   try{
     const fd=new FormData();
-    fd.append('password',adminPassword);
     fd.append('title',document.getElementById('stickerTitle').value);
     fd.append('category',document.getElementById('stickerCategory').value);
     fd.append('overlayText',document.getElementById('overlayText').value);
@@ -639,13 +663,13 @@ async function refreshWaStatus(){
   }catch{}
 }
 async function requestPairCode(){
-  if(!adminPassword) return showToast('سجّلي الدخول للإدارة أولاً');
+  if(!isAdmin) return showToast('سجّلي الدخول للإدارة أولاً');
   const phone=document.getElementById('pairPhoneInput').value.trim();
   if(!phone) return showToast('أدخلي رقم الواتساب');
   const btn=document.getElementById('pairBtn');
   btn.disabled=true;btn.innerText='جاري...';
   try{
-    const res=await fetch('/api/pair-phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:adminPassword,phone})});
+    const res=await fetch('/api/pair-phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone})});
     const data=await res.json();
     if(!res.ok) throw new Error(data.error);
     document.getElementById('pairCodeValue').innerText=data.code;
@@ -659,9 +683,9 @@ function copyPairCode(){
   showToast('تم نسخ الكود!');
 }
 async function resetWaSession(){
-  if(!adminPassword) return showToast('سجّلي الدخول للإدارة أولاً');
+  if(!isAdmin) return showToast('سجّلي الدخول للإدارة أولاً');
   if(!confirm('إعادة ضبط جلسة الواتساب؟ ستحتاجين لربط الرقم من جديد.')) return;
-  await fetch('/api/wa-reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:adminPassword})});
+  await fetch('/api/wa-reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});
   showToast('تمت إعادة ضبط الجلسة، يمكنكِ توليد كود جديد الآن.');
   refreshWaStatus();
 }
@@ -669,7 +693,7 @@ async function resetWaSession(){
 document.getElementById('stickerCategory').innerHTML=
   CATEGORIES.map(c=>`<option value="${c.name}">${c.icon} ${c.name}</option>`).join('');
 document.getElementById('stickerCategory').value='مضحك';
-if(adminPassword) verifyAdmin(true);
+checkAdminSession();
 loadStickers();
 refreshWaStatus();
 updateSummary();
