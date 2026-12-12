@@ -646,6 +646,7 @@ a.pill{text-decoration:none;display:inline-block}
         <label class="label">كلمة المرور</label>
         <input type="password" id="authPassword" placeholder="كلمة المرور" autocomplete="current-password" />
         <button class="btn big" id="authSubmitBtn" onclick="submitAuth()">تسجيل الدخول</button>
+        <button type="button" class="btn secondary big" id="googleBtn" onclick="googleLogin()" style="margin-top:10px;background:#fff;color:#3c4043;border:1.5px solid #dadce0">🔵 تسجيل الدخول بجوجل</button>
         <p class="frame-hint">بحسابك تظهر ستيكراتك باسمك، وتُحفظ مفضلتك ولايكاتك 💜</p>
       </div>
       <div id="memberPanel" style="display:none">
@@ -1074,11 +1075,20 @@ async function logoutMember(){
   loadStickers();
   showToast('تم تسجيل الخروج 🌸');
 }
+function googleLogin(){
+  if(window.__googleEnabled===false) return showToast('تسجيل جوجل يحتاج إعدادًا من ليلى أولًا 🌸');
+  location.href='/api/auth/google';
+}
 async function checkMemberSession(){
   try{
     const res=await fetch('/api/auth/me',{credentials:'same-origin'});
     const d=await res.json().catch(()=>({}));
     if(d.user) setMemberUi(d.user);
+    fetch('/api/auth/config').then(r=>r.json()).then(c=>{window.__googleEnabled=!!c.googleEnabled;}).catch(()=>{});
+    const g=new URLSearchParams(location.search).get('google');
+    if(g){switchScreen('account');
+      showToast(g==='success'?'💜 تم تسجيل الدخول بجوجل! أهلًا بك':g==='setup'?'تسجيل جوجل يحتاج إعدادًا من ليلى أولًا 🌸':'تعذر تسجيل الدخول بجوجل، حاولي مجددًا');
+      history.replaceState(null,'',location.pathname+'#account');}
   }catch{}
 }
 async function loadMyStickers(){

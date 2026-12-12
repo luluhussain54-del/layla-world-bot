@@ -1268,6 +1268,105 @@ app.get('/api/auth/me', (req, res) => {
   res.json({ user: publicUser(getMember(req)) });
 });
 
+// ---- Google sign-in (OAuth 2.0 authorization code, no extra deps) ----
+// Enabled only when GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET are set
+// (Railway variables). Until then the button explains setup is needed.
+const GOOGLE_STATE_COOKIE = 'layla_google_state';
+function googleConfig() {
+  return {
+    clientId: process.env.GOOGLE_CLIENT_ID || '',
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
+    redirectUri: process.env.GOOGLE_REDIRECT_URI
+      || 'https://layla-world-bot-production.up.railway.app/api/auth/google/callback',
+    authUrl: process.env.GOOGLE_AUTH_URL || 'https://accounts.google.com/o/oauth2/v2/auth',
+    tokenUrl: process.env.GOOGLE_TOKEN_URL || 'https://oauth2.googleapis.com/token',
+    userinfoUrl: process.env.GOOGLE_USERINFO_URL || 'https://openidconnect.googleapis.com/v1/userinfo'
+  };
+}
+function googleEnabled() { const c = googleConfig(); return !!(c.clientId && c.clientSecret); }
+
+app.get('/api/auth/config', (req, res) => {
+  res.json({ googleEnabled: googleEnabled() });
+});
+
+app.get('/api/auth/google', (req, res) => {
+  if (!googleEnabled()) return res.redirect('/?google=setup#account');
+  const c = googleConfig();
+  const state = crypto.randomBytes(24).toString('hex');
+  const secure = req.secure || req.headers?.['x-forwarded-proto'] === 'https';
+  res.append('Set-Cookie',
+    `${GOOGLE_STATE_COOKIE}=${state}; Max-Age=600; Path=/api/auth/google; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`);
+  const params = new URLSearchParams({
+    client_id: c.clientId, redirect_uri: c.redirectUri, response_type: 'code',
+    scope: 'openid email profile', state, prompt: 'select_account'
+  });
+  res.redirect(`${c.authUrl}?${params.toString()}`);
+});
+
+app.get('/api/auth/google/callback', async (req, res) => {
+  const fail = () => res.redirect('/?google=error#account');
+  try {
+    if (!googleEnabled()) return res.redirect('/?google=setup#account');
+    const c = googleConfig();
+    const state = String(req.query.state || '');
+    const cookieState = parseCookies(req)[GOOGLE_STATE_COOKIE] || '';
+    res.append('Set-Cookie', `${GOOGLE_STATE_COOKIE}=; Max-Age=0; Path=/api/auth/google; HttpOnly; SameSite=Lax`);
+    if (!state || state.length !== cookieState.length
+      || !crypto.timingSafeEqual(Buffer.from(state), Buffer.from(cookieState))) return fail();
+    const code = String(req.query.code || '');
+    if (!code) return fail();
+    const tokenRes = await fetch(c.tokenUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code, client_id: c.clientId, client_secret: c.clientSecret,
+        redirect_uri: c.redirectUri, grant_type: 'authorization_code'
+      }).toString()
+    });
+    if (!tokenRes.ok) return fail();
+    const token = await tokenRes.json().catch(() => ({}));
+    if (!token.access_token) return fail();
+    const infoRes = await fetch(c.userinfoUrl, {
+      headers: { Authorization: `Bearer ${token.access_token}` }
+    });
+    if (!infoRes.ok) return fail();
+    const info = await infoRes.json().catch(() => ({}));
+    const googleId = String(info.sub || '');
+    if (!googleId) return fail();
+    const email = String(info.email || '').trim().toLowerCase();
+    const displayName = String(info.name || '').trim().slice(0, 40);
+    const users = readUsers();
+    let user = users.find((u) => u.googleId === googleId);
+    if (!user && email && info.email_verified) {
+      // Safe link: same verified email as an existing member account.
+      user = users.find((u) => (u.email || '').toLowerCase() === email);
+      if (user) user.googleId = googleId;
+    }
+    if (!user) {
+      let base = (email.split('@')[0] || displayName || 'member')
+        .replace(/[^\p{L}\p{N}_.-]+/gu, '').slice(0, 20) || 'member';
+      if (base.length < 3) base = `${base}member`.slice(0, 20);
+      let username = base; let n = 1;
+      while (users.some((u) => u.username.toLowerCase() === username.toLowerCase())) {
+        n += 1; username = `${base.slice(0, 18)}${n}`;
+      }
+      user = {
+        id: crypto.randomUUID(), username, displayName: displayName || username,
+        email, googleId, salt: null, passwordHash: null,
+        createdAt: new Date().toISOString(), disabled: false, sessions: []
+      };
+      users.push(user);
+    }
+    if (user.disabled) return fail();
+    if (displayName && !user.displayName) user.displayName = displayName;
+    if (email && !user.email) user.email = email;
+    issueMemberSession(req, res, user);
+    writeUsers(users);
+    mergeGuestIdentity(req, crypto.createHash('sha256').update(`layla-world-member:${user.id}`).digest('hex'));
+    res.redirect('/?google=success#account');
+  } catch { return fail(); }
+});
+
 // Own stickers: approved (in gallery) + pending (awaiting approval).
 app.get('/api/my-stickers', (req, res) => {
   const member = getMember(req);
