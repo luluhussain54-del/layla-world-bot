@@ -95,6 +95,14 @@ async function resolveChannelJid(sockInstance) {
   const inviteCode = new URL(CHANNEL_URL).pathname.split('/').filter(Boolean).pop();
   if (!inviteCode) throw new Error('رابط القناة غير صالح');
   const metadata = await sockInstance.newsletterMetadata('invite', inviteCode);
+  // إن أظهرت البيانات دور رقم البوت في القناة وكان واضحًا أنه ليس مشرفًا/مالكًا،
+  // نفشل برسالة واضحة بدل إرسال يرفضه واتساب بصمت.
+  const viewerRole = String(
+    metadata?.viewer_metadata?.role || metadata?.viewerMetadata?.role || metadata?.role || ''
+  ).toLowerCase();
+  if (['subscriber', 'follower', 'guest', 'member', 'viewer'].includes(viewerRole)) {
+    throw new Error('رقم البوت ليس مشرفًا في القناة — اجعليه مشرفًا ثم أعيدي المحاولة');
+  }
   let jid = metadata?.id || metadata?.jid || metadata?.newsletterJid;
   if (jid && /^[0-9]+$/.test(String(jid))) jid = `${jid}@newsletter`;
   if (!jid || !String(jid).endsWith('@newsletter')) {
@@ -400,6 +408,42 @@ async function addStickerExif(webpPath, packName = 'LAYLA WORLD', author = '@Lay
   await img.save(webpPath);
 }
 
+// relayMessage للقنوات يكتمل عند كتابة الـstanza فقط، ولا يرمي خطأ عند رفض
+// الخادم (ACK error مثل 479 أو غياب صلاحية المشرف) — فيُبلَّغ عن نجاح كاذب.
+// ننتظر حدث messages.update الحقيقي: SERVER_ACK مع server_id = نُشر فعلًا،
+// وERROR = رُفض، ونرمي خطأ واضحًا بدل ادعاء النجاح.
+function waitForNewsletterAck(sockInstance, channelJid, messageId, timeoutMs = 20000) {
+  return new Promise((resolve, reject) => {
+    if (!sockInstance?.ev?.on) return resolve(null);
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(new Error('لم يؤكد واتساب نشر الستيكر في القناة (انتهت مهلة التأكيد) — تأكدي أن رقم البوت مشرف في القناة'));
+    }, timeoutMs);
+    const onUpdate = (updates) => {
+      for (const { key, update } of updates || []) {
+        if (!key || key.id !== messageId || key.remoteJid !== channelJid) continue;
+        if (update?.status === 0) { // WAMessageStatus.ERROR
+          cleanup();
+          const code = update.messageStubParameters?.[0];
+          reject(new Error(`رفض واتساب النشر في القناة${code ? ` (خطأ ${code})` : ''} — تأكدي أن رقم البوت مشرف في القناة`));
+          return;
+        }
+        if (update?.status >= 2) { // SERVER_ACK أو أعلى
+          cleanup();
+          resolve(update.key?.server_id || key.server_id || true);
+          return;
+        }
+      }
+    };
+    const cleanup = () => {
+      clearTimeout(timer);
+      if (typeof sockInstance.ev.off === 'function') sockInstance.ev.off('messages.update', onUpdate);
+      else if (typeof sockInstance.ev.removeListener === 'function') sockInstance.ev.removeListener('messages.update', onUpdate);
+    };
+    sockInstance.ev.on('messages.update', onUpdate);
+  });
+}
+
 async function sendNativeAudioSticker(sockInstance, targetJid, webpPath, oggPath, durationSec = 5) {
   const isNewsletter = String(targetJid).endsWith('@newsletter');
   const cleanTarget = isNewsletter ? String(targetJid) : jidNormalizedUser(targetJid);
@@ -412,9 +456,16 @@ async function sendNativeAudioSticker(sockInstance, targetJid, webpPath, oggPath
     }
   } catch {}
 
+  // القنوات ليست مشفّرة E2EE: بدون تمرير jid القناة يرفع Baileys الوسائط
+  // مشفّرة بمسارات المحادثات (/o1/ + mediaKey) فيسقطها خادم واتساب بصمت
+  // (ACK 479) ولا يظهر شيء في القناة. تمرير jid يجعله يرفعها خامًا بمسارات
+  // /newsletter/newsletter-sticker و/newsletter/newsletter-audio مع media handle.
+  const prepareOpts = isNewsletter
+    ? { upload: sockInstance.waUploadToServer, jid: cleanTarget }
+    : { upload: sockInstance.waUploadToServer };
   const [stickerMedia, audioMedia] = await Promise.all([
-    prepareWAMessageMedia({ sticker: { url: webpPath }, isAnimated: true }, { upload: sockInstance.waUploadToServer }),
-    prepareWAMessageMedia({ audio: { url: oggPath }, mimetype: 'audio/ogg; codecs=opus', ptt: false }, { upload: sockInstance.waUploadToServer })
+    prepareWAMessageMedia({ sticker: { url: webpPath }, isAnimated: true }, prepareOpts),
+    prepareWAMessageMedia({ audio: { url: oggPath }, mimetype: 'audio/ogg; codecs=opus', ptt: false }, prepareOpts)
   ]);
 
   const stickerMsg = stickerMedia.stickerMessage;
@@ -422,8 +473,8 @@ async function sendNativeAudioSticker(sockInstance, targetJid, webpPath, oggPath
   const nowSec = Math.floor(Date.now() / 1000);
   const finalSeconds = Math.max(1, Math.ceil(durationSec));
 
-  let sidecarBuf = audioMsg.streamingSidecar;
-  if (!sidecarBuf || sidecarBuf.length === 0) {
+  let sidecarBuf = isNewsletter ? null : audioMsg.streamingSidecar;
+  if (!isNewsletter && (!sidecarBuf || sidecarBuf.length === 0)) {
     try {
       const encAudioRes = await fetch(audioMsg.url);
       if (encAudioRes.ok) {
@@ -433,20 +484,36 @@ async function sendNativeAudioSticker(sockInstance, targetJid, webpPath, oggPath
     } catch {}
   }
 
-  const cleanAudioMsg = {
-    url: audioMsg.url,
-    mimetype: 'audio/ogg; codecs=opus',
-    fileSha256: audioMsg.fileSha256,
-    fileLength: audioMsg.fileLength,
-    seconds: finalSeconds,
-    mediaKey: audioMsg.mediaKey,
-    fileEncSha256: audioMsg.fileEncSha256,
-    directPath: audioMsg.directPath,
-    mediaKeyTimestamp: stickerMsg.mediaKeyTimestamp || nowSec,
-    contextInfo: { mediaDomainInfo: { mediaKeyDomain: 'MEDIA_KEY_DOMAIN_E2EE', e2EeMediaKey: audioMsg.mediaKey } }
-  };
+  // نسخة القناة: حقول خام فقط — أي mediaKey/fileEncSha256/contextInfo E2EE
+  // أو streamingSidecar يجعل الخادم/العميل يبحث عن مفاتيح فك تشفير غير موجودة.
+  const cleanAudioMsg = isNewsletter
+    ? {
+        url: audioMsg.url,
+        mimetype: 'audio/ogg; codecs=opus',
+        fileSha256: audioMsg.fileSha256,
+        fileLength: audioMsg.fileLength,
+        seconds: finalSeconds,
+        directPath: audioMsg.directPath
+      }
+    : {
+        url: audioMsg.url,
+        mimetype: 'audio/ogg; codecs=opus',
+        fileSha256: audioMsg.fileSha256,
+        fileLength: audioMsg.fileLength,
+        seconds: finalSeconds,
+        mediaKey: audioMsg.mediaKey,
+        fileEncSha256: audioMsg.fileEncSha256,
+        directPath: audioMsg.directPath,
+        mediaKeyTimestamp: stickerMsg.mediaKeyTimestamp || nowSec,
+        contextInfo: { mediaDomainInfo: { mediaKeyDomain: 'MEDIA_KEY_DOMAIN_E2EE', e2EeMediaKey: audioMsg.mediaKey } }
+      };
   if (sidecarBuf && sidecarBuf.length > 0) cleanAudioMsg.streamingSidecar = sidecarBuf;
 
+  if (isNewsletter) {
+    delete stickerMsg.mediaKey;
+    delete stickerMsg.fileEncSha256;
+    delete stickerMsg.mediaKeyTimestamp;
+  }
   stickerMsg.isAnimated = true;
   stickerMsg.stickerSentTs = Date.now().toString();
   stickerMsg.audioMessage = cleanAudioMsg;
@@ -456,7 +523,16 @@ async function sendNativeAudioSticker(sockInstance, targetJid, webpPath, oggPath
     { audioStickerMessage: { message: { stickerMessage: stickerMsg } } },
     { userJid: myCleanJid }
   );
-  await sockInstance.relayMessage(verifiedJid, waMessage.message, { messageId: waMessage.key.id });
+  if (isNewsletter) {
+    // سجّل مستمع التأكيد قبل الإرسال حتى لا يفوتنا ACK سريع،
+    // ولا نعلن النجاح إلا بعد تأكيد الخادم الفعلي.
+    const ackPromise = waitForNewsletterAck(sockInstance, verifiedJid, waMessage.key.id);
+    ackPromise.catch(() => {}); // يمنع unhandled rejection إن فشل relay نفسه أولًا
+    await sockInstance.relayMessage(verifiedJid, waMessage.message, { messageId: waMessage.key.id });
+    waMessage.key.server_id = await ackPromise;
+  } else {
+    await sockInstance.relayMessage(verifiedJid, waMessage.message, { messageId: waMessage.key.id });
+  }
   return waMessage;
 }
 
@@ -820,6 +896,8 @@ module.exports = {
   parseDestinations,
   resolveChannelJid,
   sendToDestinations,
+  sendNativeAudioSticker,
+  waitForNewsletterAck,
   destinationsNote,
   _resetChannelCache: () => { cachedChannelJid = null; }
 };
