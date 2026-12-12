@@ -81,6 +81,51 @@ app.use('/stickers', express.static(STICKERS_DIR));
 app.use('/audio', express.static(AUDIO_DIR));
 app.use('/temp', express.static(UPLOADS_DIR));
 
+// ---- صفحات الخصوصية والشروط (لازمة لنشر تسجيل الدخول بجوجل) ----
+function legalPage(title, bodyHtml) {
+  return `<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>${title} • LAYLA WORLD</title>
+<style>body{font-family:system-ui,'Segoe UI',Tahoma,sans-serif;background:#fff7fb;color:#4a1942;margin:0;padding:24px 16px;line-height:1.9}
+main{max-width:720px;margin:0 auto;background:#fff;border:1px solid rgba(236,72,153,.28);border-radius:24px;padding:28px 24px;box-shadow:0 14px 34px rgba(190,24,93,.13)}
+h1{font-size:24px;margin:0 0 6px}h2{font-size:17px;margin:22px 0 4px}p,li{font-size:15px}
+a{color:#be185d;font-weight:700}.back{display:inline-block;margin-top:22px}</style></head>
+<body><main><h1>${title}</h1><p><strong>LAYLA WORLD</strong> — موقع الستيكرات الصوتية</p>${bodyHtml}
+<a class="back" href="/">← العودة إلى الموقع</a></main></body></html>`;
+}
+app.get('/privacy', (req, res) => {
+  res.type('html').send(legalPage('سياسة الخصوصية', `
+<p>نحترم خصوصيتك، وهذه الصفحة توضح ببساطة ما نجمعه ولماذا.</p>
+<h2>ما البيانات التي نجمعها؟</h2>
+<ul>
+<li>عند إنشاء حساب: اسم المستخدم والاسم الظاهر الذي تختارينه، وكلمة مرور محفوظة بصورة مشفرة لا يمكن قراءتها.</li>
+<li>عند تسجيل الدخول بجوجل: اسمك وبريدك الإلكتروني من حساب جوجل، لإنشاء حسابك والتعرف عليك عند عودتك فقط.</li>
+<li>الستيكرات التي ترسلينها للموقع (الصورة/الفيديو والصوت والعنوان والقسم والاسم الظاهر إن كتبتِه).</li>
+<li>تفاعلك مع الستيكرات: الإعجابات والمشاهدات والمفضلة، وتُحسب مرة واحدة لكل شخص حتى تكون الأرقام حقيقية.</li>
+</ul>
+<h2>لماذا نستخدمها؟</h2>
+<p>لتشغيل حسابك، وعرض ستيكراتك باسمك بعد موافقة صاحبة الموقع، وحفظ مفضلتك، وعرض أعداد حقيقية للإعجاب والمشاهدة. لا نبيع بياناتك ولا نشاركها لأغراض إعلانية.</p>
+<h2>ملفات تعريف الارتباط (الكوكيز)</h2>
+<p>نستخدم كوكيز ضرورية فقط: لبقاء تسجيل دخولك، وللتعرف على جهازك حتى لا يتكرر حساب الإعجاب أو المشاهدة من الشخص نفسه. لا نستخدم كوكيز تتبع إعلانية.</p>
+<h2>النشر والموافقة</h2>
+<p>الستيكرات المرسلة لا تظهر للجميع إلا بعد موافقة صاحبة الموقع، وقد تُنشر بعدها في معرض الموقع وقناة واتساب الخاصة به.</p>
+<h2>حذف بياناتك</h2>
+<p>لطلب حذف حسابك أو ستيكراتك أو أي بيانات تخصك، تواصلي مع صاحبة الموقع عبر <a href="https://whatsapp.com/channel/0029VbEWNvjFSAt2T3ZyCv2c" target="_blank" rel="noopener">قناة LAYLA WORLD على واتساب</a> أو من داخل الموقع، وسنحذفها.</p>`));
+});
+app.get('/terms', (req, res) => {
+  res.type('html').send(legalPage('شروط الاستخدام', `
+<p>باستخدامك موقع LAYLA WORLD فأنت توافقين على ما يلي:</p>
+<ul>
+<li>أرسلي فقط ستيكرات تملكين حق نشرها، ولا ترسلي محتوى مسيئًا أو مخالفًا.</li>
+<li>الستيكرات المرسلة تخضع لموافقة صاحبة الموقع قبل النشر، ولها رفض أو حذف أي ستيكر دون إبداء سبب.</li>
+<li>بعد الموافقة قد يُنشر ستيكرك في معرض الموقع وقناة واتساب الخاصة به مع اسمك الظاهر إن كتبتِه.</li>
+<li>حافظي على سرية كلمة مرور حسابك، وأنت مسؤولة عن النشاط الذي يتم من حسابك.</li>
+<li>قد تتوقف الخدمة مؤقتًا للصيانة أو لأسباب تقنية.</li>
+</ul>
+<p>راجعي أيضًا <a href="/privacy">سياسة الخصوصية</a>.</p>`));
+});
+
 const upload = multer({ dest: UPLOADS_DIR, limits: { fileSize: 100 * 1024 * 1024 } });
 
 let sock = null;
