@@ -33,8 +33,13 @@ const STICKERS_DIR = path.join(DATA_DIR, 'stickers');
 const AUDIO_DIR = path.join(DATA_DIR, 'audio');
 const AUTH_DIR = path.join(DATA_DIR, 'wa_auth');
 const DB_FILE = path.join(DATA_DIR, 'stickers.json');
+const PENDING_DIR = path.join(DATA_DIR, 'pending');
+const PENDING_FILE = path.join(DATA_DIR, 'pending.json');
+const REPORTS_FILE = path.join(DATA_DIR, 'reports.json');
+const USERS_FILE = path.join(DATA_DIR, 'users.json');
+const SITE_URL = process.env.SITE_URL || 'https://layla-world-bot-production.up.railway.app';
 
-[DATA_DIR, UPLOADS_DIR, STICKERS_DIR, AUDIO_DIR, AUTH_DIR].forEach((dir) => {
+[DATA_DIR, UPLOADS_DIR, STICKERS_DIR, AUDIO_DIR, AUTH_DIR, PENDING_DIR].forEach((dir) => {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 });
 
@@ -137,6 +142,211 @@ function readDB() {
 function writeDB(data) {
   fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2));
 }
+function readJsonFile(file, fallback) {
+  try { const v = JSON.parse(fs.readFileSync(file, 'utf8')); return Array.isArray(v) ? v : fallback; } catch { return fallback; }
+}
+function writeJsonFile(file, data) { fs.writeFileSync(file, JSON.stringify(data, null, 2)); }
+const readPending = () => readJsonFile(PENDING_FILE, []);
+const lastSubmitAt = new Map();
+const writePending = (d) => writeJsonFile(PENDING_FILE, d);
+const readReports = () => readJsonFile(REPORTS_FILE, []);
+const writeReports = (d) => writeJsonFile(REPORTS_FILE, d);
+const readUsers = () => readJsonFile(USERS_FILE, []);
+const writeUsers = (d) => writeJsonFile(USERS_FILE, d);
+
+// Pending submissions expire after 30 days (files + metadata removed).
+function cleanupPending() {
+  const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+  const list = readPending();
+  const keep = [];
+  for (const item of list) {
+    if (new Date(item.createdAt).getTime() < cutoff) {
+      [`${item.id}.webp`, `${item.id}.ogg`, `${item.id}.m4a`].forEach((f) => {
+        try { fs.unlinkSync(path.join(PENDING_DIR, f)); } catch {}
+      });
+    } else keep.push(item);
+  }
+  if (keep.length !== list.length) writePending(keep);
+  return keep;
+}
+
+// Instant WhatsApp notification to Layla when a submission arrives.
+// One message per submission; failures never block the submission.
+async function notifyPendingSubmission(item, sockInstance = sock) {
+  try {
+    if (!sockInstance || waStatus !== 'connected' || !sockInstance.user?.id) return { ok: false, skipped: true };
+    const text = `📥 ستيكر جديد بانتظار موافقتك في LAYLA WORLD\n🎀 ${item.title || 'ستيكر صوتي'} • قسم ${item.category || ''}` +
+      (item.submitterName ? `\nمن: ${item.submitterName}` : '') +
+      `\nراجعيه ووافقي عليه من موقعك: ${SITE_URL}`;
+    await sockInstance.sendMessage(getPersonalTargetJid(), { text });
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
+
+// ---- Real likes & views: one per visitor per sticker ----
+// Anonymous persistent device cookie (no accounts, no raw IPs stored).
+// Only sha256 hashes of the random visitor id are kept in stickers.json.
+const VISITOR_COOKIE_NAME = 'layla_visitor';
+const VISITOR_COOKIE_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000; // ~1 year
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function parseCookies(req) {
+  const out = {};
+  for (const part of String(req.headers?.cookie || '').split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return out;
+}
+
+// Returns the visitor's hashed id, issuing a long-lived cookie if needed.
+function getVisitorHash(req, res) {
+  let id = parseCookies(req)[VISITOR_COOKIE_NAME];
+  if (!id || !UUID_RE.test(id)) {
+    id = crypto.randomUUID();
+    const secure = req.secure || req.headers?.['x-forwarded-proto'] === 'https';
+    res.append('Set-Cookie',
+      `${VISITOR_COOKIE_NAME}=${id}; Max-Age=${Math.floor(VISITOR_COOKIE_MAX_AGE_MS / 1000)}; Path=/; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`);
+  }
+  return crypto.createHash('sha256').update(`layla-world-visitor:${id}`).digest('hex');
+}
+
+
+// ---- Member accounts: username + password, scrypt-hashed, session cookie ----
+const MEMBER_COOKIE_NAME = 'layla_member';
+const MEMBER_SESSION_MAX_AGE_MS = 180 * 24 * 60 * 60 * 1000;
+const authAttempts = new Map();
+function authRateLimited(key) {
+  const now = Date.now();
+  const arr = (authAttempts.get(key) || []).filter((t) => now - t < 10 * 60 * 1000);
+  arr.push(now);
+  authAttempts.set(key, arr);
+  return arr.length > 12;
+}
+function hashPassword(password, salt) {
+  return crypto.scryptSync(String(password), salt, 64).toString('hex');
+}
+function verifyPassword(password, user) {
+  try {
+    const candidate = Buffer.from(hashPassword(password, user.salt), 'hex');
+    const stored = Buffer.from(user.passwordHash, 'hex');
+    return candidate.length === stored.length && crypto.timingSafeEqual(candidate, stored);
+  } catch { return false; }
+}
+function publicUser(user) {
+  return user ? { id: user.id, username: user.username, displayName: user.displayName || user.username, createdAt: user.createdAt } : null;
+}
+function issueMemberSession(req, res, user) {
+  const token = crypto.randomBytes(32).toString('hex');
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  user.sessions = (user.sessions || []).filter((x) => x.exp > Date.now());
+  user.sessions.push({ tokenHash, exp: Date.now() + MEMBER_SESSION_MAX_AGE_MS });
+  const secure = req.secure || req.headers?.['x-forwarded-proto'] === 'https';
+  res.append('Set-Cookie',
+    `${MEMBER_COOKIE_NAME}=${token}; Max-Age=${Math.floor(MEMBER_SESSION_MAX_AGE_MS / 1000)}; Path=/; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`);
+}
+function getMember(req) {
+  const token = parseCookies(req)[MEMBER_COOKIE_NAME];
+  if (!token) return null;
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  const user = readUsers().find((u) => !u.disabled && (u.sessions || []).some((x) => x.tokenHash === tokenHash && x.exp > Date.now()));
+  return user || null;
+}
+// Identity for likes/views/favorites/submissions: account when logged in,
+// otherwise the anonymous visitor cookie. Still exactly one per person.
+function getIdentity(req, res) {
+  const member = getMember(req);
+  if (member) {
+    return { member, hash: crypto.createHash('sha256').update(`layla-world-member:${member.id}`).digest('hex') };
+  }
+  return { member: null, hash: getVisitorHash(req, res) };
+}
+// On login/register, merge the guest identity into the account (dedupe).
+function mergeGuestIdentity(req, memberHash) {
+  try {
+    const guestId = parseCookies(req)[VISITOR_COOKIE_NAME];
+    if (!guestId || !UUID_RE.test(guestId)) return;
+    const guestHash = crypto.createHash('sha256').update(`layla-world-visitor:${guestId}`).digest('hex');
+    if (guestHash === memberHash) return;
+    const db = readNormalizedDB();
+    let changed = false;
+    for (const item of db) {
+      for (const key of ['likedBy', 'viewedBy', 'favoritedBy']) {
+        const idx = item[key].indexOf(guestHash);
+        if (idx >= 0) {
+          item[key].splice(idx, 1);
+          if (!item[key].includes(memberHash)) item[key].push(memberHash);
+          changed = true;
+        }
+      }
+      normalizeStickerCounts(item);
+    }
+    if (changed) writeDB(db);
+  } catch {}
+}
+
+function uniqueHashList(value) {
+  return Array.isArray(value) ? [...new Set(value.filter((v) => typeof v === 'string' && v))] : [];
+}
+
+// Migrate legacy counters once: existing likes/views become the historical
+// base; from now on total = base + unique visitors. Never negative.
+function normalizeStickerCounts(item) {
+  let changed = false;
+  if (typeof item.baseLikes !== 'number') { item.baseLikes = Math.max(0, Number(item.likes) || 0); changed = true; }
+  if (typeof item.baseViews !== 'number') { item.baseViews = Math.max(0, Number(item.views) || 0); changed = true; }
+  const likedBy = uniqueHashList(item.likedBy);
+  const viewedBy = uniqueHashList(item.viewedBy);
+  const favoritedBy = uniqueHashList(item.favoritedBy);
+  if (JSON.stringify(favoritedBy) !== JSON.stringify(item.favoritedBy || null)) { item.favoritedBy = favoritedBy; changed = true; }
+  if (JSON.stringify(likedBy) !== JSON.stringify(item.likedBy || null)) { item.likedBy = likedBy; changed = true; }
+  if (JSON.stringify(viewedBy) !== JSON.stringify(item.viewedBy || null)) { item.viewedBy = viewedBy; changed = true; }
+  item.baseLikes = Math.max(0, item.baseLikes);
+  item.baseViews = Math.max(0, item.baseViews);
+  const likes = item.baseLikes + item.likedBy.length;
+  const views = item.baseViews + item.viewedBy.length;
+  if (item.likes !== likes) { item.likes = likes; changed = true; }
+  if (item.views !== views) { item.views = views; changed = true; }
+  return changed;
+}
+
+function readNormalizedDB() {
+  const db = readDB();
+  let changed = false;
+  for (const item of db) changed = normalizeStickerCounts(item) || changed;
+  if (changed) writeDB(db);
+  return db;
+}
+
+// Public shape: totals + whether *this* visitor liked/viewed. Hashes and
+// base counters never leave the server.
+function publicSticker(item, visitorHash) {
+  const { likedBy, viewedBy, favoritedBy, baseLikes, baseViews, memberId, visitorHash: _vh, ...rest } = item;
+  return {
+    ...rest,
+    likes: Math.max(0, (baseLikes || 0) + (likedBy?.length || 0)),
+    views: Math.max(0, (baseViews || 0) + (viewedBy?.length || 0)),
+    likedByMe: Boolean(visitorHash && likedBy?.includes(visitorHash)),
+    viewedByMe: Boolean(visitorHash && viewedBy?.includes(visitorHash)),
+    favoriteByMe: Boolean(visitorHash && favoritedBy?.includes(visitorHash))
+  };
+}
+
+// Light rate limit against double-tap / scripted spam per visitor+sticker.
+const lastCountActionAt = new Map();
+function countActionTooFast(key) {
+  const now = Date.now();
+  const last = lastCountActionAt.get(key) || 0;
+  if (now - last < 150) return true;
+  lastCountActionAt.set(key, now);
+  if (lastCountActionAt.size > 5000) {
+    for (const [k, t] of lastCountActionAt) if (now - t > 60000) lastCountActionAt.delete(k);
+  }
+  return false;
+}
 
 function getPersonalTargetJid() {
   const targetPhone = (process.env.TARGET_PHONE || DEFAULT_TARGET_PHONE).replace(/[^0-9]/g, '');
@@ -203,8 +413,9 @@ async function sendToDestinations(sockInstance, destinations, webpPath, oggPath,
   if (destinations.channel) {
     try {
       const channelJid = await resolveChannelJid(sockInstance);
-      await sendFn(sockInstance, channelJid, webpPath, oggPath, durationSec);
-      results.channel = { ok: true };
+      const sentMsg = await sendFn(sockInstance, channelJid, webpPath, oggPath, durationSec);
+      const serverId = sentMsg?.key?.server_id;
+      results.channel = { ok: true, msgId: serverId && serverId !== true ? String(serverId) : null };
     } catch (err) {
       results.channel = { ok: false, error: err.message };
     }
@@ -856,7 +1067,9 @@ app.post('/api/wa-reset', async (req, res) => {
 app.post('/api/fetch-url', async (req, res) => {
   try {
     const { url, password } = req.body;
-    if (!isAdminRequest(req)) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
+    if (!isAdminRequest(req) && authRateLimited(`fetch:${getIdentity(req, res).hash}`)) {
+      return res.status(429).json({ error: 'محاولات كثيرة، انتظري قليلًا ثم حاولي مجددًا' });
+    }
     if (!url) return res.status(400).json({ error: 'أدخلي الرابط' });
     const tempFileName = `${Date.now()}_social.mp4`;
     const outPath = path.join(UPLOADS_DIR, tempFileName);
@@ -891,24 +1104,65 @@ app.post('/api/save-direct-video', async (req, res) => {
   }
 });
 
-app.get('/api/stickers', (req, res) => res.json(readDB().reverse()));
-
-app.post('/api/like/:id', (req, res) => {
-  const db = readDB();
-  const item = db.find((s) => s.id === req.params.id);
-  if (!item) return res.status(404).json({ error: 'غير موجود' });
-  item.likes = (item.likes || 0) + 1;
-  writeDB(db);
-  res.json({ success: true, likes: item.likes });
+app.get('/api/stickers', (req, res) => {
+  const visitorHash = getIdentity(req, res).hash;
+  const db = readNormalizedDB();
+  res.json([...db].reverse().map((item) => publicSticker(item, visitorHash)));
 });
 
-app.post('/api/view/:id', (req, res) => {
-  const db = readDB();
-  const item = db.find((s) => s.id === req.params.id);
+// Real likes: one per visitor. Press = like, press again = unlike.
+// Repeated pressing can never inflate the count beyond 1 per visitor.
+app.post('/api/like/:id', (req, res) => {
+  const visitorHash = getIdentity(req, res).hash;
+  if (countActionTooFast(`like:${visitorHash}:${req.params.id}`)) {
+    return res.status(429).json({ error: 'مهلًا قليلًا' });
+  }
+  const db = readNormalizedDB();
+  const item = db.find((s) => String(s.id) === String(req.params.id));
   if (!item) return res.status(404).json({ error: 'غير موجود' });
-  item.views = (item.views || 0) + 1;
+  const idx = item.likedBy.indexOf(visitorHash);
+  let liked;
+  if (idx >= 0) { item.likedBy.splice(idx, 1); liked = false; }
+  else { item.likedBy.push(visitorHash); liked = true; }
+  normalizeStickerCounts(item);
   writeDB(db);
-  res.json({ success: true, views: item.views });
+  res.json({ success: true, likes: item.likes, liked });
+});
+
+// Real views: one per visitor per sticker, however often they replay it.
+app.post('/api/view/:id', (req, res) => {
+  const visitorHash = getIdentity(req, res).hash;
+  if (countActionTooFast(`view:${visitorHash}:${req.params.id}`)) {
+    return res.status(429).json({ error: 'مهلًا قليلًا' });
+  }
+  const db = readNormalizedDB();
+  const item = db.find((s) => String(s.id) === String(req.params.id));
+  if (!item) return res.status(404).json({ error: 'غير موجود' });
+  const alreadyViewed = item.viewedBy.includes(visitorHash);
+  if (!alreadyViewed) {
+    item.viewedBy.push(visitorHash);
+    normalizeStickerCounts(item);
+    writeDB(db);
+  }
+  res.json({ success: true, views: item.views, viewed: true, alreadyViewed });
+});
+
+// Personal favorites: per-visitor (same anonymous cookie), toggle ⭐.
+// Favorites are private to the visitor; no public count is exposed.
+app.post('/api/favorite/:id', (req, res) => {
+  const visitorHash = getIdentity(req, res).hash;
+  if (countActionTooFast(`favorite:${visitorHash}:${req.params.id}`)) {
+    return res.status(429).json({ error: 'مهلًا قليلًا' });
+  }
+  const db = readNormalizedDB();
+  const item = db.find((s) => String(s.id) === String(req.params.id));
+  if (!item) return res.status(404).json({ error: 'غير موجود' });
+  const idx = item.favoritedBy.indexOf(visitorHash);
+  let favorite;
+  if (idx >= 0) { item.favoritedBy.splice(idx, 1); favorite = false; }
+  else { item.favoritedBy.push(visitorHash); favorite = true; }
+  writeDB(db);
+  res.json({ success: true, favorite });
 });
 
 app.post('/api/resend/:id', async (req, res) => {
@@ -927,6 +1181,7 @@ app.post('/api/resend/:id', async (req, res) => {
   if (!destinations.explicit) destinations.phone = true;
   try {
     const results = await sendToDestinations(sock, destinations, sPath, oPath, item.duration || 5);
+    if (results.channel?.msgId) { item.channelMsgId = results.channel.msgId; writeDB(db); }
     const anyOk = Object.values(results).some((r) => r.ok);
     res.status(anyOk ? 200 : 500).json({
       success: anyOk,
@@ -951,34 +1206,296 @@ app.post('/api/delete/:id', (req, res) => {
   res.json({ success: true });
 });
 
-app.post('/api/publish', upload.single('video'), async (req, res) => {
+
+// ---- Member account endpoints ----
+app.post('/api/auth/register', (req, res) => {
+  const username = String(req.body?.username || '').trim();
+  const password = String(req.body?.password || '');
+  const displayName = String(req.body?.displayName || '').trim().slice(0, 40);
+  if (authRateLimited(`register:${req.ip}`)) return res.status(429).json({ error: 'محاولات كثيرة، انتظري قليلًا ثم حاولي مجددًا' });
+  if (!/^[\p{L}\p{N}_.-]{3,24}$/u.test(username)) return res.status(400).json({ error: 'اسم المستخدم من 3 إلى 24 حرفًا أو رقمًا دون مسافات' });
+  if (password.length < 6) return res.status(400).json({ error: 'كلمة المرور 6 أحرف على الأقل' });
+  const users = readUsers();
+  if (users.some((u) => u.username.toLowerCase() === username.toLowerCase())) {
+    return res.status(409).json({ error: 'اسم المستخدم هذا مسجّل من قبل، جرّبي اسمًا آخر' });
+  }
+  const salt = crypto.randomBytes(16).toString('hex');
+  const user = {
+    id: crypto.randomUUID(), username, displayName: displayName || username,
+    salt, passwordHash: hashPassword(password, salt),
+    createdAt: new Date().toISOString(), disabled: false, sessions: []
+  };
+  issueMemberSession(req, res, user);
+  users.push(user);
+  writeUsers(users);
+  mergeGuestIdentity(req, crypto.createHash('sha256').update(`layla-world-member:${user.id}`).digest('hex'));
+  res.json({ success: true, user: publicUser(user) });
+});
+
+app.post('/api/auth/login', (req, res) => {
+  const username = String(req.body?.username || '').trim();
+  const password = String(req.body?.password || '');
+  if (authRateLimited(`login:${req.ip}:${username.toLowerCase()}`)) return res.status(429).json({ error: 'محاولات كثيرة، انتظري قليلًا ثم حاولي مجددًا' });
+  const users = readUsers();
+  const user = users.find((u) => u.username.toLowerCase() === username.toLowerCase());
+  if (!user || user.disabled || !verifyPassword(password, user)) {
+    return res.status(401).json({ error: 'اسم المستخدم أو كلمة المرور غير صحيحة' });
+  }
+  issueMemberSession(req, res, user);
+  writeUsers(users);
+  mergeGuestIdentity(req, crypto.createHash('sha256').update(`layla-world-member:${user.id}`).digest('hex'));
+  res.json({ success: true, user: publicUser(user) });
+});
+
+app.post('/api/auth/logout', (req, res) => {
+  const token = parseCookies(req)[MEMBER_COOKIE_NAME];
+  if (token) {
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    const users = readUsers();
+    let changed = false;
+    for (const u of users) {
+      const before = (u.sessions || []).length;
+      u.sessions = (u.sessions || []).filter((x) => x.tokenHash !== tokenHash);
+      if (u.sessions.length !== before) changed = true;
+    }
+    if (changed) writeUsers(users);
+  }
+  res.append('Set-Cookie', `${MEMBER_COOKIE_NAME}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`);
+  res.json({ success: true });
+});
+
+app.get('/api/auth/me', (req, res) => {
+  res.json({ user: publicUser(getMember(req)) });
+});
+
+// Own stickers: approved (in gallery) + pending (awaiting approval).
+app.get('/api/my-stickers', (req, res) => {
+  const member = getMember(req);
+  if (!member) return res.status(401).json({ error: 'سجّلي الدخول أولاً' });
+  const { hash } = getIdentity(req, res);
+  const approved = readNormalizedDB().filter((i) => i.memberId === member.id)
+    .reverse().map((i) => ({ ...publicSticker(i, hash), status: 'approved' }));
+  const pending = cleanupPending().filter((i) => i.memberId === member.id)
+    .reverse().map((i) => ({
+      id: i.id, title: i.title, category: i.category, createdAt: i.createdAt, status: 'pending',
+      stickerUrl: `/api/pending/${i.id}/file/sticker`, audioUrl: `/api/pending/${i.id}/file/audio`
+    }));
+  res.json({ approved, pending });
+});
+
+// ---- Pending submissions (admin approval) ----
+app.get('/api/pending', (req, res) => {
+  if (!isAdminRequest(req)) return res.status(401).json({ error: 'كلمة مرور الإدارة غير صحيحة' });
+  const list = cleanupPending().slice().reverse().map((i) => ({
+    id: i.id, title: i.title, category: i.category, submitterName: i.submitterName || '',
+    memberUsername: i.memberUsername || '', createdAt: i.createdAt, duration: i.duration,
+    stickerUrl: `/api/pending/${i.id}/file/sticker`, audioUrl: `/api/pending/${i.id}/file/audio`
+  }));
+  res.json(list);
+});
+
+app.get('/api/pending/:id/file/:kind', (req, res) => {
+  const item = readPending().find((i) => String(i.id) === String(req.params.id));
+  if (!item) return res.status(404).json({ error: 'غير موجود' });
+  const member = getMember(req);
+  const ownPending = member && item.memberId === member.id;
+  if (!isAdminRequest(req) && !ownPending) return res.status(401).json({ error: 'غير مصرّح' });
+  const file = req.params.kind === 'audio' ? `${item.id}.m4a` : `${item.id}.webp`;
+  const filePath = path.join(PENDING_DIR, file);
+  if (!fs.existsSync(filePath)) return res.status(404).json({ error: 'الملف غير موجود' });
+  res.sendFile(filePath);
+});
+
+app.post('/api/pending/:id/approve', async (req, res) => {
+  if (!isAdminRequest(req)) return res.status(401).json({ error: 'كلمة مرور الإدارة غير صحيحة' });
+  const pending = cleanupPending();
+  const idx = pending.findIndex((i) => String(i.id) === String(req.params.id));
+  if (idx < 0) return res.status(404).json({ error: 'الستيكر غير موجود' });
+  const [item] = pending.splice(idx, 1);
+  const destinations = parseDestinations(req.body || {});
+  if (destinations.explicit && !destinations.phone && !destinations.channel) {
+    return res.status(400).json({ error: 'اختاري وجهة إرسال واحدة على الأقل: رقمكِ أو القناة' });
+  }
+  if (!destinations.explicit) { destinations.phone = true; destinations.channel = true; }
+  const newId = Date.now().toString();
+  const move = (from, to) => { if (fs.existsSync(from)) fs.renameSync(from, to); };
+  move(path.join(PENDING_DIR, `${item.id}.webp`), path.join(STICKERS_DIR, `${newId}.webp`));
+  move(path.join(PENDING_DIR, `${item.id}.ogg`), path.join(AUDIO_DIR, `${newId}.ogg`));
+  move(path.join(PENDING_DIR, `${item.id}.m4a`), path.join(AUDIO_DIR, `${newId}.m4a`));
+  const editTitle = String(req.body?.title || '').trim().slice(0, 80);
+  const editCategory = String(req.body?.category || '').trim();
+  const galleryItem = {
+    id: newId, title: editTitle || item.title,
+    category: STICKER_CATEGORIES.includes(editCategory) ? editCategory : item.category,
+    stickerUrl: `/stickers/${newId}.webp`, audioUrl: `/audio/${newId}.m4a`,
+    duration: item.duration || 5, likes: 0, views: 0, baseLikes: 0, baseViews: 0,
+    likedBy: [], favoritedBy: [], viewedBy: [],
+    submitterName: item.submitterName || '', memberId: item.memberId || null,
+    memberUsername: item.memberUsername || '', createdAt: new Date().toISOString()
+  };
+  const db = readDB();
+  db.push(galleryItem);
+  writeDB(db);
+  writePending(pending);
+  let deliveryResults = {};
+  const botConnected = Boolean(sock && waStatus === 'connected' && sock.user?.id);
+  if (botConnected) {
+    deliveryResults = await sendToDestinations(sock, destinations,
+      path.join(STICKERS_DIR, `${newId}.webp`), path.join(AUDIO_DIR, `${newId}.ogg`), galleryItem.duration);
+  }
+  if (deliveryResults.channel?.msgId) { galleryItem.channelMsgId = deliveryResults.channel.msgId; writeDB(db); }
+  res.json({ success: true, item: publicSticker(galleryItem, null), deliveryNote: destinationsNote(deliveryResults, botConnected), destinations: deliveryResults });
+});
+
+app.post('/api/pending/:id/reject', (req, res) => {
+  if (!isAdminRequest(req)) return res.status(401).json({ error: 'كلمة مرور الإدارة غير صحيحة' });
+  const pending = readPending();
+  const idx = pending.findIndex((i) => String(i.id) === String(req.params.id));
+  if (idx < 0) return res.status(404).json({ error: 'الستيكر غير موجود' });
+  const [item] = pending.splice(idx, 1);
+  [`${item.id}.webp`, `${item.id}.ogg`, `${item.id}.m4a`].forEach((f) => {
+    try { fs.unlinkSync(path.join(PENDING_DIR, f)); } catch {}
+  });
+  writePending(pending);
+  res.json({ success: true });
+});
+
+
+// ---- Admin edit: move sticker to correct قسم + fix title ----
+app.post('/api/edit/:id', (req, res) => {
+  if (!isAdminRequest(req)) return res.status(401).json({ error: 'كلمة مرور الإدارة غير صحيحة' });
+  const db = readNormalizedDB();
+  const item = db.find((x) => String(x.id) === String(req.params.id));
+  if (!item) return res.status(404).json({ error: 'الستيكر غير موجود' });
+  const title = String(req.body?.title || '').trim().slice(0, 80);
+  const category = String(req.body?.category || '').trim();
+  if (title) item.title = title;
+  if (category) {
+    if (!STICKER_CATEGORIES.includes(category)) return res.status(400).json({ error: 'قسم غير صالح' });
+    item.category = category;
+  }
+  writeDB(db);
+  res.json({ success: true, item: publicSticker(item, getIdentity(req, res).hash) });
+});
+
+// ---- Reports ----
+app.post('/api/report/:id', (req, res) => {
+  const { hash, member } = getIdentity(req, res);
+  if (countActionTooFast(`report:${hash}:${req.params.id}`)) return res.status(429).json({ error: 'مهلًا قليلًا' });
+  const item = readDB().find((s) => String(s.id) === String(req.params.id));
+  if (!item) return res.status(404).json({ error: 'غير موجود' });
+  const reports = readReports();
+  if (reports.some((r) => String(r.stickerId) === String(item.id) && r.reporterHash === hash && r.status === 'open')) {
+    return res.json({ success: true, alreadyReported: true });
+  }
+  reports.push({
+    id: crypto.randomUUID(), stickerId: String(item.id), stickerTitle: item.title || '',
+    reason: String(req.body?.reason || '').trim().slice(0, 200),
+    reporterHash: hash, memberUsername: member ? member.username : '',
+    status: 'open', createdAt: new Date().toISOString()
+  });
+  writeReports(reports);
+  res.json({ success: true });
+});
+
+app.get('/api/reports', (req, res) => {
+  if (!isAdminRequest(req)) return res.status(401).json({ error: 'كلمة مرور الإدارة غير صحيحة' });
+  const db = readDB();
+  res.json(readReports().filter((r) => r.status === 'open').slice().reverse().map((r) => {
+    const item = db.find((s) => String(s.id) === String(r.stickerId));
+    return { id: r.id, stickerId: r.stickerId, stickerTitle: r.stickerTitle, reason: r.reason,
+      memberUsername: r.memberUsername, createdAt: r.createdAt,
+      stickerUrl: item ? item.stickerUrl : '', audioUrl: item ? item.audioUrl : '' };
+  }));
+});
+
+app.post('/api/reports/:id/dismiss', (req, res) => {
+  if (!isAdminRequest(req)) return res.status(401).json({ error: 'كلمة مرور الإدارة غير صحيحة' });
+  const reports = readReports();
+  const report = reports.find((r) => r.id === req.params.id);
+  if (!report) return res.status(404).json({ error: 'غير موجود' });
+  report.status = 'dismissed';
+  writeReports(reports);
+  res.json({ success: true });
+});
+
+// ---- Admin member list ----
+app.get('/api/admin/members', (req, res) => {
+  if (!isAdminRequest(req)) return res.status(401).json({ error: 'كلمة مرور الإدارة غير صحيحة' });
+  res.json(readUsers().map((u) => ({ ...publicUser(u), disabled: Boolean(u.disabled) })));
+});
+app.post('/api/admin/members/:id/disable', (req, res) => {
+  if (!isAdminRequest(req)) return res.status(401).json({ error: 'كلمة مرور الإدارة غير صحيحة' });
+  const users = readUsers();
+  const user = users.find((u) => u.id === req.params.id);
+  if (!user) return res.status(404).json({ error: 'غير موجود' });
+  user.disabled = !user.disabled;
+  if (user.disabled) user.sessions = [];
+  writeUsers(users);
+  res.json({ success: true, disabled: user.disabled });
+});
+app.post('/api/admin/members/:id/delete', (req, res) => {
+  if (!isAdminRequest(req)) return res.status(401).json({ error: 'كلمة مرور الإدارة غير صحيحة' });
+  const users = readUsers();
+  const idx = users.findIndex((u) => u.id === req.params.id);
+  if (idx < 0) return res.status(404).json({ error: 'غير موجود' });
+  users.splice(idx, 1);
+  writeUsers(users);
+  res.json({ success: true });
+});
+
+app.post(['/api/publish', '/api/submit'], upload.fields([{ name: 'video', maxCount: 1 }, { name: 'image', maxCount: 1 }, { name: 'audio', maxCount: 1 }]), async (req, res) => {
   try {
     const {
       password, title, category, publishToChannel, sendToPhone, sendToChannel, startTime, endTime, speed,
       cropX, cropY, cropW, cropH, overlayText, textColor, textX, textY,
       frameMode, frameZoom, frameX, frameY, frameBg,
-      showWatermark, watermarkText, tempFileName, socialUrl
+      showWatermark, watermarkText, tempFileName, socialUrl, submitterName
     } = req.body;
+    const isSubmit = req.path === '/api/submit';
+    const identity = getIdentity(req, res);
+    const videoFile = req.files?.video?.[0] || null;
+    const imageFile = req.files?.image?.[0] || null;
+    const audioFile = req.files?.audio?.[0] || null;
+    const voiceMode = Boolean(imageFile && audioFile);
+    const cleanupUploads = () => { [videoFile, imageFile, audioFile].forEach((f) => { try { if (f) fs.unlinkSync(f.path); } catch {} }); };
 
-    if (!isAdminRequest(req)) {
-      if (req.file) fs.unlinkSync(req.file.path);
+    if (!isSubmit && !isAdminRequest(req)) {
+      cleanupUploads();
       return res.status(401).json({ error: 'كلمة مرور الإدارة غير صحيحة' });
+    }
+    if (isSubmit) {
+      const pending = cleanupPending();
+      if (pending.filter((i) => i.visitorHash === identity.hash).length >= 5) {
+        cleanupUploads();
+        return res.status(429).json({ error: 'لديك 5 ستيكرات بانتظار الموافقة، انتظري موافقة ليلى أولاً 🌸' });
+      }
+      if (countActionTooFast(`submit-cooldown:${identity.hash}`)) {
+        // countActionTooFast window is 150ms; longer cooldown below via timestamp map
+      }
+      const now = Date.now();
+      if (now - (lastSubmitAt.get(identity.hash) || 0) < 5000) {
+        cleanupUploads();
+        return res.status(429).json({ error: 'مهلًا قليلًا قبل إرسال ستيكر آخر 🌸' });
+      }
+      lastSubmitAt.set(identity.hash, now);
     }
 
     const destinations = parseDestinations({ publishToChannel, sendToPhone, sendToChannel });
-    if (destinations.explicit && !destinations.phone && !destinations.channel) {
-      if (req.file) fs.unlinkSync(req.file.path);
+    if (!isSubmit && destinations.explicit && !destinations.phone && !destinations.channel) {
+      cleanupUploads();
       return res.status(400).json({ error: 'اختاري وجهة إرسال واحدة على الأقل: رقمكِ أو القناة' });
     }
 
-    const id = Date.now().toString();
+    const id = Date.now().toString() + Math.floor(Math.random() * 1000);
     let inputVideoPath = null;
-    if (req.file) inputVideoPath = req.file.path;
+    if (voiceMode) inputVideoPath = imageFile.path;
+    else if (videoFile) inputVideoPath = videoFile.path;
     else if (tempFileName) inputVideoPath = path.join(UPLOADS_DIR, path.basename(tempFileName));
     else if (socialUrl) {
       inputVideoPath = path.join(UPLOADS_DIR, `${id}_url.mp4`);
       await downloadCompatibleSocialVideo(socialUrl, inputVideoPath);
-    } else return res.status(400).json({ error: 'يرجى اختيار فيديو أو إدخال رابط' });
+    } else { cleanupUploads(); return res.status(400).json({ error: 'يرجى اختيار فيديو أو إدخال رابط' }); }
 
     const start = Math.max(0, parseFloat(startTime) || 0);
     const end = Math.max(start + 0.5, parseFloat(endTime) || 10);
@@ -994,9 +1511,9 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     const stickerFilename = `${id}.webp`;
     const oggFilename = `${id}.ogg`;
     const m4aFilename = `${id}.m4a`;
-    const stickerPath = path.join(STICKERS_DIR, stickerFilename);
-    const oggPath = path.join(AUDIO_DIR, oggFilename);
-    const m4aPath = path.join(AUDIO_DIR, m4aFilename);
+    const stickerPath = path.join(isSubmit ? PENDING_DIR : STICKERS_DIR, stickerFilename);
+    const oggPath = path.join(isSubmit ? PENDING_DIR : AUDIO_DIR, oggFilename);
+    const m4aPath = path.join(isSubmit ? PENDING_DIR : AUDIO_DIR, m4aFilename);
 
     // جودة عالية: نبدأ 512×512 دائمًا، والمحاولات تخفّض الجودة ثم الإطارات قبل الأبعاد
     let targetFps = 18, targetQuality = 72, targetSize = 512;
@@ -1006,6 +1523,26 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     else if (finalDuration > 7) { targetFps = 15; targetQuality = 64; }
 
     const frame = parseFrameParams({ frameMode, frameZoom, frameX, frameY, frameBg });
+    let voiceDuration = finalDuration;
+    if (voiceMode) {
+      // 🎙️ ستيكر بصوت مسجّل: صورة بحركة تقريب ناعمة + الصوت المسجّل
+      try {
+        const { stdout } = await execFileAsync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', audioFile.path]);
+        const d = parseFloat(stdout);
+        if (d > 0) voiceDuration = Math.min(d, 40);
+      } catch {}
+      const frames = Math.max(15, Math.round(voiceDuration * 15));
+      await execFileAsync('ffmpeg', [
+        '-y', '-loop', '1', '-i', imageFile.path,
+        '-vf', `scale=640:640:force_original_aspect_ratio=increase,crop=640:640,zoompan=z='1+0.10*sin(on/18)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=512x512:fps=15,format=yuva420p`,
+        '-t', String(voiceDuration), '-vcodec', 'libwebp', '-lossless', '0',
+        '-compression_level', '6', '-q:v', '72', '-loop', '0', '-an', stickerPath
+      ]);
+      await addStickerExif(stickerPath);
+      await execFileAsync('ffmpeg', ['-y', '-i', audioFile.path, '-vn', '-af', 'apad=pad_dur=0.25', '-t', String(voiceDuration + 0.25), '-c:a', 'libopus', '-ac', '1', '-b:a', '32k', '-ar', '48000', oggPath]);
+      await execFileAsync('ffmpeg', ['-y', '-i', audioFile.path, '-vn', '-t', String(voiceDuration), '-c:a', 'aac', '-b:a', '96k', m4aPath]);
+      cleanupUploads();
+    } else {
     const srcDims = await getVideoDimensions(inputVideoPath);
 
     const MAX_WEBP_BYTES = 475 * 1024;
@@ -1042,18 +1579,36 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
     }
 
     if (fs.existsSync(inputVideoPath)) fs.unlinkSync(inputVideoPath);
+    }
 
+    const effectiveDuration = voiceMode ? voiceDuration : finalDuration;
     const item = {
       id,
       title: (title || 'ستيكر صوتي').trim(),
       category: STICKER_CATEGORIES.includes((category || '').trim()) ? category.trim() : 'مضحك',
       stickerUrl: `/stickers/${stickerFilename}`,
       audioUrl: `/audio/${m4aFilename}`,
-      duration: Math.max(1, Math.ceil(finalDuration)),
+      duration: Math.max(1, Math.ceil(effectiveDuration)),
       likes: 0,
       views: 0,
+      baseLikes: 0,
+      baseViews: 0,
+      likedBy: [],
+      favoritedBy: [],
+      viewedBy: [],
+      submitterName: identity.member ? (identity.member.displayName || identity.member.username) : String(submitterName || '').trim().slice(0, 40),
+      memberId: identity.member ? identity.member.id : null,
+      memberUsername: identity.member ? identity.member.username : '',
       createdAt: new Date().toISOString()
     };
+
+    if (isSubmit) {
+      const pending = cleanupPending();
+      pending.push({ ...item, visitorHash: identity.hash, stickerUrl: undefined, audioUrl: undefined });
+      writePending(pending);
+      const notification = await notifyPendingSubmission(item);
+      return res.json({ success: true, pending: true, id: item.id, notified: notification.ok });
+    }
 
     const db = readDB();
     db.push(item);
@@ -1066,11 +1621,12 @@ app.post('/api/publish', upload.single('video'), async (req, res) => {
         deliveryResults = await sendToDestinations(sock, destinations, stickerPath, oggPath, item.duration);
       }
     }
+    if (deliveryResults.channel?.msgId) { item.channelMsgId = deliveryResults.channel.msgId; writeDB(db); }
     const channelNote = (destinations.phone || destinations.channel)
       ? destinationsNote(deliveryResults, botConnected)
       : '';
 
-    res.json({ success: true, item, channelNote, deliveryNote: channelNote, destinations: deliveryResults });
+    res.json({ success: true, item: publicSticker(item, null), channelNote, deliveryNote: channelNote, destinations: deliveryResults });
   } catch (err) {
     res.status(500).json({ error: 'حدث خطأ أثناء المعالجة: ' + err.message });
   }
@@ -1098,6 +1654,12 @@ module.exports = {
   computeFrameGeometry,
   buildStickerFilterGraph,
   getVideoDimensions,
+  notifyPendingSubmission,
+  cleanupPending,
+  PENDING_DIR,
+  PENDING_FILE,
+  REPORTS_FILE,
+  USERS_FILE,
   DATA_DIR,
   DB_FILE,
   AUTH_DIR,

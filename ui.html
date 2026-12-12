@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 <link rel="manifest" href="/manifest.webmanifest" />
-<meta name="theme-color" content="#ec4899" />
+<meta name="theme-color" content="#7c3aed" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="LAYLA WORLD" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -228,26 +228,103 @@ body.dark-mode .stat b{color:#f48fbe}
 .toast{position:fixed;inset:0;background:rgba(59,20,55,.5);display:none;align-items:center;justify-content:center;z-index:100;padding:18px;backdrop-filter:blur(4px)}
 .toast-box{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:26px;padding:24px;max-width:420px;width:100%;text-align:center;box-shadow:var(--shadow)}
 .toast-box p{font-weight:800;line-height:1.9;white-space:pre-line}
+
+/* ===== تصميم LAYLA WORLD البنفسجي المعتمد ===== */
+:root{--bg:#f5efff;--bg2:#eadcff;--card:rgba(255,255,255,.96);--input:#f1e8ff;
+  --border:rgba(124,58,237,.30);--pink:#a855f7;--pink2:#7c3aed;--lav:#c4b5fd;--lav2:#7c3aed;
+  --gold:#f59e0b;--gold2:#fbbf24;--text:#3b1470;--muted:#7e63b8;
+  --shadow:0 14px 34px rgba(124,58,237,.16);
+  --grad:linear-gradient(135deg,#c084fc,#a855f7 48%,#ec4899)}
+body.dark-mode{--bg:#241040;--bg2:#2e1454;--card:rgba(58,30,102,.96);--input:#3d1e6e;
+  --border:rgba(196,181,253,.35);--text:#f5efff;--muted:#cdb8f5;--shadow:0 14px 34px rgba(16,4,40,.55)}
+body{background:radial-gradient(560px 300px at 88% -60px,rgba(233,213,255,.95),transparent 65%),
+  radial-gradient(640px 340px at 6% 120px,rgba(251,207,232,.85),transparent 65%),
+  linear-gradient(180deg,var(--bg2),var(--bg) 380px)}
+body.dark-mode{background:radial-gradient(560px 300px at 88% -60px,rgba(168,85,247,.35),transparent 65%),
+  radial-gradient(640px 340px at 6% 120px,rgba(236,72,153,.28),transparent 65%),
+  linear-gradient(180deg,var(--bg2),var(--bg) 380px)}
+.hero{padding:0 0 18px;background:linear-gradient(180deg,#7c3aed,#a855f7 130px,#e9d5ff 131px,#f5efff);
+  border-bottom-left-radius:36px;border-bottom-right-radius:36px}
+body.dark-mode .hero{background:linear-gradient(180deg,#4c1d95,#6d28d9 130px,#2e1454 131px,#241040)}
+.top-bar{max-width:980px;margin:0 auto;padding:12px 14px 10px;gap:10px}
+.brand{color:#fff}.brand h4{font-size:15px;letter-spacing:.5px}.brand span{opacity:.9}
+.avatar{background:linear-gradient(145deg,#fbbf24,#f59e0b);border-color:#fde68a}
+.theme-btn{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.45);color:#fff}
+body.dark-mode .theme-btn{background:rgba(255,255,255,.14);color:#fff}
+.admin-top-btn{background:linear-gradient(135deg,#8b5cf6,#6d28d9);border:1.5px solid rgba(255,255,255,.55);color:#fff;
+  padding:8px 16px;border-radius:999px;font-weight:900;font-size:13px;box-shadow:0 6px 16px rgba(76,29,149,.35)}
+.hero-img{display:block;width:min(100%,760px);margin:2px auto 0;border-radius:0 0 28px 28px}
+.hero .tagline{color:#6d28d9;margin-top:12px}
+body.dark-mode .hero .tagline{color:#e9d5ff}
+.channel-pill{background:linear-gradient(135deg,#25d366,#128c7e);color:#fff;border:none}
+.bottom-nav{background:linear-gradient(135deg,#7c3aed,#6d28d9);border-color:rgba(255,255,255,.35);
+  box-shadow:0 18px 40px rgba(76,29,149,.4)}
+.nav-item{color:#e9d5ff;position:relative}
+.nav-item.active{color:#6d28d9;background:#fff;box-shadow:0 8px 18px rgba(0,0,0,.22)}
+.nav-badge{position:absolute;top:0;inset-inline-end:2px;background:#ec4899;color:#fff;font-size:10px;font-weight:900;
+  min-width:18px;height:18px;border-radius:999px;display:none;align-items:center;justify-content:center;padding:0 5px}
+.card{border-radius:28px}
+.section-card{background:linear-gradient(160deg,#ffffff,#efe6ff)}
+.section-card:nth-child(3n+2){background:linear-gradient(160deg,#ffffff,#fce7f3)}
+.section-card:nth-child(3n){background:linear-gradient(160deg,#ffffff,#fff7e0)}
+body.dark-mode .section-card,body.dark-mode .section-card:nth-child(3n+2),body.dark-mode .section-card:nth-child(3n){
+  background:linear-gradient(160deg,#44247c,#38205f)}
+.section-card .ic{background:radial-gradient(circle at 35% 30%,#fff,#e9d5ff);border-color:#c4b5fd}
+.section-card .count{background:linear-gradient(135deg,#e9d5ff,#fbcfe8);color:#6d28d9}
+body.dark-mode .section-card .count{background:linear-gradient(135deg,#5b21b6,#9d174d);color:#f5efff}
+.audio-panel{background:linear-gradient(160deg,#e9d5ff,#f5efff);border:1px solid var(--border);
+  border-radius:28px;padding:16px;box-shadow:var(--shadow);margin-bottom:18px}
+body.dark-mode .audio-panel{background:linear-gradient(160deg,#3d1e6e,#2e1454)}
+.audio-panel .panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.audio-panel .panel-title{background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;font-weight:900;
+  padding:8px 18px;border-radius:999px;font-size:15px}
+.trending-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,42%);gap:14px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none}
+.trending-row::-webkit-scrollbar{display:none}
+.featured-card{display:flex;gap:14px;align-items:center;background:linear-gradient(150deg,#ffffff,#efe6ff);
+  border:1.5px solid #c4b5fd;border-radius:28px;padding:14px;box-shadow:var(--shadow);margin-bottom:18px}
+body.dark-mode .featured-card{background:linear-gradient(150deg,#44247c,#38205f)}
+.featured-card img{width:118px;height:118px;border-radius:22px;object-fit:cover;cursor:pointer;flex:0 0 auto}
+.featured-card .fc-body{min-width:0;flex:1}
+.featured-card .fc-badge{display:inline-block;background:linear-gradient(135deg,#f59e0b,#f97316);color:#fff;
+  font-size:11.5px;font-weight:900;padding:4px 12px;border-radius:999px}
+.featured-card h3{margin:8px 0 2px;font-size:19px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.join-channel{display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;
+  background:linear-gradient(135deg,#25d366,#128c7e);color:#fff;font-weight:900;font-size:16px;
+  padding:16px;border-radius:22px;box-shadow:0 12px 26px rgba(18,140,126,.35);margin:6px 0 18px}
+.sort-row{display:flex;gap:8px;align-items:center;margin-top:10px}
+.sort-row select{flex:1}
+.pill.fav-on{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#fff;border-color:transparent}
+a.pill{text-decoration:none;display:inline-block}
+.pending-card{border:2px dashed #c4b5fd}
+.pending-item{display:flex;gap:12px;background:var(--input);border:1px solid var(--border);border-radius:20px;padding:12px;margin-bottom:12px}
+.pending-item img{width:92px;height:92px;border-radius:16px;object-fit:cover;flex:0 0 auto}
+.pending-item .pi-body{min-width:0;flex:1}
+.pending-item h4{margin:2px 0;font-size:15px;font-weight:900}
+.pending-item p{margin:2px 0;font-size:12px;color:var(--muted);font-weight:700}
+.dest-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.dest-row label{display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:800;background:var(--card);
+  border:1.5px solid var(--border);border-radius:999px;padding:6px 12px;cursor:pointer}
+.dest-row input{width:17px;height:17px;accent-color:var(--pink2)}
+.count-badge{background:#ec4899;color:#fff;font-size:12px;font-weight:900;border-radius:999px;padding:2px 10px}
 </style>
 </head>
 <body>
 <header class="hero">
-  <span class="float" style="top:64px;inset-inline-start:7%">🎀</span>
-  <span class="float" style="top:118px;inset-inline-start:13%;animation-delay:1s">🌸</span>
-  <span class="float" style="top:92px;inset-inline-end:9%;animation-delay:.5s">✨</span>
-  <span class="float" style="bottom:22px;inset-inline-start:18%;animation-delay:2s">🎵</span>
-  <span class="float" style="bottom:26px;inset-inline-end:20%;animation-delay:1.2s">💗</span>
   <div class="top-bar">
-    <button class="theme-btn" id="themeToggle" onclick="toggleTheme()">🌙 ليلي</button>
     <div class="brand">
-      <div><h4>LAYLA WORLD</h4><span>@Layla_world</span></div>
-      <div class="avatar">🎧</div>
+      <div class="avatar">👑</div>
+      <div><h4>LAYLA WORLD</h4><span>Stickers • Audio • Fun</span></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="theme-btn" id="themeToggle" onclick="toggleTheme()">🌙 ليلي</button>
+      <button class="admin-top-btn" id="accountTopBtn" onclick="switchScreen('account')">👤 حسابي</button>
+      <button class="admin-top-btn" onclick="scrollToAdmin()">👑 دخول الإدارة</button>
     </div>
   </div>
-  <h1 class="logo" aria-label="LAYLA WORLD">LAYLA WORLD</h1>
+  <img class="hero-img" src="/hero.webp" alt="LAYLA WORLD — عالم مليء بالستيكرات المميزة" />
   <p class="tagline">ردّي بستيكر… بصوتها! 🔊</p>
-  <p class="sub">ستيكرات واتساب متحركة بصوتها الأصلي، اسمعي اللقطة وخذيها معك، أو اصنعي ستيكرك من فيديو عندك 🎀</p>
-  <a class="channel-pill" href="https://whatsapp.com/channel/0029VbEWNvjFSAt2T3ZyCv2c" target="_blank" rel="noopener">📢 قناة 𝓛𝓪𝔂𝓵𝓪 𝔀𝓸𝓻𝓵𝓭 على واتساب</a>
+  <p class="sub">عالم مليء بالستيكرات المميزة 🎀 اسمعي اللقطة وخذيها معك، أو اصنعي ستيكرك من فيديو عندك</p>
+  <a class="channel-pill" href="https://whatsapp.com/channel/0029VbEWNvjFSAt2T3ZyCv2c" target="_blank" rel="noopener">📢 انضم إلى قناتنا على واتساب</a>
 </header>
 
 <main class="container">
@@ -265,12 +342,28 @@ body.dark-mode .stat b{color:#f48fbe}
 
   <!-- الرئيسية -->
   <section id="screen-home" class="screen active">
-    <input type="search" id="homeSearch" placeholder="🔍 ابحثي عن ستيكر..." oninput="renderHome()" />
+    <input type="search" id="homeSearch" placeholder="🔍 ابحث عن ستيكر..." oninput="renderHome()" />
     <div class="chips" id="homeChips"></div>
-    <h2 class="section-title">✨ أحدث الستيكرات</h2>
-    <div id="latestGrid" class="grid"></div>
-    <h2 class="section-title">🎀 أقسام الستيكرات</h2>
+    <div id="featuredWrap"></div>
+    <h2 class="section-title">🔥 الأكثر رواجًا هذا الأسبوع</h2>
+    <div id="trendingRow" class="trending-row"></div>
+    <div class="audio-panel">
+      <div class="panel-head"><span class="panel-title">🎵 الستيكرات الصوتية</span><button class="pill" onclick="switchScreen('gallery')">عرض الكل ←</button></div>
+      <h2 class="section-title" style="margin-top:2px">✨ أحدث الستيكرات</h2>
+      <div id="latestGrid" class="grid"></div>
+    </div>
+    <h2 class="section-title">✨ الأقسام</h2>
     <div id="sectionsGrid" class="sections-grid"></div>
+    <a class="join-channel" href="https://whatsapp.com/channel/0029VbEWNvjFSAt2T3ZyCv2c" target="_blank" rel="noopener">💬 انضم إلى قناتنا على واتساب</a>
+    <div class="card" style="text-align:center">
+      <div class="card-head" style="justify-content:center"><div class="ic">📱</div><h2>شاركي موقعك</h2></div>
+      <img src="/qr.png" alt="رمز QR لموقع LAYLA WORLD" style="width:190px;height:190px;border-radius:20px;border:2px solid var(--border)" />
+      <p class="frame-hint">امسحي الرمز لفتح الموقع، أو شاركي الرابط مع الجميع 💜 يستطيعون إضافة ستيكرات وتصل إلى ليلى للموافقة</p>
+      <div class="card-actions" style="justify-content:center">
+        <button class="pill" onclick="copySiteLink()">🔗 نسخ رابط الموقع</button>
+        <a class="pill" href="https://wa.me/?text=%D8%B4%D9%88%D9%81%D9%8A%20%D9%85%D9%88%D9%82%D8%B9%20LAYLA%20WORLD%20%D9%84%D9%84%D8%B3%D8%AA%D9%8A%D9%83%D8%B1%D8%A7%D8%AA%20%D8%A7%D9%84%D8%B5%D9%88%D8%AA%D9%8A%D8%A9%20%F0%9F%8E%80%20https%3A%2F%2Flayla-world-bot-production.up.railway.app" target="_blank" rel="noopener">💬 مشاركة واتساب</a>
+      </div>
+    </div>
   </section>
 
   <!-- الاستوديو -->
@@ -285,6 +378,28 @@ body.dark-mode .stat b{color:#f48fbe}
       </div>
 
       <div class="step-panel active" data-step-panel="1">
+        <div class="frame-modes" style="margin:0 0 14px">
+          <button type="button" class="chip active" id="modeVideoBtn" onclick="setStudioMode('video')">🎬 من فيديو</button>
+          <button type="button" class="chip" id="modeVoiceBtn" onclick="setStudioMode('voice')">🎙️ سجّلي صوتك</button>
+        </div>
+        <div id="voicePanel" style="display:none">
+          <label class="label">١) اختاري صورة للستيكر</label>
+          <label class="file-zone">
+            <input type="file" id="voiceImageInput" accept="image/*" onchange="onVoiceImage(this)" />
+            <span class="ic">🖼️</span>
+            <span><b id="voiceImageName">اختيار صورة من ألبوم الصور</b><small>ستتحرك بحركة تقريب ناعمة</small></span>
+          </label>
+          <img id="voiceImagePreview" alt="" style="display:none;width:min(100%,300px);aspect-ratio:1;object-fit:cover;border-radius:22px;margin:14px auto 0" />
+          <label class="label">٢) سجّلي صوتك أو ارفعي ملفًا صوتيًا</label>
+          <div class="play-row">
+            <button type="button" class="btn" id="recordBtn" onclick="toggleRecording()">🎙️ ابدئي التسجيل</button>
+            <label class="btn secondary" style="text-align:center">🎧 رفع صوت<input type="file" id="voiceAudioInput" accept="audio/*" style="display:none" onchange="onVoiceAudioFile(this)" /></label>
+          </div>
+          <p class="frame-hint" id="recordStatus">حتى 40 ثانية 🎀</p>
+          <audio id="voiceAudioPreview" controls style="display:none;width:100%;margin-top:10px"></audio>
+          <div class="preview-ok" id="voiceOk">✅ جاهز — تابعي للمسات ثم الإرسال</div>
+        </div>
+        <div id="videoPanel">
         <label class="label">اختاري فيديو من الجهاز</label>
         <label class="file-zone" id="fileDropZone">
           <input type="file" id="videoFileInput" accept="video/*" onchange="handleFileSelect(this)" />
@@ -365,6 +480,7 @@ body.dark-mode .stat b{color:#f48fbe}
           </div>
           <div class="preview-ok" id="previewOk">✅ تمت المعاينة — تابعي للقصّ والسرعة</div>
         </div>
+        </div>
         <div class="step-nav">
           <button class="btn" id="toStep2Btn" onclick="goStep(2)" disabled>شاهدت المعاينة، تابعي ←</button>
         </div>
@@ -401,6 +517,12 @@ body.dark-mode .stat b{color:#f48fbe}
       </div>
 
       <div class="step-panel" data-step-panel="4">
+        <div id="submitterWrap">
+          <label class="label">اسمك (اختياري)</label>
+          <input type="text" id="submitterName" placeholder="اكتبي اسمك ليظهر لليلى عند الموافقة..." maxlength="40" />
+          <p class="frame-hint" style="text-align:right">💜 ستيكرك سيصل إلى ليلى للموافقة قبل النشر، ولن يظهر في المعرض إلا بعد موافقتها.</p>
+        </div>
+        <div id="destWrap">
         <label class="label">إلى أين يصل الستيكر الصوتي؟</label>
         <label class="dest">
           <input type="checkbox" id="sendToPhone" checked onchange="updateSummary()" />
@@ -410,6 +532,7 @@ body.dark-mode .stat b{color:#f48fbe}
           <input type="checkbox" id="sendToChannel" checked onchange="updateSummary()" />
           <span><b>📢 إلى القناة</b><small>يُنشر في <a href="https://whatsapp.com/channel/0029VbEWNvjFSAt2T3ZyCv2c" target="_blank" rel="noopener" onclick="event.stopPropagation()">قناة 𝓛𝓪𝔂𝓵𝓪 𝔀𝓸𝓻𝓵𝓭 على واتساب</a> كستيكر صوتي</small></span>
         </label>
+        </div>
         <div class="summary" id="publishSummary"></div>
         <button class="btn big green" id="publishBtn" onclick="publishSticker()">🚀 معالجة ونشر الستيكر الصوتي</button>
         <div class="step-nav"><button class="btn secondary" onclick="goStep(3)">→ رجوع للمسات</button></div>
@@ -419,9 +542,22 @@ body.dark-mode .stat b{color:#f48fbe}
 
   <!-- المعرض -->
   <section id="screen-gallery" class="screen">
+    <div class="card pending-card" id="pendingCard" style="display:none">
+      <div class="card-head"><div class="ic">📥</div><h2>ستيكرات بانتظار الموافقة</h2><span class="count-badge" id="pendingCount">0</span></div>
+      <div id="pendingList"></div>
+    </div>
     <div class="card">
       <div class="card-head"><div class="ic">🖼️</div><h2>معرض الستيكرات الصوتية</h2></div>
       <input type="search" id="gallerySearch" placeholder="🔍 ابحثي في المعرض..." oninput="renderGallery()" />
+      <div class="sort-row">
+        <label style="font-weight:900;font-size:13px">الترتيب:</label>
+        <select id="gallerySort" onchange="renderGallery()">
+          <option value="newest">الأحدث</option>
+          <option value="likes">الأكثر إعجابًا ❤️</option>
+          <option value="views">الأكثر مشاهدة 👁</option>
+        </select>
+        <button class="chip" id="favFilterBtn" onclick="toggleFavFilter()">⭐ المفضلة</button>
+      </div>
       <div class="chips" id="galleryChips"></div>
       <div id="stickersGrid" class="grid"></div>
     </div>
@@ -467,6 +603,42 @@ body.dark-mode .stat b{color:#f48fbe}
       </div>
       <h3 class="section-title" style="font-size:16px">الستيكرات في كل قسم</h3>
       <div id="statSections" class="sections-grid"></div>
+      <div id="adminMembersWrap" style="display:none">
+        <h3 class="section-title" style="font-size:16px">👥 الأعضاء <span class="count-badge" id="membersCount">0</span></h3>
+        <div id="membersList"></div>
+      </div>
+      <div id="adminReportsWrap" style="display:none">
+        <h3 class="section-title" style="font-size:16px">🚩 البلاغات <span class="count-badge" id="reportsCount">0</span></h3>
+        <div id="reportsList"></div>
+      </div>
+    </div>
+  </section>
+  <!-- حسابي -->
+  <section id="screen-account" class="screen">
+    <div class="card" id="authCard">
+      <div class="card-head"><div class="ic">👤</div><h2>حسابي</h2></div>
+      <div id="authForms">
+        <div class="frame-modes" style="margin:0 0 8px">
+          <button type="button" class="chip active" id="authLoginTab" onclick="setAuthTab('login')">تسجيل الدخول</button>
+          <button type="button" class="chip" id="authRegisterTab" onclick="setAuthTab('register')">تسجيل حساب جديد</button>
+        </div>
+        <label class="label">اسم المستخدم</label>
+        <input type="text" id="authUsername" placeholder="اسم المستخدم دون مسافات" autocomplete="username" />
+        <div id="displayNameWrap" style="display:none">
+          <label class="label">الاسم الظاهر (اختياري)</label>
+          <input type="text" id="authDisplayName" placeholder="الاسم الذي يظهر على ستيكراتك" maxlength="40" />
+        </div>
+        <label class="label">كلمة المرور</label>
+        <input type="password" id="authPassword" placeholder="كلمة المرور" autocomplete="current-password" />
+        <button class="btn big" id="authSubmitBtn" onclick="submitAuth()">تسجيل الدخول</button>
+        <p class="frame-hint">بحسابك تظهر ستيكراتك باسمك، وتُحفظ مفضلتك ولايكاتك 💜</p>
+      </div>
+      <div id="memberPanel" style="display:none">
+        <p style="font-weight:900;font-size:16px" id="memberHello"></p>
+        <button class="btn secondary" onclick="logoutMember()">تسجيل الخروج</button>
+        <h3 class="section-title" style="font-size:17px">🎀 ستيكراتي</h3>
+        <div id="myStickersWrap"></div>
+      </div>
     </div>
   </section>
 </main>
@@ -474,7 +646,7 @@ body.dark-mode .stat b{color:#f48fbe}
 <nav class="bottom-nav">
   <button class="nav-item active" data-screen="home" onclick="switchScreen('home')"><span class="ic">🏠</span>الرئيسية</button>
   <button class="nav-item" data-screen="studio" onclick="switchScreen('studio')"><span class="ic">🎬</span>الاستوديو</button>
-  <button class="nav-item" data-screen="gallery" onclick="switchScreen('gallery')"><span class="ic">🖼️</span>المعرض</button>
+  <button class="nav-item" data-screen="gallery" onclick="switchScreen('gallery')"><span class="ic">🖼️</span>المعرض<span class="nav-badge" id="pendingBadge">0</span></button>
   <button class="nav-item" data-screen="link" onclick="switchScreen('link')"><span class="ic">🔗</span>الربط</button>
   <button class="nav-item" data-screen="stats" onclick="switchScreen('stats')"><span class="ic">📊</span>إحصائيات</button>
 </nav>
@@ -483,6 +655,20 @@ body.dark-mode .stat b{color:#f48fbe}
   <div class="toast-box" onclick="event.stopPropagation()">
     <p id="toastMessage"></p>
     <button class="btn" onclick="closeToast()">حسناً</button>
+  </div>
+</div>
+
+<div class="toast" id="editModal" onclick="closeEdit()">
+  <div class="toast-box" onclick="event.stopPropagation()" style="text-align:right">
+    <p style="text-align:center">✏️ تعديل الستيكر</p>
+    <label class="label">العنوان</label>
+    <input type="text" id="editTitle" maxlength="80" />
+    <label class="label">القسم الصحيح</label>
+    <select id="editCategory"></select>
+    <div class="step-nav">
+      <button class="btn secondary" onclick="closeEdit()">إلغاء</button>
+      <button class="btn" onclick="confirmEdit()">💾 حفظ التعديل</button>
+    </div>
   </div>
 </div>
 
@@ -529,6 +715,16 @@ let totalDuration = 0;
 let currentAudio = null;
 let homeFilter = 'الكل';
 let galleryFilter = 'الكل';
+let favOnly = false;
+let pendingItems = [];
+let currentMember = null;
+let authTab = 'login';
+let studioMode = 'video';
+let voiceImageFile = null;
+let voiceAudioBlob = null;
+let mediaRecorder = null;
+let recordChunks = [];
+let recordTimer = null;
 const viewedIds = new Set();
 
 function esc(v){return String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -551,6 +747,8 @@ function switchScreen(name){
   window.scrollTo({top:0,behavior:'smooth'});
   if(name==='home'||name==='gallery'||name==='stats') loadStickers();
   if(name==='link') refreshWaStatus();
+  if(name==='account') loadMyStickers();
+  if(name==='stats'&&isAdmin){loadMembers();loadReports();}
 }
 
 function chipsHtml(active,fn){
@@ -561,23 +759,45 @@ function setHomeFilter(name){homeFilter=name;renderHome();}
 function setGalleryFilter(name){galleryFilter=name;renderGallery();}
 function openSection(name){galleryFilter=name;switchScreen('gallery');}
 
+function stickerLink(id){return location.origin+location.pathname+'#sticker-'+id;}
 function cardHtml(s,admin){
   const cat=normCategory(s.category);
-  return `<div class="sticker-card">
+  const waText=encodeURIComponent('شوفي هالستيكر الصوتي من LAYLA WORLD 🎀 '+(s.title||'')+' '+stickerLink(s.id));
+  return `<div class="sticker-card" id="card-${esc(s.id)}">
     <div class="thumb">
       <img src="${esc(s.stickerUrl)}" loading="lazy" alt="${esc(s.title)}" onclick="playSticker('${esc(s.id)}','${esc(s.audioUrl)}')" />
       <span class="sound-badge">🔊 بصوت</span>
       <span class="ready">✅ جاهز على واتساب</span>
     </div>
     <div class="sticker-title">${esc(s.title||'ستيكر صوتي')}</div>
-    <p class="sticker-meta">${esc(cat)} • 👁 ${s.views||0} • ❤️ ${s.likes||0}<br>LAYLA 🎀</p>
+    <p class="sticker-meta">${esc(cat)} • 👁 <span data-view-count="${esc(s.id)}">${s.views||0}</span> • ❤️ <span data-like-count="${esc(s.id)}">${s.likes||0}</span>${s.submitterName?'<br>من: '+esc(s.submitterName):''}<br>LAYLA 🎀</p>
     <div class="card-actions">
-      <button class="pill" onclick="playSticker('${esc(s.id)}','${esc(s.audioUrl)}')">🔊 استماع</button>
-      <button class="pill" onclick="likeSticker('${esc(s.id)}')">❤️</button>
+      <button class="pill" data-play-btn="${esc(s.id)}" onclick="playSticker(\'${esc(s.id)}\','${esc(s.audioUrl)}')">▶️ استمع الآن</button>
+      <button class="pill" data-like-btn="${esc(s.id)}" aria-label="إعجاب" title="إعجاب" onclick="likeSticker(this,'${esc(s.id)}')">${s.likedByMe?'❤️':'🤍'}</button>
+      <button class="pill ${s.favoriteByMe?'fav-on':''}" data-fav-btn="${esc(s.id)}" aria-label="المفضلة" title="المفضلة" onclick="favoriteSticker(this,'${esc(s.id)}')">${s.favoriteByMe?'⭐':'☆'}</button>
+      <button class="pill" onclick="shareSticker('${esc(s.id)}')">🔗 مشاركة</button>
+      <a class="pill" target="_blank" rel="noopener" href="${channelPostLink(s)}" title="شاهده في القناة"><svg viewBox="0 0 32 32" width="15" height="15" style="vertical-align:-3px" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#25d366"/><path fill="#fff" d="M16.1 6.2c-5.4 0-9.8 4.4-9.8 9.8 0 1.7.5 3.4 1.3 4.9L6.2 25.8l5-1.3c1.4.8 3.1 1.2 4.9 1.2 5.4 0 9.8-4.4 9.8-9.8S21.5 6.2 16.1 6.2zm5.8 13.9c-.2.7-1.4 1.3-2 1.4-.5.1-1.2.2-3.9-.8-3.3-1.3-5.4-4.7-5.6-4.9-.2-.2-1.3-1.8-1.3-3.4s.8-2.4 1.1-2.7c.3-.3.7-.4.9-.4h.6c.2 0 .5-.1.7.6l1 2.4c.1.2.1.4 0 .6l-.5.7-.4.5c-.1.2-.3.4-.1.7.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.2 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3z"/></svg> في القناة</a>
+      <a class="pill" href="${esc(s.stickerUrl)}" download="${esc(s.title||'layla-sticker')}.webp">⬇️ تنزيل</a>
+      ${s.audioUrl?`<a class="pill" href="${esc(s.audioUrl)}" download="${esc(s.title||'layla-sticker')}.m4a">🎧⬇️ الصوت</a>`:''}
+      <button class="pill" onclick="reportSticker('${esc(s.id)}')">🚩 إبلاغ</button>
+      ${admin?`<button class="pill" onclick="editSticker('${esc(s.id)}')">✏️ تعديل</button>`:''}
       ${admin?`<button class="pill" onclick="resendSticker('${esc(s.id)}')">📤 إرسال</button>`:''}
       ${admin?`<button class="pill danger" onclick="deleteSticker('${esc(s.id)}')">🗑️</button>`:''}
     </div>
   </div>`;
+}
+function sortStickers(list,mode){
+  const arr=[...list];
+  if(mode==='likes') arr.sort((a,b)=>((b.likes||0)-(a.likes||0))||((b.views||0)-(a.views||0)));
+  else if(mode==='views') arr.sort((a,b)=>((b.views||0)-(a.views||0))||((b.likes||0)-(a.likes||0)));
+  return arr; // newest: server already returns newest first
+}
+function stickerOfTheDay(){
+  if(!stickers.length) return null;
+  const scored=sortStickers(stickers,'likes').slice(0,Math.min(10,stickers.length));
+  const now=new Date();
+  const dayKey=now.getFullYear()*372+(now.getMonth()+1)*31+now.getDate();
+  return scored[dayKey%scored.length];
 }
 function filtered(list,filter,query){
   const q=(query||'').trim();
@@ -585,8 +805,28 @@ function filtered(list,filter,query){
 }
 function renderHome(){
   document.getElementById('homeChips').innerHTML=chipsHtml(homeFilter,'setHomeFilter');
-  const list=filtered(stickers,homeFilter,document.getElementById('homeSearch').value).slice(0,12);
+  const q=document.getElementById('homeSearch').value;
+  const list=filtered(stickers,homeFilter,q).slice(0,12);
   document.getElementById('latestGrid').innerHTML=list.length?list.map(s=>cardHtml(s,isAdmin)).join(''):'<div class="empty">لا توجد ستيكرات هنا بعد 🌸<br>اصنعي أول ستيكر من الاستوديو</div>';
+  const weekAgo=Date.now()-7*24*60*60*1000;
+  const recent=stickers.filter(x=>new Date(x.createdAt||0).getTime()>=weekAgo);
+  const trending=sortStickers(recent.length?recent:stickers,'likes').slice(0,10);
+  document.getElementById('trendingRow').innerHTML=trending.length?trending.map(s=>cardHtml(s,isAdmin)).join(''):'<div class="empty">لا توجد ستيكرات بعد 🌸</div>';
+  const day=stickerOfTheDay();
+  document.getElementById('featuredWrap').innerHTML=day?`<div class="featured-card">
+      <img src="${esc(day.stickerUrl)}" alt="${esc(day.title)}" onclick="playSticker('${esc(day.id)}','${esc(day.audioUrl)}')" />
+      <div class="fc-body">
+        <span class="fc-badge">👑 ستيكر اليوم</span>
+        <h3>${esc(day.title||'ستيكر صوتي')}</h3>
+        <p class="sticker-meta">${esc(normCategory(day.category))} • 👁 <span data-view-count="${esc(day.id)}">${day.views||0}</span> • ❤️ <span data-like-count="${esc(day.id)}">${day.likes||0}</span></p>
+        <div class="card-actions">
+          <button class="pill" data-play-btn="${esc(day.id)}" onclick="playSticker(\'${esc(day.id)}\','${esc(day.audioUrl)}')">▶️ استمع الآن</button>
+          <button class="pill" data-like-btn="${esc(day.id)}" aria-label="إعجاب" onclick="likeSticker(this,'${esc(day.id)}')">${day.likedByMe?'❤️':'🤍'}</button>
+          <button class="pill ${day.favoriteByMe?'fav-on':''}" data-fav-btn="${esc(day.id)}" aria-label="المفضلة" onclick="favoriteSticker(this,'${esc(day.id)}')">${day.favoriteByMe?'⭐':'☆'}</button>
+          <button class="pill" onclick="shareSticker('${esc(day.id)}')">🔗 مشاركة</button>
+        </div>
+      </div>
+    </div>`:'';
   document.getElementById('sectionsGrid').innerHTML=CATEGORIES.map(c=>{
     const count=stickers.filter(s=>normCategory(s.category)===c.name).length;
     return `<button class="section-card" onclick="openSection('${c.name}')">
@@ -594,10 +834,17 @@ function renderHome(){
       <span class="count">${count} ستيكر</span></button>`;
   }).join('');
 }
+function toggleFavFilter(){
+  favOnly=!favOnly;
+  document.getElementById('favFilterBtn').classList.toggle('active',favOnly);
+  renderGallery();
+}
 function renderGallery(){
   document.getElementById('galleryChips').innerHTML=chipsHtml(galleryFilter,'setGalleryFilter');
-  const list=filtered(stickers,galleryFilter,document.getElementById('gallerySearch').value);
-  document.getElementById('stickersGrid').innerHTML=list.length?list.map(s=>cardHtml(s,isAdmin)).join(''):'<div class="empty">لا توجد ستيكرات في هذا القسم بعد 🌸</div>';
+  let list=filtered(stickers,galleryFilter,document.getElementById('gallerySearch').value);
+  if(favOnly) list=list.filter(s=>s.favoriteByMe);
+  list=sortStickers(list,document.getElementById('gallerySort').value);
+  document.getElementById('stickersGrid').innerHTML=list.length?list.map(s=>cardHtml(s,isAdmin)).join(''):(favOnly?'<div class="empty">لا توجد ستيكرات في مفضلتك بعد ⭐<br>اضغطي ☆ على أي ستيكر يعجبك</div>':'<div class="empty">لا توجد ستيكرات في هذا القسم بعد 🌸</div>');
 }
 function renderStats(){
   document.getElementById('statTotal').innerText=stickers.length;
@@ -610,22 +857,329 @@ function renderStats(){
 }
 async function loadStickers(){
   try{
-    const res=await fetch('/api/stickers');
+    const res=await fetch('/api/stickers',{credentials:'same-origin'});
     stickers=await res.json();
+    stickers.forEach(s=>{ if(s.viewedByMe) viewedIds.add(String(s.id)); });
   }catch{ stickers=stickers||[]; }
   renderHome(); renderGallery(); renderStats();
 }
+function updateCountDom(id){
+  const s=stickers.find(x=>String(x.id)===String(id));
+  if(!s) return;
+  document.querySelectorAll(`[data-like-count="${CSS.escape(String(id))}"]`).forEach(el=>el.innerText=s.likes||0);
+  document.querySelectorAll(`[data-view-count="${CSS.escape(String(id))}"]`).forEach(el=>el.innerText=s.views||0);
+  document.querySelectorAll(`[data-like-btn="${CSS.escape(String(id))}"]`).forEach(el=>el.innerText=s.likedByMe?'❤️':'🤍');
+}
+function channelPostLink(s){
+  return s&&s.channelMsgId ? CHANNEL_URL+'/'+encodeURIComponent(s.channelMsgId) : CHANNEL_URL;
+}
+// متحكم صوت واحد لكل الأزرار: تشغيل/إيقاف فوري، وتبديل الستيكر يوقف السابق.
+let sharedAudio=null, playingId=null;
+function setPlayButtons(){
+  document.querySelectorAll('[data-play-btn]').forEach(b=>{
+    const on=String(b.getAttribute('data-play-btn'))===String(playingId);
+    b.innerText=on?'⏸️ إيقاف':'▶️ استمع الآن';
+    b.classList.toggle('fav-on',on);
+  });
+}
+function stopSharedAudio(){
+  if(sharedAudio){ try{sharedAudio.pause();sharedAudio.currentTime=0;}catch{} }
+  playingId=null; setPlayButtons();
+}
 function playSticker(id,url){
-  if(currentAudio) currentAudio.pause();
-  currentAudio=new Audio(url);
-  currentAudio.play().catch(()=>{});
-  if(!viewedIds.has(id)){
-    viewedIds.add(id);
-    fetch(`/api/view/${id}`,{method:'POST'}).then(()=>loadStickers()).catch(()=>{});
+  if(String(playingId)===String(id)){ stopSharedAudio(); return; }
+  if(!sharedAudio){
+    sharedAudio=new Audio();
+    sharedAudio.preload='auto';
+    sharedAudio.addEventListener('ended',stopSharedAudio);
+    sharedAudio.addEventListener('error',stopSharedAudio);
+  }
+  try{sharedAudio.pause();}catch{}
+  playingId=id; setPlayButtons();
+  sharedAudio.src=url;
+  const p=sharedAudio.play();
+  if(p&&p.catch) p.catch(()=>{ if(String(playingId)===String(id)) stopSharedAudio(); });
+  if(String(id).startsWith('pending-')) return;
+  if(!viewedIds.has(String(id))){
+    viewedIds.add(String(id));
+    // مشاهدة حقيقية: الخادم يحسبها مرة واحدة لكل زائر مهما تكرر التشغيل.
+    fetch(`/api/view/${id}`,{method:'POST',credentials:'same-origin'})
+      .then(r=>r.json()).then(d=>{
+        const s=stickers.find(x=>String(x.id)===String(id));
+        if(s&&typeof d.views==='number'){ s.views=d.views; s.viewedByMe=true; updateCountDom(id); renderStats(); }
+      }).catch(()=>{});
   }
 }
-async function likeSticker(id){
-  try{await fetch(`/api/like/${id}`,{method:'POST'});loadStickers();}catch{}
+async function likeSticker(btn,id){
+  // إعجاب حقيقي: ضغطة = إعجاب، وضغطة أخرى = إلغاء. لا يتضخم الرقم أبدًا.
+  const btns=document.querySelectorAll(`[data-like-btn="${CSS.escape(String(id))}"]`);
+  btns.forEach(b=>b.disabled=true);
+  try{
+    const res=await fetch(`/api/like/${id}`,{method:'POST',credentials:'same-origin'});
+    const d=await res.json();
+    const s=stickers.find(x=>String(x.id)===String(id));
+    if(s&&typeof d.likes==='number'){ s.likes=d.likes; s.likedByMe=Boolean(d.liked); updateCountDom(id); renderStats(); }
+  }catch{}
+  btns.forEach(b=>b.disabled=false);
+}
+async function favoriteSticker(btn,id){
+  const btns=document.querySelectorAll(`[data-fav-btn="${CSS.escape(String(id))}"]`);
+  btns.forEach(b=>b.disabled=true);
+  try{
+    const res=await fetch(`/api/favorite/${id}`,{method:'POST',credentials:'same-origin'});
+    const d=await res.json();
+    const s=stickers.find(x=>String(x.id)===String(id));
+    if(s&&typeof d.favorite==='boolean'){
+      s.favoriteByMe=d.favorite;
+      btns.forEach(b=>{b.innerText=d.favorite?'⭐':'☆';b.classList.toggle('fav-on',d.favorite);});
+      if(favOnly) renderGallery();
+    }
+  }catch{}
+  btns.forEach(b=>b.disabled=false);
+}
+async function shareSticker(id){
+  const s=stickers.find(x=>String(x.id)===String(id));
+  const url=stickerLink(id);
+  const text='شوفي هالستيكر الصوتي من LAYLA WORLD 🎀 '+((s&&s.title)||'');
+  if(navigator.share){
+    try{ await navigator.share({title:'LAYLA WORLD',text,url}); return; }catch(e){ if(e&&e.name==='AbortError') return; }
+  }
+  try{ await navigator.clipboard.writeText(text+' '+url); showToast('🔗 نُسخ رابط الستيكر! الصقيه أين تريدين'); }
+  catch{ window.open('https://wa.me/?text='+encodeURIComponent(text+' '+url),'_blank'); }
+}
+function scrollToAdmin(){
+  const el=isAdmin?document.getElementById('adminActiveBanner'):document.getElementById('adminLoginCard');
+  el.scrollIntoView({behavior:'smooth',block:'center'});
+  if(!isAdmin) setTimeout(()=>document.getElementById('adminPassInput').focus(),450);
+}
+
+async function copySiteLink(){
+  try{ await navigator.clipboard.writeText('https://layla-world-bot-production.up.railway.app'); showToast('🔗 نُسخ رابط الموقع! شاركيه مع الجميع 💜'); }
+  catch{ showToast('رابط الموقع: https://layla-world-bot-production.up.railway.app'); }
+}
+async function reportSticker(id){
+  const reason=prompt('سبب الإبلاغ (اختياري):','');
+  if(reason===null) return;
+  const res=await fetch(`/api/report/${id}`,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({reason})});
+  const d=await res.json().catch(()=>({}));
+  showToast(res.ok?(d.alreadyReported?'🚩 بلاغك مسجّل من قبل، شكرًا لك':'🚩 وصل بلاغك إلى ليلى، شكرًا لك'):(d.error||'تعذر الإبلاغ'));
+}
+async function loadReports(){
+  if(!isAdmin) return;
+  try{
+    const res=await fetch('/api/reports',{credentials:'same-origin'});
+    if(!res.ok) return;
+    const reports=await res.json();
+    document.getElementById('reportsCount').innerText=reports.length;
+    document.getElementById('reportsList').innerHTML=reports.length?reports.map(r=>`<div class="pending-item">
+      ${r.stickerUrl?`<img src="${esc(r.stickerUrl)}" alt="" />`:''}
+      <div class="pi-body"><h4>${esc(r.stickerTitle||'ستيكر')}</h4>
+      <p>${r.reason?'السبب: '+esc(r.reason):'دون سبب'}${r.memberUsername?' • من العضو: '+esc(r.memberUsername):''}</p>
+      <p>${new Date(r.createdAt).toLocaleString('ar')}</p>
+      <div class="card-actions">
+        ${r.audioUrl?`<button class="pill" data-play-btn="pending-report" onclick="playSticker('pending-report','${esc(r.audioUrl)}')">▶️ استماع</button>`:''}
+        <button class="pill" onclick="dismissReport('${esc(r.id)}')">✅ تجاهل البلاغ</button>
+        <button class="pill danger" onclick="deleteSticker('${esc(r.stickerId)}')">🗑️ حذف الستيكر</button>
+      </div></div></div>`).join(''):'<div class="empty">لا توجد بلاغات 🌸</div>';
+  }catch{}
+}
+async function dismissReport(id){
+  await fetch(`/api/reports/${id}/dismiss`,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({})});
+  loadReports();
+}
+async function loadMembers(){
+  if(!isAdmin) return;
+  try{
+    const res=await fetch('/api/admin/members',{credentials:'same-origin'});
+    if(!res.ok) return;
+    const members=await res.json();
+    document.getElementById('membersCount').innerText=members.length;
+    document.getElementById('membersList').innerHTML=members.length?members.map(m=>`<div class="pending-item">
+      <div class="pi-body"><h4>${esc(m.displayName)} <small style="color:var(--muted)">@${esc(m.username)}</small>${m.disabled?' 🚫':''}</h4>
+      <p>انضم: ${new Date(m.createdAt).toLocaleDateString('ar')}</p>
+      <div class="card-actions">
+        <button class="pill" onclick="toggleMemberDisabled('${esc(m.id)}')">${m.disabled?'✅ تفعيل':'🚫 تعطيل'}</button>
+        <button class="pill danger" onclick="deleteMember('${esc(m.id)}')">🗑️ حذف العضو</button>
+      </div></div></div>`).join(''):'<div class="empty">لا يوجد أعضاء مسجّلون بعد 🌸</div>';
+  }catch{}
+}
+async function toggleMemberDisabled(id){
+  await fetch(`/api/admin/members/${id}/disable`,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({})});
+  loadMembers();
+}
+async function deleteMember(id){
+  if(!confirm('حذف هذا العضو نهائيًا؟')) return;
+  await fetch(`/api/admin/members/${id}/delete`,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({})});
+  loadMembers();
+}
+/* حسابي */
+function setAuthTab(tab){
+  authTab=tab;
+  document.getElementById('authLoginTab').classList.toggle('active',tab==='login');
+  document.getElementById('authRegisterTab').classList.toggle('active',tab==='register');
+  document.getElementById('displayNameWrap').style.display=tab==='register'?'block':'none';
+  document.getElementById('authSubmitBtn').innerText=tab==='register'?'تسجيل حساب جديد':'تسجيل الدخول';
+  document.getElementById('authPassword').autocomplete=tab==='register'?'new-password':'current-password';
+}
+function setMemberUi(user){
+  currentMember=user;
+  document.getElementById('authForms').style.display=user?'none':'block';
+  document.getElementById('memberPanel').style.display=user?'block':'none';
+  document.getElementById('accountTopBtn').innerText=user?('👤 '+user.displayName):'👤 حسابي';
+  if(user){
+    document.getElementById('memberHello').innerText='أهلًا بك '+user.displayName+' 💜';
+    const nameInput=document.getElementById('submitterName');
+    if(nameInput&&!nameInput.value) nameInput.value=user.displayName;
+    loadMyStickers();
+  }
+}
+async function submitAuth(){
+  const username=document.getElementById('authUsername').value.trim();
+  const password=document.getElementById('authPassword').value;
+  const displayName=document.getElementById('authDisplayName').value.trim();
+  if(!username||!password) return showToast('أدخلي اسم المستخدم وكلمة المرور');
+  const btn=document.getElementById('authSubmitBtn');
+  btn.disabled=true;
+  try{
+    const res=await fetch(authTab==='register'?'/api/auth/register':'/api/auth/login',{
+      method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
+      body:JSON.stringify({username,password,displayName})});
+    const d=await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(d.error||'تعذر إتمام العملية');
+    document.getElementById('authPassword').value='';
+    setMemberUi(d.user);
+    showToast(authTab==='register'?'🎉 تم إنشاء حسابك! أهلًا بك في LAYLA WORLD':'💜 أهلًا بعودتك!');
+    loadStickers();
+  }catch(err){showToast(err.message);}
+  finally{btn.disabled=false;}
+}
+async function logoutMember(){
+  await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'}).catch(()=>{});
+  setMemberUi(null);
+  loadStickers();
+  showToast('تم تسجيل الخروج 🌸');
+}
+async function checkMemberSession(){
+  try{
+    const res=await fetch('/api/auth/me',{credentials:'same-origin'});
+    const d=await res.json().catch(()=>({}));
+    if(d.user) setMemberUi(d.user);
+  }catch{}
+}
+async function loadMyStickers(){
+  if(!currentMember) return;
+  try{
+    const res=await fetch('/api/my-stickers',{credentials:'same-origin'});
+    if(!res.ok) return;
+    const d=await res.json();
+    const wrap=document.getElementById('myStickersWrap');
+    const pendingHtml=d.pending.length?'<h4 style="margin:10px 0 8px">⏳ بانتظار موافقة ليلى</h4><div class="grid">'+d.pending.map(p=>`<div class="sticker-card">
+      <div class="thumb"><img src="${esc(p.stickerUrl)}" alt="${esc(p.title)}" onclick="playSticker('pending-${esc(p.id)}','${esc(p.audioUrl)}')" /><span class="sound-badge">⏳ بانتظار الموافقة</span></div>
+      <div class="sticker-title">${esc(p.title||'ستيكر صوتي')}</div>
+      <p class="sticker-meta">${esc(normCategory(p.category))}</p>
+      <div class="card-actions"><button class="pill" data-play-btn="pending-${esc(p.id)}" onclick="playSticker('pending-${esc(p.id)}','${esc(p.audioUrl)}')">▶️ استماع</button></div>
+    </div>`).join('')+'</div>':'';
+    const approvedHtml=d.approved.length?'<h4 style="margin:14px 0 8px">✅ المنشورة</h4><div class="grid">'+d.approved.map(s=>cardHtml(s,isAdmin)).join('')+'</div>':'';
+    wrap.innerHTML=(pendingHtml+approvedHtml)||'<div class="empty">لا توجد ستيكرات بعد 🌸<br>اصنعي أول ستيكر من الاستوديو</div>';
+  }catch{}
+}
+/* ستيكر بصوت مسجّل */
+function setStudioMode(mode){
+  studioMode=mode;
+  document.getElementById('modeVideoBtn').classList.toggle('active',mode==='video');
+  document.getElementById('modeVoiceBtn').classList.toggle('active',mode==='voice');
+  document.getElementById('voicePanel').style.display=mode==='voice'?'block':'none';
+  document.getElementById('videoPanel').style.display=mode==='video'?'block':'none';
+  previewReady=mode==='voice'?Boolean(voiceImageFile&&voiceAudioBlob):previewReady;
+  document.getElementById('toStep2Btn').disabled=!previewReady;
+  updateSummary();
+}
+function onVoiceImage(input){
+  if(input.files&&input.files[0]){
+    voiceImageFile=input.files[0];
+    document.getElementById('voiceImageName').innerText=voiceImageFile.name;
+    const img=document.getElementById('voiceImagePreview');
+    img.src=URL.createObjectURL(voiceImageFile);
+    img.style.display='block';
+    syncVoiceReady();
+  }
+}
+function onVoiceAudioFile(input){
+  if(input.files&&input.files[0]){
+    voiceAudioBlob=input.files[0];
+    const au=document.getElementById('voiceAudioPreview');
+    au.src=URL.createObjectURL(voiceAudioBlob);
+    au.style.display='block';
+    document.getElementById('recordStatus').innerText='🎧 تم اختيار الملف الصوتي';
+    syncVoiceReady();
+  }
+}
+function syncVoiceReady(){
+  const ready=Boolean(voiceImageFile&&voiceAudioBlob);
+  document.getElementById('voiceOk').style.display=ready?'block':'none';
+  if(studioMode==='voice'){
+    previewReady=ready;
+    document.getElementById('toStep2Btn').disabled=!ready;
+    updateSummary();
+  }
+}
+async function toggleRecording(){
+  const btn=document.getElementById('recordBtn');
+  if(mediaRecorder&&mediaRecorder.state==='recording'){ mediaRecorder.stop(); return; }
+  if(!navigator.mediaDevices||!window.MediaRecorder){
+    return showToast('التسجيل غير متاح في هذا المتصفح، ارفعي ملفًا صوتيًا بدلًا من ذلك 🎧');
+  }
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    recordChunks=[];
+    mediaRecorder=new MediaRecorder(stream);
+    mediaRecorder.ondataavailable=(e)=>{ if(e.data.size) recordChunks.push(e.data); };
+    mediaRecorder.onstop=()=>{
+      stream.getTracks().forEach(t=>t.stop());
+      clearInterval(recordTimer);
+      voiceAudioBlob=new Blob(recordChunks,{type:mediaRecorder.mimeType||'audio/webm'});
+      const au=document.getElementById('voiceAudioPreview');
+      au.src=URL.createObjectURL(voiceAudioBlob);
+      au.style.display='block';
+      btn.innerText='🎙️ ابدئي التسجيل';
+      document.getElementById('recordStatus').innerText='✅ تم التسجيل! اسمعيه قبل الإرسال';
+      syncVoiceReady();
+    };
+    mediaRecorder.start();
+    let sec=0;
+    btn.innerText='⏹️ إيقاف التسجيل';
+    document.getElementById('recordStatus').innerText='🔴 جارٍ التسجيل... 0ث';
+    recordTimer=setInterval(()=>{
+      sec++;
+      document.getElementById('recordStatus').innerText='🔴 جارٍ التسجيل... '+sec+'ث';
+      if(sec>=40&&mediaRecorder.state==='recording') mediaRecorder.stop();
+    },1000);
+  }catch{
+    showToast('لم نتمكن من الوصول إلى الميكروفون 🎙️ اسمحي بالميكروفون من إعدادات المتصفح، أو ارفعي ملفًا صوتيًا بدلًا من ذلك');
+  }
+}
+
+let editId=null;
+function editSticker(id){
+  const s=stickers.find(x=>String(x.id)===String(id));
+  if(!s) return;
+  editId=id;
+  document.getElementById('editTitle').value=s.title||'';
+  const sel=document.getElementById('editCategory');
+  sel.innerHTML=CATEGORIES.map(c=>`<option value="${c.name}">${c.icon} ${c.name}</option>`).join('');
+  sel.value=normCategory(s.category);
+  document.getElementById('editModal').style.display='flex';
+}
+function closeEdit(){document.getElementById('editModal').style.display='none';editId=null;}
+async function confirmEdit(){
+  if(!editId) return;
+  const title=document.getElementById('editTitle').value.trim();
+  const category=document.getElementById('editCategory').value;
+  const res=await fetch(`/api/edit/${editId}`,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({title,category})});
+  const d=await res.json().catch(()=>({}));
+  closeEdit();
+  showToast(res.ok?('✅ نُقل الستيكر إلى قسم '+category):(d.error||'تعذر التعديل'));
+  loadStickers();
 }
 let resendId=null;
 function resendSticker(id){
@@ -671,6 +1225,69 @@ function setAdminUi(on){
   isAdmin=on;
   document.getElementById('adminLoginCard').style.display=on?'none':'block';
   document.getElementById('adminActiveBanner').style.display=on?'flex':'none';
+  document.getElementById('submitterWrap').style.display=on?'none':'block';
+  document.getElementById('destWrap').style.display=on?'block':'none';
+  document.getElementById('pendingCard').style.display=on?'block':'none';
+  if(!on){pendingItems=[];updatePendingBadge();}
+  updateSummary();
+  document.getElementById('adminMembersWrap').style.display=on?'block':'none';
+  document.getElementById('adminReportsWrap').style.display=on?'block':'none';
+  if(on){loadPending();loadMembers();loadReports();}
+}
+function updatePendingBadge(){
+  const b=document.getElementById('pendingBadge');
+  b.innerText=pendingItems.length;
+  b.style.display=(isAdmin&&pendingItems.length)?'flex':'none';
+  document.getElementById('pendingCount').innerText=pendingItems.length;
+}
+async function loadPending(){
+  if(!isAdmin) return;
+  try{
+    const res=await fetch('/api/pending',{credentials:'same-origin'});
+    if(!res.ok) return;
+    pendingItems=await res.json();
+  }catch{ return; }
+  updatePendingBadge();
+  const list=document.getElementById('pendingList');
+  list.innerHTML=pendingItems.length?pendingItems.map(p=>`<div class="pending-item">
+      <img src="${esc(p.stickerUrl)}" alt="${esc(p.title)}" />
+      <div class="pi-body">
+        <h4>${esc(p.title||'ستيكر صوتي')}</h4>
+        <p>القسم: ${esc(normCategory(p.category))}${p.submitterName?' • من: '+esc(p.submitterName):''}</p>
+        <p>${new Date(p.createdAt).toLocaleString('ar')}</p>
+        <div class="card-actions">
+          <button class="pill" data-play-btn="pending-${esc(p.id)}" onclick="playSticker('pending-${esc(p.id)}','${esc(p.audioUrl)}')">▶️ استماع</button>
+        </div>
+        <label class="label">العنوان عند النشر</label>
+        <input type="text" id="pendTitle-${esc(p.id)}" value="${esc(p.title||'')}" maxlength="80" />
+        <label class="label">القسم الصحيح</label>
+        <select id="pendCat-${esc(p.id)}">${CATEGORIES.map(c=>`<option value="${c.name}" ${normCategory(p.category)===c.name?'selected':''}>${c.icon} ${c.name}</option>`).join('')}</select>
+        <div class="dest-row">
+          <label><input type="checkbox" id="pendPhone-${esc(p.id)}" checked /> 📱 إلى رقمي</label>
+          <label><input type="checkbox" id="pendChannel-${esc(p.id)}" checked /> 📢 إلى القناة</label>
+        </div>
+        <div class="card-actions">
+          <button class="pill" style="background:linear-gradient(135deg,#25d366,#128c7e);color:#fff;border:none" onclick="approvePending('${esc(p.id)}')">✅ موافقة ونشر</button>
+          <button class="pill danger" onclick="rejectPending('${esc(p.id)}')">🗑️ رفض</button>
+        </div>
+      </div>
+    </div>`).join(''):'<div class="empty">لا توجد ستيكرات بانتظار الموافقة 🌸</div>';
+}
+async function approvePending(id){
+  const sendToPhone=document.getElementById('pendPhone-'+id).checked;
+  const sendToChannel=document.getElementById('pendChannel-'+id).checked;
+  if(!sendToPhone&&!sendToChannel) return showToast('اختاري وجهة إرسال واحدة على الأقل: رقمك أو القناة');
+  const res=await fetch(`/api/pending/${id}/approve`,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({sendToPhone,sendToChannel,title:document.getElementById('pendTitle-'+id).value,category:document.getElementById('pendCat-'+id).value})});
+  const data=await res.json().catch(()=>({}));
+  showToast(res.ok?('🎉 تمت الموافقة ونُشر الستيكر!'+(data.deliveryNote||'')):(data.error||'تعذرت الموافقة'));
+  loadPending(); loadStickers();
+}
+async function rejectPending(id){
+  if(!confirm('رفض هذا الستيكر وحذفه نهائيًا؟')) return;
+  const res=await fetch(`/api/pending/${id}/reject`,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({})});
+  const data=await res.json().catch(()=>({}));
+  showToast(res.ok?'🗑️ تم رفض الستيكر وحذفه':(data.error||'تعذر الرفض'));
+  loadPending();
 }
 async function verifyAdmin(){
   const pass=document.getElementById('adminPassInput').value.trim();
@@ -1089,6 +1706,7 @@ function togglePreviewSound(){
 }
 /* معاينة الستيكر قبل الإنشاء: تشغيل المربع النهائي بصوت المصدر، ضمن وقت القصّ وبالسرعة المختارة */
 function toggleFinalPreview(){
+  stopSharedAudio();
   const vid=document.getElementById('previewVideo');
   const btn=document.getElementById('finalPlayBtn');
   if(vid.paused){
@@ -1188,7 +1806,6 @@ async function pasteFromClipboard(){
 async function fetchSocialVideo(){
   const url=document.getElementById('socialUrlInput').value.trim();
   if(!url) return showToast('يرجى لصق رابط الفيديو أولاً');
-  if(!isAdmin) return showToast('يرجى تسجيل الدخول للإدارة أولاً');
   const btn=document.getElementById('fetchUrlBtn');
   btn.disabled=true;btn.innerText='جاري الجلب...';
   try{
@@ -1211,17 +1828,19 @@ function updateSummary(){
   const cat=document.getElementById('stickerCategory').value;
   const dest=[phone?'رقمي':null,channel?'القناة':null].filter(Boolean).join(' + ')||'لا وجهة مختارة ⚠️';
   const frameLabel=frameState.mode==='full'?'الفيديو كامل مع خلفية':frameState.mode==='smart'?'قص ذكي حول المحتوى':frameState.mode==='square'?'مربع 1:1 من اختيارك':'قصّ حرّ من اختيارك';
-  document.getElementById('publishSummary').innerHTML=
-    `🎀 <b>${esc(title)}</b> • قسم ${esc(cat)}<br>🖼️ الإطار: <b>${frameLabel}</b> • الحجم ${Math.round(frameState.zoom*100)}%<br>📤 يصل إلى: <b>${dest}</b> كستيكر صوتي`;
-  document.getElementById('publishBtn').disabled=!(phone||channel)||!previewReady;
+  document.getElementById('publishSummary').innerHTML=isAdmin
+    ?`🎀 <b>${esc(title)}</b> • قسم ${esc(cat)}<br>🖼️ الإطار: <b>${frameLabel}</b> • الحجم ${Math.round(frameState.zoom*100)}%<br>📤 يصل إلى: <b>${dest}</b> كستيكر صوتي`
+    :`🎀 <b>${esc(title)}</b> • قسم ${esc(cat)}<br>🖼️ الإطار: <b>${frameLabel}</b> • الحجم ${Math.round(frameState.zoom*100)}%<br>💜 سيصل ستيكرك إلى ليلى للموافقة قبل النشر`;
+  document.getElementById('publishBtn').innerText=isAdmin?'🚀 معالجة ونشر الستيكر الصوتي':'📤 إرسال إلى ليلى للموافقة';
+  document.getElementById('publishBtn').disabled=!previewReady||(isAdmin&&!(phone||channel));
 }
 async function publishSticker(){
-  if(!isAdmin) return showToast('يرجى تسجيل الدخول للإدارة أولاً');
   if(!previewReady) return showToast('اجلبي المقطع وعاينيه أولاً 🌸');
   const fileInput=document.getElementById('videoFileInput');
-  if(!fileInput.files[0]&&!currentTempFile) return showToast('يرجى اختيار فيديو أو جلب رابط أولاً');
+  if(studioMode==='voice'&&!(voiceImageFile&&voiceAudioBlob)) return showToast('اختاري صورة وسجّلي صوتك أولاً 🎙️');
+  if(studioMode!=='voice'&&!fileInput.files[0]&&!currentTempFile) return showToast('يرجى اختيار فيديو أو جلب رابط أولاً');
   const btn=document.getElementById('publishBtn');
-  btn.disabled=true;btn.innerText='⏳ جاري المعالجة والنشر...';
+  btn.disabled=true;btn.innerText=isAdmin?'⏳ جاري المعالجة والنشر...':'⏳ جاري إرسال ستيكرك إلى ليلى...';
   try{
     const fd=new FormData();
     fd.append('title',document.getElementById('stickerTitle').value);
@@ -1245,16 +1864,20 @@ async function publishSticker(){
     fd.append('textColor',frameState.textColor);
     fd.append('sendToPhone',document.getElementById('sendToPhone').checked);
     fd.append('sendToChannel',document.getElementById('sendToChannel').checked);
-    if(fileInput.files[0]) fd.append('video',fileInput.files[0]);
+    fd.append('submitterName',document.getElementById('submitterName').value);
+    if(studioMode==='voice'){
+      fd.append('image',voiceImageFile);
+      fd.append('audio',voiceAudioBlob,'voice.webm');
+    }else if(fileInput.files[0]) fd.append('video',fileInput.files[0]);
     else fd.append('tempFileName',currentTempFile);
-    const res=await fetch('/api/publish',{method:'POST',body:fd});
+    const res=await fetch(isAdmin?'/api/publish':'/api/submit',{method:'POST',body:fd,credentials:'same-origin'});
     const data=await res.json();
     if(!res.ok) throw new Error(data.error||'حدث خطأ أثناء المعالجة');
     currentTempFile=null;
-    showToast('🎉 تم إنشاء الستيكر الصوتي بنجاح!'+(data.deliveryNote||data.channelNote||''));
+    showToast(isAdmin?('🎉 تم إنشاء الستيكر الصوتي بنجاح!'+(data.deliveryNote||data.channelNote||'')):'💜 وصل ستيكرك إلى ليلى! سيظهر في المعرض بعد موافقتها 🌸');
     loadStickers();
   }catch(err){showToast(err.message);}
-  finally{btn.innerText='🚀 معالجة ونشر الستيكر الصوتي';updateSummary();}
+  finally{updateSummary();}
 }
 
 /* ربط البوت */
@@ -1306,7 +1929,11 @@ document.getElementById('stickerCategory').value='مضحك';
 applyFrame();
 syncTrimUi();
 checkAdminSession();
-loadStickers();
+checkMemberSession();
+loadStickers().then(()=>{
+  const m=location.hash.match(/^#sticker-(.+)$/);
+  if(m){switchScreen('gallery');setTimeout(()=>{const el=document.getElementById('card-'+m[1]);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.style.outline='3px solid #a855f7';}},350);}
+});
 refreshWaStatus();
 updateSummary();
 </script>
