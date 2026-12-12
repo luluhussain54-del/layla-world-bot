@@ -107,7 +107,7 @@ body.dark-mode .nav-item.active{background:#4a044e;color:#f9a8d4}
 .file-zone b{display:block;font-size:14.5px}
 .file-zone small{color:var(--muted);font-weight:700}
 .preview-box{display:none;margin-top:16px}
-.frame-editor{position:relative;margin:0 auto;width:100%;max-width:420px;aspect-ratio:9/16;border-radius:20px;overflow:hidden;background:#000;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.frame-editor{position:relative;margin:0 auto;width:100%;max-width:420px;aspect-ratio:9/16;border-radius:20px;overflow:hidden;background:#000;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .frame-editor video{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;pointer-events:none}
 .crop-frame{position:absolute;border:3px solid #ec4899;border-radius:14px;box-shadow:0 0 0 9999px rgba(59,16,50,.45);cursor:move;touch-action:none;z-index:3;pointer-events:none;transition:border-color .15s}
 .frame-editor.dragging .crop-frame{border-color:#f472b6;border-width:4px}
@@ -129,6 +129,12 @@ body.dark-mode .nav-item.active{background:#4a044e;color:#f9a8d4}
 .frame-modes{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .frame-modes .chip{flex:1;text-align:center}
 .frame-hint{color:var(--muted);font-weight:700;font-size:13px;text-align:center;margin:10px 0 0}
+.frame-position-controls{margin-top:12px;display:grid;gap:10px;background:var(--input);border:1.5px solid var(--border);border-radius:16px;padding:12px}
+.frame-position-controls .ctl{display:grid;grid-template-columns:150px 1fr 48px;align-items:center;gap:10px;font-weight:900;font-size:13.5px}
+.frame-position-controls input[type=range]{direction:ltr;width:100%;accent-color:var(--pink);padding:0;border:none;background:none;height:32px}
+.frame-position-controls input[type=range]:disabled{opacity:.35}
+.frame-position-controls .val{text-align:center;color:var(--pink2);direction:ltr}
+@media(max-width:380px){.frame-position-controls .ctl{grid-template-columns:132px 1fr 44px;font-size:12.5px}}
 .final-stage{position:relative;margin:12px auto 0;width:min(100%,320px);aspect-ratio:1;border-radius:20px;overflow:hidden;background:#fff;border:1.5px solid var(--border);touch-action:none}
 .final-stage video{position:absolute;display:block}
 #finalBgVideo{inset:0;width:100%;height:100%;object-fit:cover;filter:blur(16px) saturate(1.2);transform:scale(1.15)}
@@ -137,7 +143,7 @@ body.dark-mode .nav-item.active{background:#4a044e;color:#f9a8d4}
 .final-wm{position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,.45);color:#fff;font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;z-index:3;pointer-events:none}
 .final-text{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:20px;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.7);cursor:move;z-index:4;touch-action:none;white-space:nowrap;padding:6px}
 .frame-controls{margin-top:14px;display:grid;gap:10px}
-.frame-controls .ctl{display:grid;grid-template-columns:110px 1fr 52px;align-items:center;gap:10px;font-weight:800;font-size:13.5px}
+.frame-controls .ctl{display:grid;grid-template-columns:128px 1fr 52px;align-items:center;gap:10px;font-weight:800;font-size:13.5px}
 .frame-controls input[type=range]{direction:ltr;width:100%;accent-color:var(--pink);padding:0;border:none;background:none}
 .frame-controls .val{text-align:center;color:var(--pink2);direction:ltr}
 .bg-choices{display:flex;gap:8px;flex-wrap:wrap}
@@ -263,7 +269,11 @@ body.dark-mode .preview-ok{background:#052e16;color:#86efac}
               <span class="frame-size" id="frameSizeLabel"></span>
             </div>
           </div>
-          <p class="frame-hint">اسحبي داخل الإطار لتحريكه، واسحبي الزوايا الوردية لتكبيره وتصغيره • أو المسّي أي مكان في الفيديو لينتقل الإطار إليه</p>
+          <p class="frame-hint">اسحبي داخل الإطار لتحريكه أعلى وأسفل ويمينًا ويسارًا، واسحبي الزوايا الوردية لتكبيره وتصغيره • أو استخدمي منزلق «موضع الإطار أعلى / أسفل»</p>
+          <div class="frame-position-controls">
+            <div class="ctl"><span>موضع الإطار أعلى / أسفل</span><input type="range" id="framePosY" min="0" max="1000" step="1" value="500" oninput="onFramePositionControl()" aria-label="موضع الإطار أعلى أسفل" /><span class="val" id="framePosYVal">50%</span></div>
+            <div class="ctl"><span>موضع الإطار يمين / يسار</span><input type="range" id="framePosX" min="0" max="1000" step="1" value="500" oninput="onFramePositionControl()" aria-label="موضع الإطار يمين يسار" /><span class="val" id="framePosXVal">50%</span></div>
+          </div>
           <div class="frame-modes">
             <button type="button" class="chip active" id="modeSmart" onclick="setFrameModeUi('smart')">✨ قص ذكي</button>
             <button type="button" class="chip" id="modeSquare" onclick="setFrameModeUi('square')">مربع 1:1</button>
@@ -283,8 +293,8 @@ body.dark-mode .preview-ok{background:#052e16;color:#86efac}
           </div>
           <div class="frame-controls">
             <div class="ctl"><span>حجم الفيديو</span><input type="range" id="frameZoom" min="50" max="200" step="1" value="100" oninput="onFrameControl()" /><span class="val" id="frameZoomVal">100%</span></div>
-            <div class="ctl"><span>يمين / يسار</span><input type="range" id="frameX" min="0" max="100" step="1" value="50" oninput="onFrameControl()" /><span class="val" id="frameXVal">50%</span></div>
-            <div class="ctl"><span>أعلى / أسفل</span><input type="range" id="frameY" min="0" max="100" step="1" value="50" oninput="onFrameControl()" /><span class="val" id="frameYVal">50%</span></div>
+            <div class="ctl"><span>محاذاة يمين / يسار</span><input type="range" id="frameX" min="0" max="100" step="1" value="50" oninput="onFrameControl()" /><span class="val" id="frameXVal">50%</span></div>
+            <div class="ctl"><span>محاذاة أعلى / أسفل</span><input type="range" id="frameY" min="0" max="100" step="1" value="50" oninput="onFrameControl()" /><span class="val" id="frameYVal">50%</span></div>
           </div>
           <label class="label">خلفية المنطقة الفارغة</label>
           <div class="bg-choices">
@@ -744,6 +754,16 @@ function onFrameControl(){
   frameState.y=document.getElementById('frameY').value/100;
   applyFrame();
 }
+/* منزلقا موضع الإطار: ضمان التحكم أعلى/أسفل ويمينًا/يسارًا حتى لو تعثّر السحب باللمس */
+function onFramePositionControl(){
+  if(frameState.mode==='full') return;
+  const r=frameState.rect;
+  const travelX=Math.max(0,1-r.w), travelY=Math.max(0,1-r.h);
+  r.x=travelX*(Number(document.getElementById('framePosX').value)||0)/1000;
+  r.y=travelY*(Number(document.getElementById('framePosY').value)||0)/1000;
+  if(frameState.mode!=='square'){frameState.mode='square';syncFrameModeButtons();}
+  applyFrame();
+}
 /* قص ذكي: إيجاد حدود المحتوى غير الفارغ ووضع مربع كامل العرض فوقه */
 function smartFrame(){
   const vid=document.getElementById('previewVideo');
@@ -817,6 +837,16 @@ function applyFrame(){
   const wm=document.getElementById('watermarkText');
   const fwm=document.getElementById('finalWm');
   if(wm&&fwm) fwm.innerText=wm.value.trim()||'@Layla_world';
+  const posX=document.getElementById('framePosX'), posY=document.getElementById('framePosY');
+  if(posX&&posY){
+    const travelX=Math.max(0,1-r.w), travelY=Math.max(0,1-r.h);
+    posX.value=travelX>0.001?Math.round(r.x/travelX*1000):0;
+    posY.value=travelY>0.001?Math.round(r.y/travelY*1000):0;
+    posX.disabled=frameState.mode==='full'||travelX<=0.001;
+    posY.disabled=frameState.mode==='full'||travelY<=0.001;
+    document.getElementById('framePosXVal').innerText=posX.disabled?'—':Math.round(posX.value/10)+'%';
+    document.getElementById('framePosYVal').innerText=posY.disabled?'—':Math.round(posY.value/10)+'%';
+  }
   document.getElementById('frameZoomVal').innerText=Math.round(frameState.zoom*100)+'%';
   document.getElementById('frameXVal').innerText=Math.round(frameState.x*100)+'%';
   document.getElementById('frameYVal').innerText=Math.round(frameState.y*100)+'%';
@@ -828,30 +858,31 @@ function applyFrame(){
   const frame=document.getElementById('cropFrame');
   if(!editor||!frame) return;
   let drag=null;
-  const CORNER_R=68, EDGE_R=44; // نصف قطر اللمس السخي حول الزوايا والحواف (بكسل)
+  const CORNER_R=40, EDGE_R=28; // تغيير الحجم من المقابض نفسها فقط، وبقية داخل الإطار للتحريك
   function framePx(box){
     const r=frameState.rect;
     return {x:r.x*box.width,y:r.y*box.height,w:r.w*box.width,h:r.h*box.height};
   }
   function zoneAt(px,py,box){
     const f=framePx(box);
-    const corners={tl:[f.x,f.y],tr:[f.x+f.w,f.y],bl:[f.x,f.y+f.h],br:[f.x+f.w,f.y+f.h]};
-    let best=null,bestD=1e9;
-    for(const k in corners){
-      const d=Math.hypot(px-corners[k][0],py-corners[k][1]);
-      if(d<bestD){bestD=d;best=k;}
+    // مراكز المقابض المرئية: الزوايا داخل الإطار، وحبوب الحواف في منتصف كل حافة.
+    // لا نعتبر شريط الحافة كله منطقة تغيير حجم؛ وإلا ابتلع السحب العمودي قرب اليمين/اليسار.
+    const handles=[
+      {type:'corner',corner:'tl',x:f.x+26,y:f.y+26,r:CORNER_R},
+      {type:'corner',corner:'tr',x:f.x+f.w-26,y:f.y+26,r:CORNER_R},
+      {type:'corner',corner:'bl',x:f.x+26,y:f.y+f.h-26,r:CORNER_R},
+      {type:'corner',corner:'br',x:f.x+f.w-26,y:f.y+f.h-26,r:CORNER_R},
+      {type:'edge',edge:'t',x:f.x+f.w/2,y:f.y+24,r:EDGE_R},
+      {type:'edge',edge:'b',x:f.x+f.w/2,y:f.y+f.h-24,r:EDGE_R},
+      {type:'edge',edge:'l',x:f.x+24,y:f.y+f.h/2,r:EDGE_R},
+      {type:'edge',edge:'r',x:f.x+f.w-24,y:f.y+f.h/2,r:EDGE_R}
+    ];
+    let best=null,bestScore=1e9;
+    for(const h of handles){
+      const d=Math.hypot(px-h.x,py-h.y);
+      if(d<=h.r&&d/h.r<bestScore){bestScore=d/h.r;best=h;}
     }
-    if(bestD<=CORNER_R) return {type:'corner',corner:best};
-    const edges={
-      t:Math.abs(py-f.y), b:Math.abs(py-(f.y+f.h)),
-      l:Math.abs(px-f.x), r:Math.abs(px-(f.x+f.w))
-    };
-    const inX=px>=f.x-EDGE_R&&px<=f.x+f.w+EDGE_R;
-    const inY=py>=f.y-EDGE_R&&py<=f.y+f.h+EDGE_R;
-    let eBest=null,eD=1e9;
-    if(inX){ if(edges.t<eD){eD=edges.t;eBest='t';} if(edges.b<eD){eD=edges.b;eBest='b';} }
-    if(inY){ if(edges.l<eD){eD=edges.l;eBest='l';} if(edges.r<eD){eD=edges.r;eBest='r';} }
-    if(eBest&&eD<=EDGE_R) return {type:'edge',edge:eBest};
+    if(best) return best.type==='corner'?{type:'corner',corner:best.corner}:{type:'edge',edge:best.edge};
     if(px>=f.x&&px<=f.x+f.w&&py>=f.y&&py<=f.y+f.h) return {type:'move'};
     return {type:'outside'};
   }
@@ -948,15 +979,16 @@ function applyFrame(){
       const t=e.touches[0]; drag={touchId:t.identifier};
       startDrag(t.clientX,t.clientY); drag.touchId=t.identifier;
     },{passive:false});
-    editor.addEventListener('touchmove',e=>{
-      if(!drag) return;
-      e.preventDefault();
-      const t=[...e.touches].find(x=>x.identifier===drag.touchId)||e.touches[0];
-      if(t) moveDrag(t.clientX,t.clientY);
-    },{passive:false});
-    editor.addEventListener('touchend',endDrag);
-    editor.addEventListener('touchcancel',endDrag);
   }
+  // منع تمرير الصفحة أثناء السحب على الآيفون دائمًا، دون تحريك مزدوج عند وجود Pointer Events
+  editor.addEventListener('touchmove',e=>{
+    e.preventDefault();
+    if(window.PointerEvent||!drag) return;
+    const t=[...e.touches].find(x=>x.identifier===drag.touchId)||e.touches[0];
+    if(t) moveDrag(t.clientX,t.clientY);
+  },{passive:false});
+  editor.addEventListener('touchend',()=>{ if(!window.PointerEvent) endDrag(); });
+  editor.addEventListener('touchcancel',()=>{ if(!window.PointerEvent) endDrag(); });
   /* سحب النص الإضافي على المعاينة النهائية */
   const ft=document.getElementById('finalText');
   const stage=document.getElementById('finalStage');
