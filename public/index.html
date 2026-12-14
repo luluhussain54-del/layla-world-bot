@@ -590,6 +590,11 @@ body.dark-mode .sticker-card .thumb{background:linear-gradient(140deg,#4a2456,#3
 .sound-badge{background:rgba(76,29,149,.66);backdrop-filter:blur(6px)}
 .card-footer .play-btn{background:linear-gradient(135deg,#a855f7,#ec4899);color:#fff;border:none;
   box-shadow:0 10px 22px rgba(190,24,140,.32),inset 0 1px 0 rgba(255,255,255,.5);border-radius:999px}
+.card-footer .resend-btn{width:100%;max-width:100%;min-width:0;min-height:42px;display:flex;align-items:center;justify-content:center;gap:6px;
+  font-size:11px;font-weight:900;line-height:1.2;padding:8px 4px;text-align:center;white-space:nowrap;word-break:keep-all;
+  background:linear-gradient(135deg,#25d366,#128c7e);color:#fff;border:none;border-radius:999px;
+  box-shadow:0 10px 22px rgba(18,140,126,.32),inset 0 1px 0 rgba(255,255,255,.5);cursor:pointer}
+.card-footer .resend-btn:active{transform:scale(.98)}
 .mini-btn{background:rgba(255,255,255,.8);border:1.5px solid rgba(196,181,253,.7);box-shadow:0 6px 14px rgba(109,40,217,.12)}
 body.dark-mode .mini-btn{background:rgba(58,30,102,.8)}
 .mini-btn.fav-on{background:linear-gradient(135deg,#fbbf24,#f59e0b)}
@@ -649,6 +654,16 @@ body.dark-mode .share-card .pill{background:rgba(58,30,102,.85)}
   .hero-ctas{gap:6px}
   .cat-bar .section-card{flex-basis:66px}
 }
+/* اختيار العلامة المائية: زران كبيران واضحان */
+.wm-choices{display:flex;gap:10px}
+.wm-choice{flex:1 1 0;min-width:0;min-height:56px;border-radius:18px;border:2px solid rgba(196,181,253,.85);
+  background:rgba(255,255,255,.72);backdrop-filter:blur(8px);color:var(--text);font-weight:900;font-size:15px;
+  padding:12px 6px;text-align:center;white-space:nowrap;cursor:pointer;
+  box-shadow:0 6px 14px rgba(109,40,217,.10)}
+body.dark-mode .wm-choice{background:rgba(58,30,102,.72)}
+.wm-choice.active{background:linear-gradient(135deg,#a855f7,#ec4899);color:#fff;border-color:transparent;
+  box-shadow:0 12px 26px rgba(190,24,140,.38),inset 0 1px 0 rgba(255,255,255,.5)}
+.wm-text-wrap{margin-top:10px}
 </style>
 </head>
 <body>
@@ -874,7 +889,13 @@ body.dark-mode .share-card .pill{background:rgba(58,30,102,.85)}
           <div><label class="label">عنوان الستيكر (اختياري)</label><input type="text" id="stickerTitle" placeholder="اتركيه فارغاً أو اكتبي اسماً..." oninput="updateSummary()" /></div>
           <div><label class="label">القسم</label><select id="stickerCategory" onchange="updateSummary()"></select></div>
           <div><label class="label">نص إضافي على الستيكر (اسحبيه في المعاينة)</label><input type="text" id="overlayText" placeholder="اكتبي عبارة قصيرة..." oninput="applyFrame()" /><div class="color-choices"><button type="button" class="chip active" data-tcolor="white" onclick="setTextColor('white')">أبيض</button><button type="button" class="chip" data-tcolor="yellow" onclick="setTextColor('yellow')">أصفر</button><button type="button" class="chip" data-tcolor="pink" onclick="setTextColor('pink')">وردي</button></div></div>
-          <div><label class="label">حقوق العلامة المائية</label><input type="text" id="watermarkText" class="ltr" value="@Layla_world" oninput="applyFrame()" /></div>
+          <div><label class="label">💧 العلامة المائية</label>
+            <div class="wm-choices" role="group" aria-label="اختيار العلامة المائية">
+              <button type="button" class="wm-choice active" id="wmWithBtn" aria-pressed="true" onclick="setWatermarkChoice(true)">💧 بعلامة مائية</button>
+              <button type="button" class="wm-choice" id="wmWithoutBtn" aria-pressed="false" onclick="setWatermarkChoice(false)">✨ بدون علامة مائية</button>
+            </div>
+            <div class="wm-text-wrap" id="wmTextWrap"><label class="label">نص العلامة المائية</label><input type="text" id="watermarkText" class="ltr" value="@Layla_world" oninput="applyFrame()" /></div>
+          </div>
         </div>
         <div class="step-nav">
           <button class="btn secondary" onclick="goStep(2)">→ رجوع</button>
@@ -1219,6 +1240,7 @@ function cardHtml(s,admin){
         <button class="pill mini-btn ${s.favoriteByMe?'fav-on':''}" data-fav-btn="${esc(s.id)}" aria-label="المفضلة" title="المفضلة" onclick="favoriteSticker(this,'${esc(s.id)}')"><span class="ic">${s.favoriteByMe?'⭐':'☆'}</span></button>
         <button class="pill mini-btn" aria-label="المزيد من الإجراءات" title="المزيد" onclick="openStickerMenu('${esc(s.id)}')"><span class="ic">⋯</span></button>
       </div>
+      ${admin?`<button class="pill resend-btn" aria-label="إعادة إرسال إلى واتساب" onclick="resendSticker('${esc(s.id)}')">📤 إعادة إرسال إلى واتساب</button>`:''}
     </div>
   </div>`;
 }
@@ -1242,7 +1264,7 @@ function openStickerMenu(id){
     ${isAdmin?`<div class="sheet-admin">
       <p class="sheet-admin-label">👑 إدارة ليلى</p>
       <button class="sheet-item" onclick="closeStickerMenu();editSticker('${eid}')"><span class="sic">✏️</span>تعديل</button>
-      <button class="sheet-item" onclick="closeStickerMenu();resendSticker('${eid}')"><span class="sic">📤</span>إرسال</button>
+      <button class="sheet-item" onclick="closeStickerMenu();resendSticker('${eid}')"><span class="sic">📤</span>إعادة إرسال إلى واتساب</button>
       <button class="sheet-item danger" onclick="closeStickerMenu();deleteSticker('${eid}')"><span class="sic">🗑️</span>حذف</button>
     </div>`:''}`;
   document.getElementById('stickerMenu').style.display='flex';
@@ -1293,8 +1315,9 @@ function renderHome(){
           <div class="card-icon-row">
             <button class="pill mini-btn" data-like-btn="${esc(day.id)}" aria-label="إعجاب" title="إعجاب" onclick="likeSticker(this,'${esc(day.id)}')"><span class="ic">${day.likedByMe?'❤️':'🤍'}</span></button>
             <button class="pill mini-btn ${day.favoriteByMe?'fav-on':''}" data-fav-btn="${esc(day.id)}" aria-label="المفضلة" title="المفضلة" onclick="favoriteSticker(this,'${esc(day.id)}')"><span class="ic">${day.favoriteByMe?'⭐':'☆'}</span></button>
-            <button class="pill mini-btn" aria-label="المزيد من الإجراءات" title="المزيد" onclick="openStickerMenu('${esc(day.id)}')"><span class="ic">⋯</span></button>
+            <button class="pill mini-btn" aria-label="المزيد من الإجراءات" title="المزيد" onclick="openStickerMenu('${esc(day.id)}')"><span class="ic"><span class="ic">⋯</span></button>
           </div>
+          ${isAdmin?`<button class="pill resend-btn" aria-label="إعادة إرسال إلى واتساب" onclick="resendSticker('${esc(day.id)}')">📤 إعادة إرسال إلى واتساب</button>`:''}
         </div>
       </div>
     </div>`:'';
@@ -1954,6 +1977,22 @@ function smartFrame(){
   }catch(e){ return fallback(); }
   applyFrame();
 }
+/* اختيار العلامة المائية: بعلامة (الافتراضي) أو بدون، ويُحفظ آخر اختيار */
+let showWatermarkChoice=localStorage.getItem('layla_watermark')!=='without';
+function setWatermarkChoice(withWm){
+  showWatermarkChoice=Boolean(withWm);
+  try{localStorage.setItem('layla_watermark',showWatermarkChoice?'with':'without');}catch(e){}
+  const wb=document.getElementById('wmWithBtn'), nb=document.getElementById('wmWithoutBtn');
+  if(wb){wb.classList.toggle('active',showWatermarkChoice);wb.setAttribute('aria-pressed',showWatermarkChoice?'true':'false');}
+  if(nb){nb.classList.toggle('active',!showWatermarkChoice);nb.setAttribute('aria-pressed',!showWatermarkChoice?'true':'false');}
+  const wrap=document.getElementById('wmTextWrap');
+  if(wrap) wrap.style.display=showWatermarkChoice?'block':'none';
+  const inp=document.getElementById('watermarkText');
+  if(inp) inp.disabled=!showWatermarkChoice;
+  const fwm=document.getElementById('finalWm');
+  if(fwm) fwm.style.display=showWatermarkChoice?'block':'none';
+  applyFrame(); updateSummary();
+}
 function applyFrame(){
   const r=frameState.rect;
   const frame=document.getElementById('cropFrame');
@@ -2000,7 +2039,7 @@ function applyFrame(){
   }
   const wm=document.getElementById('watermarkText');
   const fwm=document.getElementById('finalWm');
-  if(wm&&fwm) fwm.innerText=wm.value.trim()||'@Layla_world';
+  if(wm&&fwm){fwm.innerText=wm.value.trim()||'@Layla_world';fwm.style.display=showWatermarkChoice?'block':'none';}
   const posX=document.getElementById('framePosX'), posY=document.getElementById('framePosY');
   if(posX&&posY){
     const travelX=Math.max(0,1-r.w), travelY=Math.max(0,1-r.h);
@@ -2325,9 +2364,10 @@ function updateSummary(){
   const cat=document.getElementById('stickerCategory').value;
   const dest=[phone?'رقمي':null,channel?'القناة':null].filter(Boolean).join(' + ')||'لا وجهة مختارة ⚠️';
   const frameLabel=frameState.mode==='full'?'الفيديو كامل مع خلفية':frameState.mode==='smart'?'قص ذكي حول المحتوى':frameState.mode==='square'?'مربع 1:1 من اختيارك':'قصّ حرّ من اختيارك';
+  const wmLabel=showWatermarkChoice?'💧 بعلامة مائية':'✨ بدون علامة مائية';
   document.getElementById('publishSummary').innerHTML=isAdmin
-    ?`🎀 <b>${esc(title)}</b> • قسم ${esc(cat)}<br>🖼️ الإطار: <b>${frameLabel}</b> • الحجم ${Math.round(frameState.zoom*100)}%<br>📤 يصل إلى: <b>${dest}</b> كستيكر صوتي`
-    :`🎀 <b>${esc(title)}</b> • قسم ${esc(cat)}<br>🖼️ الإطار: <b>${frameLabel}</b> • الحجم ${Math.round(frameState.zoom*100)}%<br>💜 سيصل ستيكرك إلى ليلى للموافقة قبل النشر`;
+    ?`🎀 <b>${esc(title)}</b> • قسم ${esc(cat)}<br>🖼️ الإطار: <b>${frameLabel}</b> • الحجم ${Math.round(frameState.zoom*100)}%<br>${wmLabel}<br>📤 يصل إلى: <b>${dest}</b> كستيكر صوتي`
+    :`🎀 <b>${esc(title)}</b> • قسم ${esc(cat)}<br>🖼️ الإطار: <b>${frameLabel}</b> • الحجم ${Math.round(frameState.zoom*100)}%<br>${wmLabel}<br>💜 سيصل ستيكرك إلى ليلى للموافقة قبل النشر`;
   document.getElementById('publishBtn').innerText=isAdmin?'🚀 معالجة ونشر الستيكر الصوتي':'📤 إرسال إلى ليلى للموافقة';
   document.getElementById('publishBtn').disabled=!previewReady||(isAdmin&&!(phone||channel));
 }
@@ -2347,6 +2387,7 @@ async function publishSticker(){
     fd.append('title',document.getElementById('stickerTitle').value);
     fd.append('category',document.getElementById('stickerCategory').value);
     fd.append('overlayText',document.getElementById('overlayText').value);
+    fd.append('showWatermark',showWatermarkChoice?'true':'false');
     fd.append('watermarkText',document.getElementById('watermarkText').value);
     fd.append('startTime',document.getElementById('startTime').value);
     fd.append('endTime',document.getElementById('endTime').value);
@@ -2427,6 +2468,7 @@ async function resetWaSession(){
 document.getElementById('stickerCategory').innerHTML=
   CATEGORIES.map(c=>`<option value="${c.name}">${c.icon} ${c.name}</option>`).join('');
 document.getElementById('stickerCategory').value='مضحك';
+setWatermarkChoice(showWatermarkChoice);
 applyFrame();
 syncTrimUi();
 checkAdminSession();
