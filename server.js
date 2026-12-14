@@ -446,6 +446,7 @@ async function resolveChannelJid(sockInstance) {
 // يرسل الستيكر الصوتي الأصلي نفسه إلى كل وجهة مختارة،
 // ويبلّغ عن نجاح/فشل كل وجهة على حدة دون أن تمنع إحداهما الأخرى.
 async function sendToDestinations(sockInstance, destinations, webpPath, oggPath, durationSec, sendFn = sendNativeAudioSticker) {
+  await ensureStickerSendable(webpPath, oggPath, durationSec);
   // الوجهتان مستقلتان: تُرسلان بالتوازي (رفع الوسائط وتأكيد القناة معًا)
   // مع الحفاظ على نتيجة كل وجهة على حدة وفحص ACK القناة داخل sendFn.
   const jobs = [];
@@ -1049,6 +1050,114 @@ async function addStickerExif(webpPath, packName = 'LAYLA WORLD', author = '@Lay
   exif.writeUIntLE(jsonBuff.length, 14, 4);
   img.exif = exif;
   await img.save(webpPath);
+}
+
+// حد واتساب للستيكر المتحرك 500KB — نستهدف 440KB بهامش أمان حتى لا يظهر
+// «Can't send this sticker because it's too large» عند الحفظ/الإرسال.
+// تقليل الحجم بالإطارات والجودة والضغط فقط: الفيديو الكامل يبقى كاملًا
+// بشكله (طويل يبقى طويلًا) دون قصّ أو مربع إجباري، والأبعاد آخر حل
+// وبنفس النسبة تمامًا (تصغير متناسب لا قصّ).
+const MAX_WEBP_BYTES = 440 * 1024;
+function webpEncodeArgs(q) {
+  return ['-vcodec', 'libwebp', '-lossless', '0', '-compression_level', '3',
+    '-q:v', String(q), '-loop', '0', '-preset', 'picture', '-threads', '0', '-an'];
+}
+// يرمّز عبر encode({fps,quality,size}) ويعيد المحاولة حتى يصبح الحجم
+// النهائي (بعد EXIF) تحت الحد — أو يرمي خطأ واضحًا بدل نشر ستيكر كبير
+// يرفضه واتساب. الوضوح أولًا: q ثم fps، والأبعاد آخر حل.
+async function fitWebpUnderCap(encode, outPath, initial) {
+  let { fps, quality, size } = initial;
+  let lastSize = Infinity;
+  for (let attempt = 0; attempt < 14; attempt++) {
+    await encode({ fps, quality, size });
+    await addStickerExif(outPath); // EXIF قبل فحص الحجم النهائي
+    lastSize = fs.statSync(outPath).size;
+    if (lastSize <= MAX_WEBP_BYTES) {
+      return { bytes: lastSize, fps, quality, size, attempts: attempt + 1 };
+    }
+    const ratio = MAX_WEBP_BYTES / lastSize;
+    const prev = { fps, quality, size };
+    console.log(`[sticker-size] attempt ${attempt + 1}: ${lastSize} bytes (fps=${fps} q=${quality} size=${size}) > cap ${MAX_WEBP_BYTES}`);
+    if (quality > 14 || fps > 5) {
+      // خفض حاسم من نسبة التجاوز: الجودة والإطارات معًا، دون قصّ أي جزء،
+      // ونبقي أطول ضلع 512 ما أمكن للوضوح (الأبعاد آخر حل في الفرع التالي)
+      quality = Math.max(14, Math.floor(quality * Math.pow(ratio, 0.6)));
+      if (ratio < 0.85) fps = Math.max(5, Math.round(fps * Math.pow(ratio, 0.4)));
+    } else if (size > 320) {
+      size = Math.max(320, Math.floor(size * Math.min(0.92, Math.pow(ratio, 0.7))));
+    } else if (quality > 18) {
+      quality = Math.max(18, Math.floor(quality * ratio));
+    } else if (fps > 4) {
+      fps = 4;
+    } else if (size > 256) {
+      size = 256;
+    }
+    if (fps === prev.fps && quality === prev.quality && size === prev.size) {
+      if (quality > 18) quality -= 1;
+      else if (fps > 4) fps -= 1;
+      else if (size > 256) size -= 32;
+      else break;
+    }
+  }
+  const err = new Error('الستيكر كبير جدًا على واتساب حتى بعد الضغط — جرّبي مقطعًا أقصر قليلًا 🌸');
+  err.userFriendly = true;
+  throw err;
+}
+// ستيكرات قديمة محفوظة أكبر من الحد: تُضغط قبل إعادة الإرسال (وتُستبدل
+// النسخة المحفوظة بالنسخة المضغوطة) حتى يقبلها واتساب، بنفس الشكل كاملًا.
+async function ensureStickerSendable(webpPath, oggPath, durationSec = 5) {
+  try {
+    if (fs.existsSync(webpPath) && fs.statSync(webpPath).size > MAX_WEBP_BYTES) {
+      const tmpPath = webpPath + '.fit.webp';
+      const dur = Math.max(1, Number(durationSec) || 5);
+      const initial = dur > 20 ? { fps: 8, quality: 40, size: 512 }
+        : dur > 12 ? { fps: 10, quality: 48, size: 512 }
+        : { fps: 12, quality: 55, size: 512 };
+      // ffmpeg لا يفك WebP المتحرك (ANIM) — نستخرج الإطارات بـPillow ثم نعيد الترميز
+      const framesDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'layla-frames-'));
+      try {
+        const py = [
+          'import sys, json',
+          'from PIL import Image',
+          'im = Image.open(sys.argv[1])',
+          'n = getattr(im, "n_frames", 1)',
+          'total = 0',
+          'for i in range(n):',
+          '    im.seek(i)',
+          '    total += im.info.get("duration", 100) or 100',
+          '    im.convert("RGBA").save(f"{sys.argv[2]}/frame_{i:04d}.png")',
+          'print(json.dumps({"count": n, "totalMs": total}))'
+        ].join('\n');
+        const { stdout } = await execFileAsync('python3', ['-c', py, webpPath, framesDir]);
+        const info = JSON.parse(stdout.trim().split('\n').pop());
+        const origFps = Math.max(1, info.count / Math.max(0.1, info.totalMs / 1000));
+        await fitWebpUnderCap(async ({ fps, quality, size }) => {
+          await execFileAsync('ffmpeg', [
+            '-y', '-threads', '0', '-framerate', String(origFps), '-i', path.join(framesDir, 'frame_%04d.png'),
+            '-vf', `fps=${fps},scale=w='if(gt(iw,ih),min(${size},iw),-2)':h='if(gt(iw,ih),-2,min(${size},ih))':flags=lanczos,scale=trunc(iw/2)*2:trunc(ih/2)*2,format=rgba`,
+            ...webpEncodeArgs(quality), tmpPath
+          ]);
+        }, tmpPath, initial);
+        fs.renameSync(tmpPath, webpPath);
+      } finally {
+        fs.rmSync(framesDir, { recursive: true, force: true });
+      }
+    }
+    // صوت أوضح وأخف: opus أحادي 40k يكفي تمامًا ويبقى تحت أي حد
+    if (oggPath && fs.existsSync(oggPath)) {
+      const dur = Math.max(1, Number(durationSec) || 5);
+      if (fs.statSync(oggPath).size > dur * 7000) {
+        const tmpOgg = oggPath + '.fit.ogg';
+        await execFileAsync('ffmpeg', ['-y', '-i', oggPath, '-vn', '-c:a', 'libopus', '-ac', '1', '-b:a', '40k', '-ar', '48000', tmpOgg]);
+        fs.renameSync(tmpOgg, oggPath);
+      }
+    }
+  } catch (e) {
+    // لا نمنع الإرسال إن فشل الضغط الاحتياطي؛ يبقى الأصل كما هو
+    console.error('[ensureStickerSendable]', e.message);
+    try { if (fs.existsSync(webpPath + '.fit.webp')) fs.unlinkSync(webpPath + '.fit.webp'); } catch {}
+    try { if (oggPath && fs.existsSync(oggPath + '.fit.ogg')) fs.unlinkSync(oggPath + '.fit.ogg'); } catch {}
+  }
 }
 
 // relayMessage للقنوات يكتمل عند كتابة الـstanza فقط، ولا يرمي خطأ عند رفض
@@ -1860,82 +1969,74 @@ app.post(['/api/publish', '/api/submit'], upload.fields([{ name: 'video', maxCou
 
     // جودة عالية: أطول ضلع 512 بنسبة القصّ نفسها، والمحاولات تخفّض الجودة ثم الإطارات قبل الأبعاد
     let targetFps = 18, targetQuality = 72, targetSize = 512;
-    if (finalDuration > 30) { targetFps = 8; targetQuality = 38; }
-    else if (finalDuration > 20) { targetFps = 10; targetQuality = 45; }
-    else if (finalDuration > 12) { targetFps = 12; targetQuality = 55; }
-    else if (finalDuration > 7) { targetFps = 15; targetQuality = 64; }
+    if (finalDuration > 30) { targetFps = 7; targetQuality = 40; }
+    else if (finalDuration > 20) { targetFps = 9; targetQuality = 46; }
+    else if (finalDuration > 12) { targetFps = 11; targetQuality = 54; }
+    else if (finalDuration > 7) { targetFps = 14; targetQuality = 62; }
 
     const frame = parseFrameParams({ frameMode, frameZoom, frameX, frameY, frameBg });
     let voiceDuration = finalDuration;
     // ترميز WebP: preset picture + compression 3 بنفس q والأبعاد (512) —
     // جودة/وضوح كما هما أو أفضل وحجم أصغر، دون بطء compression 6.
-    const webpArgs = (q) => ['-vcodec', 'libwebp', '-lossless', '0', '-compression_level', '3',
-      '-q:v', String(q), '-loop', '0', '-preset', 'picture', '-threads', '0', '-an'];
+    const webpArgs = webpEncodeArgs;
     if (voiceMode) {
       try {
         const { stdout } = await execFileAsync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', audioFile.path]);
         const d = parseFloat(stdout);
         if (d > 0) voiceDuration = Math.min(d, 40);
       } catch {}
-      const frames = Math.max(15, Math.round(voiceDuration * 15));
       const imgDims = await getVideoDimensions(imageFile.path);
-      const { outW: vW, outH: vH } = computeOutputDims({ targetSize: 512, srcW: imgDims.width, srcH: imgDims.height, cropW: cw, cropH: ch });
-      // الستيكر والصوتان بالتوازي
-      await Promise.all([
-        execFileAsync('ffmpeg', [
+      // وضع الصوت أيضًا تحت حد واتساب، مع بقاء الصورة كاملة بشكلها
+      const encodeVoiceSticker = async ({ fps, quality, size }) => {
+        const { outW: vW, outH: vH } = computeOutputDims({ targetSize: size, srcW: imgDims.width, srcH: imgDims.height, cropW: cw, cropH: ch });
+        let voiceWmFilter = '';
+        if (showWatermark !== 'false') {
+          const wmLabel = (watermarkText || '@Layla_world').trim().replace(/[:'\\]/g, '');
+          const wmFontSize = Math.max(12, Math.round(Math.min(vW, vH) * 0.04));
+          voiceWmFilter = `,drawtext=text='${wmLabel}':fontcolor=white@0.92:fontsize=${wmFontSize}:box=1:boxcolor=black@0.45:boxborderw=4:x=w-text_w-8:y=h-text_h-8`;
+        }
+        const frames = Math.max(15, Math.round(voiceDuration * fps));
+        await execFileAsync('ffmpeg', [
           '-y', '-threads', '0', '-loop', '1', '-i', imageFile.path,
-          '-vf', `crop=iw*${cw}:ih*${ch}:iw*${cx}:ih*${cy},scale=${vW * 2}:${vH * 2}:force_original_aspect_ratio=increase,crop=${vW * 2}:${vH * 2},zoompan=z='1+0.10*sin(on/18)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=${vW}x${vH}:fps=15,format=yuva420p`,
-          '-t', String(voiceDuration), ...webpArgs(72), stickerPath
-        ]),
-        execFileAsync('ffmpeg', ['-y', '-i', audioFile.path, '-vn', '-af', 'apad=pad_dur=0.25', '-t', String(voiceDuration + 0.25), '-c:a', 'libopus', '-ac', '1', '-b:a', '48k', '-ar', '48000', oggPath]),
-        execFileAsync('ffmpeg', ['-y', '-i', audioFile.path, '-vn', '-t', String(voiceDuration), '-c:a', 'aac', '-b:a', '128k', m4aPath])
+          '-vf', `crop=iw*${cw}:ih*${ch}:iw*${cx}:ih*${cy},scale=${vW * 2}:${vH * 2}:force_original_aspect_ratio=increase,crop=${vW * 2}:${vH * 2},zoompan=z='1+0.10*sin(on/18)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=${vW}x${vH}:fps=${fps}${voiceWmFilter},format=yuva420p`,
+          '-t', String(voiceDuration), ...webpArgs(quality), stickerPath
+        ]);
+      };
+      const voiceInitial = voiceDuration > 20 ? { fps: 8, quality: 50, size: 512 }
+        : voiceDuration > 12 ? { fps: 10, quality: 58, size: 512 }
+        : { fps: 15, quality: 72, size: 512 };
+      await Promise.all([
+        fitWebpUnderCap(encodeVoiceSticker, stickerPath, voiceInitial),
+        execFileAsync('ffmpeg', ['-y', '-i', audioFile.path, '-vn', '-af', 'apad=pad_dur=0.25', '-t', String(voiceDuration + 0.25), '-c:a', 'libopus', '-ac', '1', '-b:a', '40k', '-ar', '48000', oggPath]),
+        execFileAsync('ffmpeg', ['-y', '-i', audioFile.path, '-vn', '-t', String(voiceDuration), '-c:a', 'aac', '-b:a', '96k', m4aPath])
       ]);
-      await addStickerExif(stickerPath);
       cleanupUploads();
     } else {
     // فحص واحد للأبعاد والصوت معًا بدل فحصين
     const [srcDims, hasAudio] = await Promise.all([getVideoDimensions(inputVideoPath), videoHasAudio(inputVideoPath)]);
-    const MAX_WEBP_BYTES = 475 * 1024;
-
-    const encodeSticker = async () => {
-      let attempt = 0;
-      while (attempt < 5) {
-        const { graph } = buildStickerFilterGraph({
-          targetSize, targetFps, spd,
-          srcW: srcDims.width, srcH: srcDims.height,
-          cx, cy, cw, ch, frame,
-          showWatermark, watermarkText, overlayText, textColor, textX, textY
-        });
-        await execFileAsync('ffmpeg', [
-          '-y', '-threads', '0', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath,
-          '-t', String(finalDuration), '-filter_complex', graph, '-map', '[out]',
-          ...webpArgs(targetQuality), stickerPath
-        ]);
-        const size = fs.statSync(stickerPath).size;
-        if (size <= MAX_WEBP_BYTES) break;
-        // قفزة محسوبة من نسبة التجاوز بدل خفض 10 كل مرة (محاولات كاملة متكررة):
-        // نحافظ على الأبعاد 512 والوضوح، ونخفّض q بما يكفي دفعة واحدة،
-        // ثم fps، والأبعاد آخر حل فقط.
-        const ratio = MAX_WEBP_BYTES / size;
-        if (targetQuality > 34) {
-          targetQuality = Math.max(34, Math.floor(targetQuality * Math.sqrt(ratio) * 0.92));
-          if (ratio < 0.55 && targetFps > 8) targetFps = Math.max(8, Math.round(targetFps * 0.8));
-        } else if (targetFps > 6) targetFps = Math.max(6, Math.floor(targetFps * ratio));
-        else targetSize = Math.max(256, Math.round(targetSize * Math.sqrt(ratio)));
-        attempt++;
-      }
-      await addStickerExif(stickerPath); // مرة واحدة على الناتج النهائي فقط
-    };
+    const encodeSticker = () => fitWebpUnderCap(async ({ fps, quality, size }) => {
+      const { graph } = buildStickerFilterGraph({
+        targetSize: size, targetFps: fps, spd,
+        srcW: srcDims.width, srcH: srcDims.height,
+        cx, cy, cw, ch, frame,
+        showWatermark, watermarkText, overlayText, textColor, textX, textY
+      });
+      await execFileAsync('ffmpeg', [
+        '-y', '-threads', '0', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath,
+        '-t', String(finalDuration), '-filter_complex', graph, '-map', '[out]',
+        ...webpArgs(quality), stickerPath
+      ]);
+    }, stickerPath, { fps: targetFps, quality: targetQuality, size: targetSize });
     const encodeAudio = async () => {
       if (hasAudio) {
         await Promise.all([
-          execFileAsync('ffmpeg', ['-y', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath, '-vn', '-af', `atempo=${spd},apad=pad_dur=0.25`, '-t', String(finalDuration + 0.25), '-c:a', 'libopus', '-ac', '1', '-b:a', '48k', '-ar', '48000', oggPath]),
-          execFileAsync('ffmpeg', ['-y', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath, '-vn', '-af', `atempo=${spd}`, '-t', String(finalDuration), '-c:a', 'aac', '-b:a', '128k', m4aPath])
+          execFileAsync('ffmpeg', ['-y', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath, '-vn', '-af', `atempo=${spd},apad=pad_dur=0.25`, '-t', String(finalDuration + 0.25), '-c:a', 'libopus', '-ac', '1', '-b:a', '40k', '-ar', '48000', oggPath]),
+          execFileAsync('ffmpeg', ['-y', '-ss', String(start), '-t', String(rawDuration), '-i', inputVideoPath, '-vn', '-af', `atempo=${spd}`, '-t', String(finalDuration), '-c:a', 'aac', '-b:a', '96k', m4aPath])
         ]);
       } else {
         await Promise.all([
-          execFileAsync('ffmpeg', ['-y', '-f', 'lavfi', '-i', 'anullsrc=channel_layout=mono:sample_rate=48000', '-t', String(finalDuration + 0.25), '-c:a', 'libopus', '-b:a', '48k', oggPath]),
-          execFileAsync('ffmpeg', ['-y', '-f', 'lavfi', '-i', 'anullsrc=channel_layout=mono:sample_rate=44100', '-t', String(finalDuration), '-c:a', 'aac', '-b:a', '128k', m4aPath])
+          execFileAsync('ffmpeg', ['-y', '-f', 'lavfi', '-i', 'anullsrc=channel_layout=mono:sample_rate=48000', '-t', String(finalDuration + 0.25), '-c:a', 'libopus', '-b:a', '40k', oggPath]),
+          execFileAsync('ffmpeg', ['-y', '-f', 'lavfi', '-i', 'anullsrc=channel_layout=mono:sample_rate=44100', '-t', String(finalDuration), '-c:a', 'aac', '-b:a', '96k', m4aPath])
         ]);
       }
     };
@@ -2023,6 +2124,10 @@ module.exports = {
   computeFrameGeometry,
   computeOutputDims,
   buildStickerFilterGraph,
+  MAX_WEBP_BYTES,
+  fitWebpUnderCap,
+  ensureStickerSendable,
+  webpEncodeArgs,
   getVideoDimensions,
   getWebpDimensions,
   notifyPendingSubmission,

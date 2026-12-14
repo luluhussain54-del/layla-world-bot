@@ -649,6 +649,16 @@ body.dark-mode .share-card .pill{background:rgba(58,30,102,.85)}
   .hero-ctas{gap:6px}
   .cat-bar .section-card{flex-basis:66px}
 }
+/* اختيار العلامة المائية: زران كبيران واضحان */
+.wm-choices{display:flex;gap:10px}
+.wm-choice{flex:1 1 0;min-width:0;min-height:56px;border-radius:18px;border:2px solid rgba(196,181,253,.85);
+  background:rgba(255,255,255,.72);backdrop-filter:blur(8px);color:var(--text);font-weight:900;font-size:15px;
+  padding:12px 6px;text-align:center;white-space:nowrap;cursor:pointer;
+  box-shadow:0 6px 14px rgba(109,40,217,.10)}
+body.dark-mode .wm-choice{background:rgba(58,30,102,.72)}
+.wm-choice.active{background:linear-gradient(135deg,#a855f7,#ec4899);color:#fff;border-color:transparent;
+  box-shadow:0 12px 26px rgba(190,24,140,.38),inset 0 1px 0 rgba(255,255,255,.5)}
+.wm-text-wrap{margin-top:10px}
 </style>
 </head>
 <body>
@@ -874,7 +884,13 @@ body.dark-mode .share-card .pill{background:rgba(58,30,102,.85)}
           <div><label class="label">عنوان الستيكر (اختياري)</label><input type="text" id="stickerTitle" placeholder="اتركيه فارغاً أو اكتبي اسماً..." oninput="updateSummary()" /></div>
           <div><label class="label">القسم</label><select id="stickerCategory" onchange="updateSummary()"></select></div>
           <div><label class="label">نص إضافي على الستيكر (اسحبيه في المعاينة)</label><input type="text" id="overlayText" placeholder="اكتبي عبارة قصيرة..." oninput="applyFrame()" /><div class="color-choices"><button type="button" class="chip active" data-tcolor="white" onclick="setTextColor('white')">أبيض</button><button type="button" class="chip" data-tcolor="yellow" onclick="setTextColor('yellow')">أصفر</button><button type="button" class="chip" data-tcolor="pink" onclick="setTextColor('pink')">وردي</button></div></div>
-          <div><label class="label">حقوق العلامة المائية</label><input type="text" id="watermarkText" class="ltr" value="@Layla_world" oninput="applyFrame()" /></div>
+          <div><label class="label">💧 العلامة المائية</label>
+            <div class="wm-choices" role="group" aria-label="اختيار العلامة المائية">
+              <button type="button" class="wm-choice active" id="wmWithBtn" aria-pressed="true" onclick="setWatermarkChoice(true)">💧 بعلامة مائية</button>
+              <button type="button" class="wm-choice" id="wmWithoutBtn" aria-pressed="false" onclick="setWatermarkChoice(false)">✨ بدون علامة مائية</button>
+            </div>
+            <div class="wm-text-wrap" id="wmTextWrap"><label class="label">نص العلامة المائية</label><input type="text" id="watermarkText" class="ltr" value="@Layla_world" oninput="applyFrame()" /></div>
+          </div>
         </div>
         <div class="step-nav">
           <button class="btn secondary" onclick="goStep(2)">→ رجوع</button>
@@ -1954,6 +1970,22 @@ function smartFrame(){
   }catch(e){ return fallback(); }
   applyFrame();
 }
+/* اختيار العلامة المائية: بعلامة (الافتراضي) أو بدون، ويُحفظ آخر اختيار */
+let showWatermarkChoice=localStorage.getItem('layla_watermark')!=='without';
+function setWatermarkChoice(withWm){
+  showWatermarkChoice=Boolean(withWm);
+  try{localStorage.setItem('layla_watermark',showWatermarkChoice?'with':'without');}catch(e){}
+  const wb=document.getElementById('wmWithBtn'), nb=document.getElementById('wmWithoutBtn');
+  if(wb){wb.classList.toggle('active',showWatermarkChoice);wb.setAttribute('aria-pressed',showWatermarkChoice?'true':'false');}
+  if(nb){nb.classList.toggle('active',!showWatermarkChoice);nb.setAttribute('aria-pressed',!showWatermarkChoice?'true':'false');}
+  const wrap=document.getElementById('wmTextWrap');
+  if(wrap) wrap.style.display=showWatermarkChoice?'block':'none';
+  const inp=document.getElementById('watermarkText');
+  if(inp) inp.disabled=!showWatermarkChoice;
+  const fwm=document.getElementById('finalWm');
+  if(fwm) fwm.style.display=showWatermarkChoice?'block':'none';
+  applyFrame(); updateSummary();
+}
 function applyFrame(){
   const r=frameState.rect;
   const frame=document.getElementById('cropFrame');
@@ -2000,7 +2032,7 @@ function applyFrame(){
   }
   const wm=document.getElementById('watermarkText');
   const fwm=document.getElementById('finalWm');
-  if(wm&&fwm) fwm.innerText=wm.value.trim()||'@Layla_world';
+  if(wm&&fwm){fwm.innerText=wm.value.trim()||'@Layla_world';fwm.style.display=showWatermarkChoice?'block':'none';}
   const posX=document.getElementById('framePosX'), posY=document.getElementById('framePosY');
   if(posX&&posY){
     const travelX=Math.max(0,1-r.w), travelY=Math.max(0,1-r.h);
@@ -2325,9 +2357,10 @@ function updateSummary(){
   const cat=document.getElementById('stickerCategory').value;
   const dest=[phone?'رقمي':null,channel?'القناة':null].filter(Boolean).join(' + ')||'لا وجهة مختارة ⚠️';
   const frameLabel=frameState.mode==='full'?'الفيديو كامل مع خلفية':frameState.mode==='smart'?'قص ذكي حول المحتوى':frameState.mode==='square'?'مربع 1:1 من اختيارك':'قصّ حرّ من اختيارك';
+  const wmLabel=showWatermarkChoice?'💧 بعلامة مائية':'✨ بدون علامة مائية';
   document.getElementById('publishSummary').innerHTML=isAdmin
-    ?`🎀 <b>${esc(title)}</b> • قسم ${esc(cat)}<br>🖼️ الإطار: <b>${frameLabel}</b> • الحجم ${Math.round(frameState.zoom*100)}%<br>📤 يصل إلى: <b>${dest}</b> كستيكر صوتي`
-    :`🎀 <b>${esc(title)}</b> • قسم ${esc(cat)}<br>🖼️ الإطار: <b>${frameLabel}</b> • الحجم ${Math.round(frameState.zoom*100)}%<br>💜 سيصل ستيكرك إلى ليلى للموافقة قبل النشر`;
+    ?`🎀 <b>${esc(title)}</b> • قسم ${esc(cat)}<br>🖼️ الإطار: <b>${frameLabel}</b> • الحجم ${Math.round(frameState.zoom*100)}%<br>${wmLabel}<br>📤 يصل إلى: <b>${dest}</b> كستيكر صوتي`
+    :`🎀 <b>${esc(title)}</b> • قسم ${esc(cat)}<br>🖼️ الإطار: <b>${frameLabel}</b> • الحجم ${Math.round(frameState.zoom*100)}%<br>${wmLabel}<br>💜 سيصل ستيكرك إلى ليلى للموافقة قبل النشر`;
   document.getElementById('publishBtn').innerText=isAdmin?'🚀 معالجة ونشر الستيكر الصوتي':'📤 إرسال إلى ليلى للموافقة';
   document.getElementById('publishBtn').disabled=!previewReady||(isAdmin&&!(phone||channel));
 }
@@ -2347,6 +2380,7 @@ async function publishSticker(){
     fd.append('title',document.getElementById('stickerTitle').value);
     fd.append('category',document.getElementById('stickerCategory').value);
     fd.append('overlayText',document.getElementById('overlayText').value);
+    fd.append('showWatermark',showWatermarkChoice?'true':'false');
     fd.append('watermarkText',document.getElementById('watermarkText').value);
     fd.append('startTime',document.getElementById('startTime').value);
     fd.append('endTime',document.getElementById('endTime').value);
@@ -2427,6 +2461,7 @@ async function resetWaSession(){
 document.getElementById('stickerCategory').innerHTML=
   CATEGORIES.map(c=>`<option value="${c.name}">${c.icon} ${c.name}</option>`).join('');
 document.getElementById('stickerCategory').value='مضحك';
+setWatermarkChoice(showWatermarkChoice);
 applyFrame();
 syncTrimUi();
 checkAdminSession();

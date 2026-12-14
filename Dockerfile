@@ -11,6 +11,7 @@ RUN apt-get update && apt-get install -y \
     && pip3 install --no-cache-dir --break-system-packages -U \
         "yt-dlp[default,curl-cffi]" \
         gallery-dl \
+        Pillow \
     && yt-dlp --version \
     && gallery-dl --version \
     && rm -rf /var/lib/apt/lists/*
