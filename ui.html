@@ -590,6 +590,11 @@ body.dark-mode .sticker-card .thumb{background:linear-gradient(140deg,#4a2456,#3
 .sound-badge{background:rgba(76,29,149,.66);backdrop-filter:blur(6px)}
 .card-footer .play-btn{background:linear-gradient(135deg,#a855f7,#ec4899);color:#fff;border:none;
   box-shadow:0 10px 22px rgba(190,24,140,.32),inset 0 1px 0 rgba(255,255,255,.5);border-radius:999px}
+.card-footer .resend-btn{width:100%;max-width:100%;min-width:0;min-height:42px;display:flex;align-items:center;justify-content:center;gap:6px;
+  font-size:11px;font-weight:900;line-height:1.2;padding:8px 4px;text-align:center;white-space:nowrap;word-break:keep-all;
+  background:linear-gradient(135deg,#25d366,#128c7e);color:#fff;border:none;border-radius:999px;
+  box-shadow:0 10px 22px rgba(18,140,126,.32),inset 0 1px 0 rgba(255,255,255,.5);cursor:pointer}
+.card-footer .resend-btn:active{transform:scale(.98)}
 .mini-btn{background:rgba(255,255,255,.8);border:1.5px solid rgba(196,181,253,.7);box-shadow:0 6px 14px rgba(109,40,217,.12)}
 body.dark-mode .mini-btn{background:rgba(58,30,102,.8)}
 .mini-btn.fav-on{background:linear-gradient(135deg,#fbbf24,#f59e0b)}
@@ -1235,6 +1240,7 @@ function cardHtml(s,admin){
         <button class="pill mini-btn ${s.favoriteByMe?'fav-on':''}" data-fav-btn="${esc(s.id)}" aria-label="المفضلة" title="المفضلة" onclick="favoriteSticker(this,'${esc(s.id)}')"><span class="ic">${s.favoriteByMe?'⭐':'☆'}</span></button>
         <button class="pill mini-btn" aria-label="المزيد من الإجراءات" title="المزيد" onclick="openStickerMenu('${esc(s.id)}')"><span class="ic">⋯</span></button>
       </div>
+      ${admin?`<button class="pill resend-btn" aria-label="إعادة إرسال إلى واتساب" onclick="resendSticker('${esc(s.id)}')">📤 إعادة إرسال إلى واتساب</button>`:''}
     </div>
   </div>`;
 }
@@ -1258,7 +1264,7 @@ function openStickerMenu(id){
     ${isAdmin?`<div class="sheet-admin">
       <p class="sheet-admin-label">👑 إدارة ليلى</p>
       <button class="sheet-item" onclick="closeStickerMenu();editSticker('${eid}')"><span class="sic">✏️</span>تعديل</button>
-      <button class="sheet-item" onclick="closeStickerMenu();resendSticker('${eid}')"><span class="sic">📤</span>إرسال</button>
+      <button class="sheet-item" onclick="closeStickerMenu();resendSticker('${eid}')"><span class="sic">📤</span>إعادة إرسال إلى واتساب</button>
       <button class="sheet-item danger" onclick="closeStickerMenu();deleteSticker('${eid}')"><span class="sic">🗑️</span>حذف</button>
     </div>`:''}`;
   document.getElementById('stickerMenu').style.display='flex';
@@ -1309,8 +1315,9 @@ function renderHome(){
           <div class="card-icon-row">
             <button class="pill mini-btn" data-like-btn="${esc(day.id)}" aria-label="إعجاب" title="إعجاب" onclick="likeSticker(this,'${esc(day.id)}')"><span class="ic">${day.likedByMe?'❤️':'🤍'}</span></button>
             <button class="pill mini-btn ${day.favoriteByMe?'fav-on':''}" data-fav-btn="${esc(day.id)}" aria-label="المفضلة" title="المفضلة" onclick="favoriteSticker(this,'${esc(day.id)}')"><span class="ic">${day.favoriteByMe?'⭐':'☆'}</span></button>
-            <button class="pill mini-btn" aria-label="المزيد من الإجراءات" title="المزيد" onclick="openStickerMenu('${esc(day.id)}')"><span class="ic">⋯</span></button>
+            <button class="pill mini-btn" aria-label="المزيد من الإجراءات" title="المزيد" onclick="openStickerMenu('${esc(day.id)}')"><span class="ic"><span class="ic">⋯</span></button>
           </div>
+          ${isAdmin?`<button class="pill resend-btn" aria-label="إعادة إرسال إلى واتساب" onclick="resendSticker('${esc(day.id)}')">📤 إعادة إرسال إلى واتساب</button>`:''}
         </div>
       </div>
     </div>`:'';
