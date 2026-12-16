@@ -664,6 +664,187 @@ body.dark-mode .wm-choice{background:rgba(58,30,102,.72)}
 .wm-choice.active{background:linear-gradient(135deg,#a855f7,#ec4899);color:#fff;border-color:transparent;
   box-shadow:0 12px 26px rgba(190,24,140,.38),inset 0 1px 0 rgba(255,255,255,.5)}
 .wm-text-wrap{margin-top:10px}
+
+/* ===== إعادة تصميم 2026-12-16: ملكي متوهج — أورورا عميقة + ذهبي + زجاج ===== */
+:root{--royal:#4c1d95;--royal2:#6d28d9;--magenta:#db2777;--rose:#f472b6;--gold:#f59e0b;--gold-soft:#fcd34d;
+  --shadow-lux:0 24px 54px rgba(76,29,149,.22),0 6px 18px rgba(219,39,119,.12)}
+::selection{background:#f9a8d4;color:#4c1d95}
+body{background:
+  radial-gradient(640px 400px at 95% -90px,rgba(251,207,232,.95),transparent 62%),
+  radial-gradient(720px 460px at -12% 260px,rgba(196,181,253,.9),transparent 62%),
+  radial-gradient(580px 400px at 108% 58%,rgba(254,215,170,.8),transparent 62%),
+  radial-gradient(520px 360px at -8% 88%,rgba(249,168,212,.55),transparent 62%),
+  linear-gradient(180deg,#e3d0ff 0%,#f3e8ff 30%,#fff0f7 68%,#fdf4ff 100%);background-attachment:fixed}
+body.dark-mode{background:
+  radial-gradient(640px 400px at 95% -90px,rgba(219,39,119,.38),transparent 62%),
+  radial-gradient(720px 460px at -12% 260px,rgba(109,40,217,.5),transparent 62%),
+  radial-gradient(580px 400px at 108% 58%,rgba(245,158,11,.22),transparent 62%),
+  linear-gradient(180deg,#2a1150 0%,#20093f 55%,#180730 100%);background-attachment:fixed}
+/* حبوب علوية */
+.brand-pill,.account-pill{box-shadow:0 14px 32px rgba(76,29,149,.18);border-color:rgba(255,255,255,.85)}
+.brand-pill .crown{filter:drop-shadow(0 3px 6px rgba(245,158,11,.55))}
+.brand-pill h4{background:linear-gradient(100deg,var(--royal),var(--magenta));-webkit-background-clip:text;background-clip:text;color:transparent}
+body.dark-mode .brand-pill h4{background:linear-gradient(100deg,#e9d5ff,#f9a8d4);-webkit-background-clip:text;background-clip:text;color:transparent}
+.account-pill .acc-ic{background:linear-gradient(145deg,var(--rose),var(--royal2));box-shadow:0 8px 18px rgba(219,39,119,.45)}
+/* البطل الملكي */
+.hero-panel{border-radius:36px;border:1px solid rgba(255,255,255,.55);box-shadow:var(--shadow-lux);
+  background:
+    radial-gradient(340px 240px at 88% -40px,rgba(244,114,182,.55),transparent 65%),
+    radial-gradient(300px 260px at 4% 110%,rgba(245,158,11,.38),transparent 65%),
+    linear-gradient(150deg,#5b21b6 0%,#7c3aed 42%,#a21caf 78%,#db2777 115%)}
+body.dark-mode .hero-panel{background:
+    radial-gradient(340px 240px at 88% -40px,rgba(244,114,182,.45),transparent 65%),
+    radial-gradient(300px 260px at 4% 110%,rgba(245,158,11,.3),transparent 65%),
+    linear-gradient(150deg,#3b1478 0%,#5b21b6 45%,#86198f 80%,#9d174d 115%)}
+.hero-panel::before{background:
+  radial-gradient(2px 2px at 18% 22%,rgba(255,255,255,.95),transparent 60%),
+  radial-gradient(2px 2px at 32% 68%,rgba(255,255,255,.8),transparent 60%),
+  radial-gradient(2.5px 2.5px at 58% 14%,rgba(252,211,77,.95),transparent 60%),
+  radial-gradient(2px 2px at 72% 82%,rgba(255,255,255,.85),transparent 60%),
+  radial-gradient(2px 2px at 44% 40%,rgba(249,168,212,.9),transparent 60%),
+  radial-gradient(300px 200px at 12% 0%,rgba(249,168,212,.35),transparent 65%)}
+.hero-panel::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.16) 46%,transparent 60%);
+  background-size:260% 100%;animation:heroSheen 7s ease-in-out infinite}
+@keyframes heroSheen{0%,55%{background-position:120% 0}85%,100%{background-position:-60% 0}}
+.hero-copy{z-index:2}
+.hero-crown{font-size:30px;filter:drop-shadow(0 6px 12px rgba(245,158,11,.65))}
+.hero-logo{background:linear-gradient(100deg,#fff 8%,#fbcfe8 38%,#f9a8d4 62%,#fcd34d 105%);
+  background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 6px 16px rgba(40,4,80,.45));animation:logoShine 6s ease-in-out infinite}
+@keyframes logoShine{0%,100%{background-position:0% 0}50%{background-position:90% 0}}
+.hero-tag{color:#fdf4ff;text-shadow:0 2px 10px rgba(40,4,80,.4)}
+body.dark-mode .hero-tag{color:#fdf4ff}
+.hero-badge{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;margin:10px auto 0;padding:5px 14px;border-radius:999px;
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);color:#fff;font-size:12px;font-weight:900;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+body.dark-mode .hero-search{background:rgba(255,255,255,.94)}
+body.dark-mode .hero-search input[type=search]{color:#4c1d95}
+.hero-search{background:rgba(255,255,255,.94);border:2px solid rgba(252,211,77,.75);
+  box-shadow:0 14px 30px rgba(40,4,80,.35)}
+.hero-search button{background:linear-gradient(145deg,var(--rose),var(--royal2));box-shadow:0 8px 18px rgba(219,39,119,.5)}
+.cta-main{position:relative;overflow:hidden;background:linear-gradient(135deg,#f59e0b,#ec4899 55%,#db2777);
+  box-shadow:0 16px 34px rgba(219,39,119,.5),inset 0 1px 0 rgba(255,255,255,.6)}
+.cta-main::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%);
+  transform:translateX(160%);animation:ctaShine 3.6s ease-in-out infinite}
+@keyframes ctaShine{0%,60%{transform:translateX(160%)}90%,100%{transform:translateX(-160%)}}
+.cta-channel{background:rgba(255,255,255,.14);border:2px solid #4ade80;color:#bbf7d0;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 12px 26px rgba(6,60,40,.35)}
+body.dark-mode .cta-channel{background:rgba(255,255,255,.12);color:#bbf7d0}
+.hero-img2{border-radius:999px 999px 30px 30px;
+  background:linear-gradient(#fff,#fff) padding-box,linear-gradient(165deg,#fcd34d,#f472b6 45%,#a78bfa) border-box;
+  box-shadow:0 22px 44px rgba(30,2,70,.5),0 0 0 6px rgba(255,255,255,.14),0 0 42px rgba(244,114,182,.45)}
+.sparkle{color:#fcd34d;text-shadow:0 0 12px rgba(252,211,77,.9)}
+.sp3{color:#f9a8d4}.sp4{color:#fff}
+/* فقاعات صوت زجاجية عائمة فوق الصورة */
+.hero-bubble{position:absolute;z-index:3;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:19px;color:#fff;background:rgba(255,255,255,.18);border:1.5px solid rgba(255,255,255,.65);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 12px 26px rgba(30,2,70,.4);
+  animation:bubbleFloat 4.6s ease-in-out infinite;pointer-events:none}
+.hb1{top:64px;inset-inline-end:8px}
+.hb2{bottom:88px;inset-inline-end:16px;width:38px;height:38px;font-size:16px;animation-delay:1.1s}
+.hb3{bottom:18px;inset-inline-start:46%;width:36px;height:36px;font-size:15px;animation-delay:2s}
+@keyframes bubbleFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-11px)}}
+/* لوحات وعناوين */
+.home-panel,.card{border-radius:30px;box-shadow:var(--shadow-lux)}
+.panel-title2{font-size:19px}
+.section-title{background:linear-gradient(100deg,var(--royal),var(--magenta));-webkit-background-clip:text;background-clip:text;color:transparent}
+body.dark-mode .section-title{background:linear-gradient(100deg,#e9d5ff,#f9a8d4);-webkit-background-clip:text;background-clip:text}
+.section-title::after{background:linear-gradient(90deg,var(--gold-soft),var(--rose),transparent);height:2px;border-radius:99px}
+.view-all{border-color:rgba(219,39,119,.4);color:var(--magenta);font-weight:900}
+body.dark-mode .view-all{color:#f9a8d4}
+/* الأقسام: جواهر ثلاثية الأبعاد */
+.cat-bar{padding-top:16px}
+.cat-bar .section-card .ic{width:56px;height:56px;border-radius:20px;font-size:26px;
+  border:2px solid rgba(255,255,255,.9);
+  box-shadow:0 14px 26px rgba(76,29,149,.28),inset 0 3px 6px rgba(255,255,255,.65),inset 0 -6px 10px rgba(30,2,70,.22)}
+.cat-bar .section-card h3{font-size:12px;color:var(--royal)}
+body.dark-mode .cat-bar .section-card h3{color:#f5efff}
+.cat-bar .section-card .count{background:linear-gradient(135deg,#fef3c7,#fbcfe8);color:#9d174d;box-shadow:0 4px 10px rgba(219,39,119,.16)}
+body.dark-mode .cat-bar .section-card .count{background:linear-gradient(135deg,#6b4d16,#5b2150);color:#fde68a}
+/* اللوحة الصوتية */
+.audio-panel{border-radius:30px;box-shadow:0 26px 56px rgba(76,29,149,.42);
+  background:
+    radial-gradient(320px 220px at 92% -30px,rgba(244,114,182,.6),transparent 65%),
+    radial-gradient(280px 240px at 2% 115%,rgba(245,158,11,.4),transparent 65%),
+    linear-gradient(150deg,#6d28d9,#7c3aed 45%,#a21caf 90%)}
+.audio-visual .phones svg{width:84px;height:84px;display:block}
+.audio-visual .phones{background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.45);border-radius:50%;
+  padding:10px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.wave i{background:linear-gradient(180deg,#fff,#f9a8d4 45%,#e879f9);box-shadow:0 0 12px rgba(249,168,212,.75)}
+.audio-listen .listen-btn{padding:12px 38px;font-size:16px;background:linear-gradient(135deg,#fff,#fdf2f8)}
+/* بطاقات الستيكرات: إطار متدرج ولمعة */
+.sticker-card{border-radius:26px;padding:11px;border:2px solid transparent;
+  background:linear-gradient(170deg,rgba(255,255,255,.96),rgba(250,245,255,.88)) padding-box,
+             linear-gradient(160deg,rgba(252,211,77,.85),rgba(244,114,182,.75),rgba(167,139,250,.85)) border-box;
+  box-shadow:0 18px 38px rgba(76,29,149,.18)}
+body.dark-mode .sticker-card{background:linear-gradient(170deg,rgba(76,29,149,.6),rgba(46,20,84,.55)) padding-box,
+  linear-gradient(160deg,rgba(252,211,77,.7),rgba(244,114,182,.6),rgba(167,139,250,.7)) border-box}
+.sticker-card .thumb{border-radius:20px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.7)}
+.sound-badge{background:linear-gradient(135deg,rgba(109,40,217,.85),rgba(219,39,119,.85))}
+.ready{background:linear-gradient(135deg,#16a34a,#128c7e);box-shadow:0 6px 14px rgba(18,140,126,.4)}
+.sticker-title{font-size:14.5px;color:var(--royal)}
+body.dark-mode .sticker-title{color:#f5efff}
+.card-footer .play-btn{min-height:46px;font-size:14px;background:linear-gradient(135deg,#8b5cf6,#ec4899 70%,#db2777);
+  box-shadow:0 14px 28px rgba(190,24,140,.4),inset 0 1px 0 rgba(255,255,255,.55)}
+.card-footer .resend-btn{min-height:44px}
+.mini-btn{width:42px;height:42px;flex-basis:42px;box-shadow:0 8px 18px rgba(76,29,149,.16)}
+.chip{font-weight:900}
+.chip.active{background:linear-gradient(135deg,#8b5cf6,#ec4899);box-shadow:0 10px 22px rgba(190,24,140,.38)}
+/* ستيكر اليوم ذهبي متوهج */
+.featured-card{border-radius:30px;box-shadow:0 26px 54px rgba(217,119,6,.3)}
+.featured-card::before{background:linear-gradient(140deg,#fde68a,#f59e0b,#ec4899,#8b5cf6,#f59e0b);background-size:220% 220%;
+  animation:goldFlow 5s ease-in-out infinite}
+@keyframes goldFlow{0%,100%{background-position:0% 0%}50%{background-position:100% 100%}}
+.featured-card .fc-badge{padding:6px 14px;font-size:13px}
+/* المزايا والقناة */
+.features-bar .feature .fic{width:52px;height:52px;border-radius:18px;font-size:26px;
+  background:linear-gradient(145deg,#fff,#f3e8ff);box-shadow:0 12px 24px rgba(76,29,149,.18),inset 0 2px 4px #fff}
+.join-banner{border-radius:30px;padding:18px;box-shadow:0 26px 54px rgba(18,140,126,.42);
+  background:linear-gradient(120deg,#0f766e,#25d366 42%,#7c3aed 135%)}
+.join-banner b{font-size:17.5px}
+.share-card img{border-radius:24px!important;border:3px solid transparent!important;
+  background:linear-gradient(#fff,#fff) padding-box,linear-gradient(150deg,#fcd34d,#ec4899,#8b5cf6) border-box}
+/* الاستوديو وباقي الشاشات */
+.card-head .ic{width:48px;height:48px;font-size:22px;color:#fff;border:2px solid rgba(255,255,255,.85);
+  background:linear-gradient(145deg,#a855f7,#db2777);box-shadow:0 12px 24px rgba(190,24,140,.35)}
+.step-dot{border-radius:999px;padding:10px 2px}
+.step-dot.active{background:linear-gradient(135deg,#8b5cf6,#ec4899);box-shadow:0 10px 22px rgba(190,24,140,.38)}
+.file-zone{border:2.5px dashed rgba(219,39,119,.55);border-radius:24px;
+  background:linear-gradient(150deg,rgba(253,242,248,.9),rgba(243,232,255,.85))}
+body.dark-mode .file-zone{background:linear-gradient(150deg,rgba(88,28,80,.5),rgba(58,30,102,.6))}
+.file-zone .ic{width:52px;height:52px;border-radius:18px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(145deg,#f9a8d4,#8b5cf6);box-shadow:0 12px 24px rgba(190,24,140,.35)}
+input[type=text],input[type=url],input[type=tel],input[type=password],input[type=number],input[type=search],select{border-radius:18px}
+input:focus,select:focus{border-color:var(--magenta);box-shadow:0 0 0 4px rgba(219,39,119,.18)}
+.btn{border-radius:18px;background:linear-gradient(135deg,#8b5cf6,#ec4899);box-shadow:0 14px 28px rgba(190,24,140,.36),inset 0 1px 0 rgba(255,255,255,.55)}
+.btn.green{background:linear-gradient(135deg,#25d366,#128c7e)}
+.btn.secondary{background:rgba(255,255,255,.8)}
+body.dark-mode .btn.secondary{background:rgba(58,30,102,.85)}
+.dest{border-radius:24px}
+.dest:has(input:checked){border-color:rgba(219,39,119,.6);box-shadow:0 14px 30px rgba(190,24,140,.2);
+  background:linear-gradient(150deg,rgba(253,242,248,.95),rgba(243,232,255,.9))}
+body.dark-mode .dest:has(input:checked){background:linear-gradient(150deg,rgba(88,28,80,.55),rgba(58,30,102,.65))}
+.wm-choice{border-radius:20px}
+.stat{border-radius:24px}
+.stat b{background:linear-gradient(100deg,var(--royal2),var(--magenta));-webkit-background-clip:text;background-clip:text;color:transparent}
+body.dark-mode .stat b{background:linear-gradient(100deg,#d8b4fe,#f9a8d4);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* التنقل السفلي */
+.bottom-nav{border-radius:36px;background:linear-gradient(135deg,rgba(91,33,182,.94),rgba(76,29,149,.96) 55%,rgba(157,23,77,.94));
+  box-shadow:0 26px 56px rgba(40,4,80,.55)}
+.nav-item.active{background:rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.nav-item.center .ic{background:linear-gradient(145deg,#f59e0b,#ec4899 55%,#8b5cf6);
+  box-shadow:0 18px 36px rgba(219,39,119,.6),0 0 0 5px rgba(255,255,255,.25)}
+.nav-item.center.active .ic{background:linear-gradient(145deg,#fbbf24,#f472b6 55%,#7c3aed)}
+@media(max-width:520px){
+  .hero-panel{border-radius:32px}
+  .hero-bubble{width:40px;height:40px}
+  .hb1{top:56px}.hb2{bottom:76px}
+  .cat-bar .section-card .ic{width:54px;height:54px}
+}
+@media(prefers-reduced-motion:reduce){
+  .hero-panel::after,.hero-logo,.cta-main::after,.hero-bubble,.featured-card::before{animation:none}
+}
 </style>
 </head>
 <body>
@@ -678,11 +859,12 @@ body.dark-mode .wm-choice{background:rgba(58,30,102,.72)}
       <span id="accountTopLabel">ليلى ⌄</span><span class="acc-ic">👤</span>
     </button>
   </div>
-  <div class="hero-panel"><span class="sparkle sp1" aria-hidden="true">✦</span><span class="sparkle sp2" aria-hidden="true">💗</span><span class="sparkle sp3" aria-hidden="true">✦</span><span class="sparkle sp4" aria-hidden="true">♪</span>
+  <div class="hero-panel"><span class="sparkle sp1" aria-hidden="true">✦</span><span class="sparkle sp2" aria-hidden="true">💗</span><span class="sparkle sp3" aria-hidden="true">✦</span><span class="sparkle sp4" aria-hidden="true">♪</span><span class="hero-bubble hb1" aria-hidden="true">🔊</span><span class="hero-bubble hb2" aria-hidden="true">💗</span><span class="hero-bubble hb3" aria-hidden="true">♪</span>
     <div class="hero-copy">
       <div class="hero-crown">👑</div>
       <h1 class="hero-logo">LAYLA<br />WORLD</h1>
       <p class="hero-tag">عالم مليء بالستيكرات المميزة <span class="heart">💗</span></p>
+      <span class="hero-badge">🔊 ستيكرات صوتية بصوتها</span>
       <div class="hero-search">
         <input type="search" id="homeSearch" placeholder="ابحث عن ستيكر..." oninput="renderHome()" onfocus="focusHomeSearch(this)" />
         <button aria-label="بحث" title="بحث" onclick="goHomeSearch()">🔍</button>
@@ -877,7 +1059,7 @@ body.dark-mode .wm-choice{background:rgba(58,30,102,.72)}
           <button type="button" class="btn secondary" onclick="togglePreviewPlay()">▶️ / ⏸️ تشغيل وإيقاف</button>
           <button type="button" class="btn secondary" onclick="togglePreviewSound()">🔊 / 🔇 الصوت</button>
         </div>
-        <p style="color:var(--muted);font-weight:700;font-size:13px" id="frameHint">الستيكر يخرج بشكل الإطار نفسه دون مربع إجباري — الفيديو كامل يبقى طويلًا كاملًا، حتى 40 ثانية. عدّلي البداية والنهاية والسرعة من لوحة «تحديد الوقت» في الخطوة الأولى.</p>
+        <p style="color:var(--muted);font-weight:700;font-size:13px" id="frameHint">الستيكر يخرج بشكل الإطار نفسه دون مربع إجباري — الفيديو كامل يبقى طويلًا كاملًا، حتى 40 ثانية. 💡 القصّ المربع القريب من الوجه أوضح عادةً لأنه أكبر على الشاشة. عدّلي البداية والنهاية والسرعة من لوحة «تحديد الوقت» في الخطوة الأولى.</p>
         <div class="step-nav">
           <button class="btn secondary" onclick="goStep(1)">→ رجوع</button>
           <button class="btn" onclick="goStep(3)">تابعي للمسات ←</button>
