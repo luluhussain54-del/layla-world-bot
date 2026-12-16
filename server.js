@@ -945,15 +945,17 @@ async function getVideoDimensions(filePath) {
   try {
     const { stdout } = await execFileAsync('ffprobe', [
       '-v', 'error', '-select_streams', 'v:0',
-      '-show_entries', 'stream=width,height:stream_side_data=rotation',
+      '-show_entries', 'stream=width,height,avg_frame_rate,r_frame_rate:stream_side_data=rotation',
       '-of', 'json', filePath
     ]);
     const stream = (JSON.parse(stdout).streams || [])[0] || {};
     let w = stream.width || 0;
     let h = stream.height || 0;
+    const parseRate = (r) => { const [a, b] = String(r || '').split('/').map(Number); return b > 0 ? a / b : 0; };
+    const fps = parseRate(stream.avg_frame_rate) || parseRate(stream.r_frame_rate) || 0;
     const rotation = Math.abs(((stream.side_data_list || []).find((d) => d.rotation !== undefined) || {}).rotation || 0);
     if ((rotation === 90 || rotation === 270) && w && h) [w, h] = [h, w];
-    if (w > 0 && h > 0) return { width: w, height: h };
+    if (w > 0 && h > 0) return { width: w, height: h, fps };
   } catch {}
   return { width: 540, height: 960 };
 }
@@ -1009,7 +1011,7 @@ function buildStickerFilterGraph(opts) {
     const textFontSize = Math.max(16, Math.round(S * 0.058));
     tail.push(`drawtext=text='${safeText}':fontcolor=${fontColor}:fontsize=${textFontSize}:borderw=2:bordercolor=black:x=(w*${tx})-(text_w/2):y=(h*${ty})-(text_h/2)`);
   }
-  tail.push('cas=0.6', 'format=yuva420p'); // حدة تكيفية CAS أوضح بلا هالات وبايتات أقل من unsharp؛ yuva420p أصغر من rgba بنفس الوضوح
+  tail.push('format=yuva420p'); // بلا حدة CAS: قياسًا كانت تضخّم حبيبات المصدر وتستهلك الميزانية (مربع 8ث: cas.6 ‏SSIM.785/q10 ← بلا cas ‏.793/q21، وفوتوغرافي .915/q32 ← .917/q38)
   parts.push(tail.join(',') + '[out]');
   return { graph: parts.join(';'), geometry: geo, zoom, outW: W, outH: H };
 }
@@ -1158,9 +1160,9 @@ async function ensureStickerSendable(webpPath, oggPath, durationSec = 5) {
     if (fs.existsSync(webpPath) && fs.statSync(webpPath).size > capBytes) {
       const tmpPath = webpPath + '.fit.webp';
       const dur = Math.max(1, Number(durationSec) || 5);
-      const initial = dur > 20 ? { fps: 8, quality: 68, size: 512, fpsFloor: 5 }
-        : dur > 12 ? { fps: 10, quality: 74, size: 512, fpsFloor: 6 }
-        : { fps: 12, quality: 80, size: 512, fpsFloor: 7 };
+      const initial = dur > 20 ? { fps: 7, quality: 72, size: 512, fpsFloor: 4 }
+        : dur > 12 ? { fps: 8, quality: 78, size: 512, fpsFloor: 5 }
+        : { fps: 9, quality: 82, size: 512, fpsFloor: 5 };
       // ffmpeg لا يفك WebP المتحرك (ANIM) — نستخرج الإطارات بـPillow ثم نعيد الترميز
       const framesDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'layla-frames-'));
       try {
@@ -1179,6 +1181,7 @@ async function ensureStickerSendable(webpPath, oggPath, durationSec = 5) {
         const { stdout } = await execFileAsync('python3', ['-c', py, webpPath, framesDir]);
         const info = JSON.parse(stdout.trim().split('\n').pop());
         const origFps = Math.max(1, info.count / Math.max(0.1, info.totalMs / 1000));
+        initial.fps = Math.max(4, Math.min(initial.fps, Math.ceil(origFps))); // لا إطارات مكررة فوق الأصل
         await fitWebpUnderCap(async ({ fps, quality, size }) => {
           await execFileAsync('ffmpeg', [
             '-y', '-threads', '0', '-framerate', String(origFps), '-i', path.join(framesDir, 'frame_%04d.png'),
@@ -2020,15 +2023,15 @@ app.post(['/api/publish', '/api/submit'], upload.fields([{ name: 'video', maxCou
     const oggPath = path.join(isSubmit ? PENDING_DIR : AUDIO_DIR, oggFilename);
     const m4aPath = path.join(isSubmit ? PENDING_DIR : AUDIO_DIR, m4aFilename);
 
-    // جودة عالية: أطول ضلع 512 بنسبة القصّ نفسها، والمحاولات تخفّض الجودة ثم الإطارات قبل الأبعاد
-    // وضوح أولًا: جودة عالية وإطارات معتدلة، وfitWebpUnderCap يخفّض
-    // الإطارات قبل الجودة عند الحاجة ويرفع الجودة لملء ميزانية الحجم.
-    let targetFps = 15, targetQuality = 85, targetSize = 512, fpsFloor = 8;
-    if (finalDuration > 30) { targetFps = 7; targetQuality = 68; fpsFloor = 5; }
-    else if (finalDuration > 20) { targetFps = 8; targetQuality = 72; fpsFloor = 5; }
-    else if (finalDuration > 12) { targetFps = 10; targetQuality = 76; fpsFloor = 6; }
-    else if (finalDuration > 7) { targetFps = 12; targetQuality = 80; fpsFloor = 7; }
-    else if (finalDuration > 4) { targetFps = 15; targetQuality = 82; fpsFloor = 8; }
+    // وضوح أولًا (قياس SSIM على ريل حقيقي ومصدر فوتوغرافي): إطارات أقل
+    // بجودة أعلى أوضح بكثير بنفس الحجم (8ث مربع: fps12/q13/SSIM.891
+    // ← fps8/q32/.915)، وfitWebpUnderCap يملأ الميزانية ويرفع الجودة.
+    let targetFps = 12, targetQuality = 85, targetSize = 512, fpsFloor = 6;
+    if (finalDuration > 30) { targetFps = 6; targetQuality = 68; fpsFloor = 4; }
+    else if (finalDuration > 20) { targetFps = 7; targetQuality = 72; fpsFloor = 4; }
+    else if (finalDuration > 12) { targetFps = 8; targetQuality = 78; fpsFloor = 5; }
+    else if (finalDuration > 7) { targetFps = 9; targetQuality = 82; fpsFloor = 5; }
+    else if (finalDuration > 4) { targetFps = 10; targetQuality = 84; fpsFloor = 6; }
 
     const frame = parseFrameParams({ frameMode, frameZoom, frameX, frameY, frameBg });
     let voiceDuration = finalDuration;
@@ -2058,9 +2061,9 @@ app.post(['/api/publish', '/api/submit'], upload.fields([{ name: 'video', maxCou
           '-t', String(voiceDuration), ...webpArgs(quality), stickerPath
         ]);
       };
-      const voiceInitial = voiceDuration > 20 ? { fps: 8, quality: 74, size: 512, fpsFloor: 5 }
-        : voiceDuration > 12 ? { fps: 10, quality: 80, size: 512, fpsFloor: 6 }
-        : { fps: 15, quality: 86, size: 512, fpsFloor: 8 };
+      const voiceInitial = voiceDuration > 20 ? { fps: 7, quality: 78, size: 512, fpsFloor: 4 }
+        : voiceDuration > 12 ? { fps: 8, quality: 82, size: 512, fpsFloor: 5 }
+        : { fps: 10, quality: 88, size: 512, fpsFloor: 6 };
       await Promise.all([
         fitWebpUnderCap(encodeVoiceSticker, stickerPath, voiceInitial, webpCapForAudio(estimatedAudioBytes(voiceDuration))),
         execFileAsync('ffmpeg', ['-y', '-i', audioFile.path, '-vn', '-af', 'apad=pad_dur=0.25', '-t', String(voiceDuration + 0.25), '-c:a', 'libopus', '-ac', '1', '-b:a', '40k', '-ar', '48000', oggPath]),
@@ -2070,6 +2073,10 @@ app.post(['/api/publish', '/api/submit'], upload.fields([{ name: 'video', maxCou
     } else {
     // فحص واحد للأبعاد والصوت معًا بدل فحصين
     const [srcDims, hasAudio] = await Promise.all([getVideoDimensions(inputVideoPath), videoHasAudio(inputVideoPath)]);
+    // لا تتجاوز إطارات المصدر أبدًا: ترميز مصدر 6fps بـ12fps يضاعف
+    // الإطارات المكررة ويهدر نصف الميزانية (ريل DhAPcCBoRA9 مربع 8ث:
+    // fps12 ‏320×320 SSIM.729 ← fps6 ‏448×448 .780 بنفس الحجم).
+    if (srcDims.fps > 0) targetFps = Math.max(4, Math.min(targetFps, Math.ceil(srcDims.fps * spd)));
     const encodeSticker = () => fitWebpUnderCap(async ({ fps, quality, size }) => {
       const { graph } = buildStickerFilterGraph({
         targetSize: size, targetFps: fps, spd,
