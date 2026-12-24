@@ -199,7 +199,7 @@ function seedYaHala() {
     fs.copyFileSync(path.join(seedDir, 'ya-hala.ogg'), path.join(AUDIO_DIR, 'ya-hala.ogg'));
     fs.copyFileSync(path.join(seedDir, 'ya-hala.m4a'), path.join(AUDIO_DIR, 'ya-hala.m4a'));
     db.push({
-      id: 'ya-hala', title: 'يا هلا', category: 'صباحيات ومسائيات',
+      id: 'ya-hala', title: 'يا هلا', kind: 'words', category: 'صباحيات ومسائيات',
       stickerUrl: '/stickers/ya-hala.webp', audioUrl: '/audio/ya-hala.m4a',
       duration: 2, likes: 0, views: 0, baseLikes: 0, baseViews: 0,
       likedBy: [], favoritedBy: [], viewedBy: [],
