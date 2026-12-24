@@ -187,6 +187,29 @@ function readDB() {
 function writeDB(data) {
   fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2));
 }
+// Seed word sticker «يا هلا» (animated, with voice) once into the gallery.
+function seedYaHala() {
+  try {
+    const db = readDB();
+    if (db.some((s) => s.id === 'ya-hala')) return;
+    const seedDir = path.join(__dirname, 'public', 'seed');
+    fs.mkdirSync(STICKERS_DIR, { recursive: true });
+    fs.mkdirSync(AUDIO_DIR, { recursive: true });
+    fs.copyFileSync(path.join(seedDir, 'ya-hala.webp'), path.join(STICKERS_DIR, 'ya-hala.webp'));
+    fs.copyFileSync(path.join(seedDir, 'ya-hala.ogg'), path.join(AUDIO_DIR, 'ya-hala.ogg'));
+    fs.copyFileSync(path.join(seedDir, 'ya-hala.m4a'), path.join(AUDIO_DIR, 'ya-hala.m4a'));
+    db.push({
+      id: 'ya-hala', title: 'يا هلا', category: 'صباحيات ومسائيات',
+      stickerUrl: '/stickers/ya-hala.webp', audioUrl: '/audio/ya-hala.m4a',
+      duration: 2, likes: 0, views: 0, baseLikes: 0, baseViews: 0,
+      likedBy: [], favoritedBy: [], viewedBy: [],
+      submitterName: 'LAYLA WORLD', memberId: null, memberUsername: '',
+      createdAt: new Date().toISOString()
+    });
+    writeDB(db);
+  } catch (e) { console.error('[seed ya-hala]', e.message); }
+}
+seedYaHala();
 function readJsonFile(file, fallback) {
   try { const v = JSON.parse(fs.readFileSync(file, 'utf8')); return Array.isArray(v) ? v : fallback; } catch { return fallback; }
 }
