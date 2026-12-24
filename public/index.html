@@ -1109,6 +1109,15 @@ body.dark-mode .stat b{background:linear-gradient(100deg,#d8b4fe,#f9a8d4);-webki
     </div>
   </section>
 
+  <!-- ستيكرات كلمات -->
+  <section id="screen-words" class="screen">
+    <div class="card">
+      <div class="card-head"><div class="ic">✍️</div><h2>ستيكرات</h2></div>
+      <p class="frame-hint" style="text-align:right">كلمات متحركة بصوتها 🌸 اضغطي استمع الآن، أو أعيدي إرسالها إلى واتساب.</p>
+      <div id="wordsGrid" class="grid"></div>
+    </div>
+  </section>
+
   <!-- المعرض -->
   <section id="screen-gallery" class="screen">
     <div class="card pending-card" id="pendingCard" style="display:none">
@@ -1228,7 +1237,7 @@ body.dark-mode .stat b{background:linear-gradient(100deg,#d8b4fe,#f9a8d4);-webki
 <footer class="site-footer">LAYLA WORLD 🎀<a href="/privacy" target="_blank" rel="noopener">سياسة الخصوصية</a>•<a href="/terms" target="_blank" rel="noopener">شروط الاستخدام</a></footer>
 
 <nav class="bottom-nav">
-  <button class="nav-item" data-screen="more" onclick="openNavSheet('more')"><span class="ic">⋯</span>المزيد</button>
+  <button class="nav-item" data-screen="words" onclick="switchScreen('words')"><span class="ic">✍️</span>ستيكرات</button>
   <button class="nav-item" data-screen="studio" onclick="switchScreen('studio')"><span class="ic">🎬</span>الاستوديو</button>
   <button class="nav-item center active" data-screen="home" onclick="switchScreen('home')"><span class="ic">🏠</span>الرئيسية</button>
   <button class="nav-item" data-screen="gallery" onclick="switchScreen('gallery')"><span class="ic">🖼️</span>المعرض<span class="nav-badge" id="pendingBadge">0</span></button>
@@ -1352,7 +1361,7 @@ function switchScreen(name){
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.screen===navName));
   document.getElementById('screen-'+name).classList.add('active');
   window.scrollTo({top:0,behavior:'smooth'});
-  if(name==='home'||name==='gallery'||name==='stats') loadStickers();
+  if(name==='home'||name==='gallery'||name==='stats'||name==='words') loadStickers();
   if(name==='link') refreshWaStatus();
   if(name==='account') loadMyStickers();
   if(name==='stats'&&isAdmin){loadMembers();loadReports();}
@@ -1368,7 +1377,9 @@ function openNavSheet(kind){
   const items = kind==='settings'
     ? [['👤','حسابي والتسجيل',"closeNavSheet();switchScreen('account')"],
        ['🌙','الوضع الليلي / النهاري',"toggleTheme();closeNavSheet()"],
-       ['👑','الإدارة',"closeNavSheet();scrollToAdmin()"]]
+       ['👑','الإدارة',"closeNavSheet();scrollToAdmin()"],
+       ['🔗','الربط',"closeNavSheet();switchScreen('link')"],
+       ['📊','الإحصائيات',"closeNavSheet();switchScreen('stats')"]]
     : [['🔗','الربط',"closeNavSheet();switchScreen('link')"],
        ['📊','الإحصائيات',"closeNavSheet();switchScreen('stats')"],
        ['👤','حسابي',"closeNavSheet();switchScreen('account')"]];
@@ -1527,6 +1538,11 @@ function renderGallery(){
   list=sortStickers(list,document.getElementById('gallerySort').value);
   document.getElementById('stickersGrid').innerHTML=list.length?list.map(s=>cardHtml(s,isAdmin)).join(''):(favOnly?'<div class="empty">لا توجد ستيكرات في مفضلتك بعد ⭐<br>اضغطي ☆ على أي ستيكر يعجبك</div>':'<div class="empty">لا توجد ستيكرات في هذا القسم بعد 🌸</div>');
 }
+function renderWords(){
+  const el=document.getElementById('wordsGrid'); if(!el) return;
+  const list=stickers.filter(s=>s.kind==='words');
+  el.innerHTML=list.length?list.map(s=>cardHtml(s,isAdmin)).join(''):'<div class="empty">لا توجد ستيكرات بعد ✍️</div>';
+}
 function renderStats(){
   document.getElementById('statTotal').innerText=stickers.length;
   document.getElementById('statLikes').innerText=stickers.reduce((a,b)=>a+(b.likes||0),0);
@@ -1542,7 +1558,7 @@ async function loadStickers(){
     stickers=await res.json();
     stickers.forEach(s=>{ if(s.viewedByMe) viewedIds.add(String(s.id)); });
   }catch{ stickers=stickers||[]; }
-  renderHome(); renderGallery(); renderStats();
+  renderHome(); renderGallery(); renderStats(); renderWords();
 }
 function updateCountDom(id){
   const s=stickers.find(x=>String(x.id)===String(id));
