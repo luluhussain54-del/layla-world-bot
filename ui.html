@@ -1112,7 +1112,7 @@ body.dark-mode .stat b{background:linear-gradient(100deg,#d8b4fe,#f9a8d4);-webki
   <!-- ستيكرات كلمات -->
   <section id="screen-words" class="screen">
     <div class="card">
-      <div class="card-head"><div class="ic">✍️</div><h2>ستيكرات كلمات</h2></div>
+      <div class="card-head"><div class="ic">✍️</div><h2>ستيكرات</h2></div>
       <p class="frame-hint" style="text-align:right">كلمات متحركة بصوتها 🌸 اضغطي استمع الآن، أو أعيدي إرسالها إلى واتساب.</p>
       <div id="wordsGrid" class="grid"></div>
     </div>
@@ -1237,7 +1237,7 @@ body.dark-mode .stat b{background:linear-gradient(100deg,#d8b4fe,#f9a8d4);-webki
 <footer class="site-footer">LAYLA WORLD 🎀<a href="/privacy" target="_blank" rel="noopener">سياسة الخصوصية</a>•<a href="/terms" target="_blank" rel="noopener">شروط الاستخدام</a></footer>
 
 <nav class="bottom-nav">
-  <button class="nav-item" data-screen="words" onclick="switchScreen('words')"><span class="ic">✍️</span>كلمات</button>
+  <button class="nav-item" data-screen="words" onclick="switchScreen('words')"><span class="ic">✍️</span>ستيكرات</button>
   <button class="nav-item" data-screen="studio" onclick="switchScreen('studio')"><span class="ic">🎬</span>الاستوديو</button>
   <button class="nav-item center active" data-screen="home" onclick="switchScreen('home')"><span class="ic">🏠</span>الرئيسية</button>
   <button class="nav-item" data-screen="gallery" onclick="switchScreen('gallery')"><span class="ic">🖼️</span>المعرض<span class="nav-badge" id="pendingBadge">0</span></button>
@@ -1541,7 +1541,7 @@ function renderGallery(){
 function renderWords(){
   const el=document.getElementById('wordsGrid'); if(!el) return;
   const list=stickers.filter(s=>s.kind==='words');
-  el.innerHTML=list.length?list.map(s=>cardHtml(s,isAdmin)).join(''):'<div class="empty">لا توجد ستيكرات كلمات بعد ✍️</div>';
+  el.innerHTML=list.length?list.map(s=>cardHtml(s,isAdmin)).join(''):'<div class="empty">لا توجد ستيكرات بعد ✍️</div>';
 }
 function renderStats(){
   document.getElementById('statTotal').innerText=stickers.length;
